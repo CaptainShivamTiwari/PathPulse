@@ -3,8 +3,9 @@
 > **Rule:** Update this file at the end of every completed milestone or architectural decision so fresh agent sessions never lose context.
 
 ## Current Project State
-- **Active SDLC Stage:** Stage 3 Complete -> Ready for Phase 0 (T-01)
-- **Active Ticket:** None yet (ready to start **T-01 (`architect`)** from `docs/tasks.md`)
+- **Active SDLC Stage:** Phase 0 — Environment, Database & CI Skeleton
+- **Active Ticket:** **T-03 (`frontend-dev`)** — Initialize Next.js (App Router, strict TypeScript, Tailwind CSS) inside `frontend/` with PWA config and base layout shell. *(Note: `T-02` is complete; `T-01` SQL migration check remains open in `docs/tasks.md`.)*
+- **Python Tooling Setup:** Root `pyproject.toml` (`requires-python = ">=3.11"`) with `.venv` managed via `uv` (CPython 3.13.12 locally), `ruff` (lint + format with `src = ["backend"]`), strict `mypy` (`mypy_path = "backend"`, `pydantic.mypy` plugin), and `pytest` (`pythonpath = ["backend"]`, `pytest-cov`).
 - **Completed Artifacts:**
   - [x] `docs/prd.md`
   - [x] `docs/economics.md`
@@ -14,6 +15,10 @@
   - [x] `docs/design.md` (Wireframe, WCAG AA Badges, Recharts Forecast Spec, Skill-Gap Overlay States, PWA Manifest)
   - [x] `.agents/skills/*` (`architect`, `data-engineer`, `backend-dev`, `frontend-dev`, `qa-reviewer`, `next-ticket` — `.agents/workflows/` reserved/empty)
   - [x] `docs/tasks.md` (Atomic tickets `T-01` through `T-19` across Phases 0–4)
+  - [x] `backend/migrations/001_init_schema.sql` (Idempotent PostgreSQL 16 + `pgvector` + `pg_trgm` DDL for all 8 tables and 13 indexes; not yet executed against live DB)
+  - [x] `.env.example` (Root placeholder template for DB, LLM, environment, and frontend API URL)
+  - [x] `pyproject.toml` (Python 3.11+ config, FastAPI/SQLAlchemy/psycopg3 dependencies, `ruff`, strict `mypy` for `backend/app`, and `pytest` config)
+  - [x] `backend/app/` skeleton (`core/config.py` with `postgresql+psycopg://` Neon normalization, `core/db.py`, `main.py` with `GET /health` & `GET /api/v1/health`, CORS for `http://localhost:3000`, `backend/tests/test_health.py` — verified offline via `ruff`/`mypy`/`pytest` and live against Neon with `"database": "connected"`)
 
 ---
 

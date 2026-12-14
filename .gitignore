@@ -23,3 +23,7 @@ frontend/test-results/
 .DS_Store
 Thumbs.db
 *.log
+.neon
+
+ *.egg-info/
+node_modules/
