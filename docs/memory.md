@@ -1,0 +1,42 @@
+# Project Memory & Architecture Decision Log (`docs/memory.md`)
+
+> **Rule:** Update this file at the end of every completed milestone or architectural decision so fresh agent sessions never lose context.
+
+## Current Project State
+- **Active SDLC Stage:** Stage 3 Complete -> Ready for Phase 0 (T-01)
+- **Active Ticket:** None yet (ready to start **T-01 (`architect`)** from `docs/tasks.md`)
+- **Completed Artifacts:**
+  - [x] `docs/prd.md`
+  - [x] `docs/economics.md`
+  - [x] `AGENTS.md` & `docs/rules.md` & `.agents/rules/core-rules.md`
+  - [x] `docs/memory.md`
+  - [x] `docs/architecture.md` (Sections 1–6: Data Flow, PostgreSQL 16 + `pgvector` Schema, Momentum v1.0 Formula, Ridge Forecasting & Backtest Policy, Curated Public Sources, FastAPI `/api/v1` Contracts)
+  - [x] `docs/design.md` (Wireframe, WCAG AA Badges, Recharts Forecast Spec, Skill-Gap Overlay States, PWA Manifest)
+  - [x] `.agents/skills/*` (`architect`, `data-engineer`, `backend-dev`, `frontend-dev`, `qa-reviewer`, `next-ticket` — `.agents/workflows/` reserved/empty)
+  - [x] `docs/tasks.md` (Atomic tickets `T-01` through `T-19` across Phases 0–4)
+
+---
+
+## Architecture Decision Records (ADRs)
+
+### ADR-001: Single Responsive Web App + PWA Instead of Native Multi-Platform Apps
+- **Decision:** Build one Next.js (TypeScript) responsive web application packaged as an installable PWA covering mobile, laptop, and Windows OS.
+- **Rationale:** Maintaining separate native Android/iOS/Windows codebases as a solo developer causes severe schedule risk with no added Data/AI portfolio value. Optional Tauri Windows packaging remains a low-effort v2 path.
+
+### ADR-002: Vertical Slice Scope (Indian STEM, Engineering & Tech) for MVP
+- **Decision:** Limit v1 to Class 10/12 PCM student pathways (4–5 degree routes, major exams) and 15–20 core STEM/Tech graduate roles.
+- **Rationale:** Prevents the "manual content mill" trap while allowing deep engineering on automated ETL, explainable scoring, forecasting, and grounded RAG.
+
+### ADR-003: PostgreSQL + `pgvector` as Unified Storage Engine
+- **Decision:** Use a single managed PostgreSQL instance (Supabase or Neon free tier) for relational course/role graphs, historical demand time-series, RAG cache, and vector embeddings.
+- **Rationale:** Eliminates multi-database sync overhead and stays within a $0 MVP FinOps budget.
+
+### ADR-004: Competition Included Explicitly in Market Momentum Score
+- **Decision:** Include Supply-to-Demand competition pressure as a weighted component of the Green/Orange/Red Market Momentum formula, and frame Red as "Contracting / Pivot Recommended" with suggested adjacent transitions.
+- **Rationale:** Ignoring competition distorts real job-market viability for freshers; transparent glass-box weights withstand technical interview scrutiny.
+
+---
+
+## Known Risks & Open Items
+- Public source categories (NIRF, AICTE, NTA/GATE, Stack Overflow, GitHub Octoverse, WEF, public job snapshots) are defined in `docs/architecture.md` Section 5; concrete dataset files and `pipeline/raw/sources_manifest.json` entries must be verified and populated during `T-05` and `T-16`.
+- `knowledge_chunks.embedding` defaults to `vector(768)` (e.g., Gemini `text-embedding-004`); if a different embedding dimension is selected in `T-14`, update `backend/migrations/001_init_schema.sql` and log an ADR here before running ETL embeddings.
