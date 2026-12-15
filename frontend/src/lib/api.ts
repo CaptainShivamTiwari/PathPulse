@@ -1,6 +1,9 @@
 import type {
   AudienceMode,
+  ContentFlagCreateRequest,
+  ContentFlagCreateResponse,
   NodeDetailResponse,
+  NodeForecastResponse,
   RoadmapResponse,
 } from "@/types/api";
 
@@ -56,12 +59,54 @@ function isNodeDetailResponse(value: unknown): value is NodeDetailResponse {
   );
 }
 
-async function fetchJsonWithTimeout<T>(
+function isNodeForecastResponse(value: unknown): value is NodeForecastResponse {
+  if (!isRecord(value)) {
+    return false;
+  }
+  return (
+    typeof value.node_id === "string" &&
+    typeof value.forecast_available === "boolean" &&
+    typeof value.horizon_years === "number" &&
+    typeof value.sample_size === "number" &&
+    typeof value.unit === "string" &&
+    typeof value.source_url === "string" &&
+    typeof value.collected_at === "string" &&
+    typeof value.has_mock_data === "boolean" &&
+    typeof value.limitation_note === "string" &&
+    Array.isArray(value.points)
+  );
+}
+
+function isContentFlagCreateResponse(
+  value: unknown
+): value is ContentFlagCreateResponse {
+  if (!isRecord(value)) {
+    return false;
+  }
+  return (
+    typeof value.flag_id === "number" &&
+    typeof value.node_id === "string" &&
+    (value.status === "open" ||
+      value.status === "reviewed" ||
+      value.status === "resolved" ||
+      value.status === "dismissed") &&
+    typeof value.created_at === "string"
+  );
+}
+
+interface RequestOptions {
+  method?: "GET" | "POST";
+  body?: string;
+  signal?: AbortSignal;
+  timeoutMs?: number;
+}
+
+async function requestJsonWithTimeout<T>(
   url: string,
   validator: (value: unknown) => value is T,
-  signal?: AbortSignal,
-  timeoutMs = 8000
+  options: RequestOptions = {}
 ): Promise<T> {
+  const { method = "GET", body, signal, timeoutMs = 8000 } = options;
   const controller = new AbortController();
   const handleParentAbort = () => controller.abort();
 
@@ -80,9 +125,15 @@ async function fetchJsonWithTimeout<T>(
   }, timeoutMs);
 
   try {
+    const headers: Record<string, string> = { Accept: "application/json" };
+    if (body !== undefined) {
+      headers["Content-Type"] = "application/json";
+    }
+
     const response = await fetch(url, {
-      method: "GET",
-      headers: { Accept: "application/json" },
+      method,
+      headers,
+      body,
       cache: "no-store",
       signal: controller.signal,
     });
@@ -90,9 +141,9 @@ async function fetchJsonWithTimeout<T>(
     if (!response.ok) {
       let detail = `API request failed with HTTP ${response.status}.`;
       try {
-        const body: unknown = await response.json();
-        if (isRecord(body) && typeof body.detail === "string") {
-          detail = body.detail;
+        const errorBody: unknown = await response.json();
+        if (isRecord(errorBody) && typeof errorBody.detail === "string") {
+          detail = errorBody.detail;
         }
       } catch {
         // Ignore non-JSON error body.
@@ -140,10 +191,10 @@ export async function fetchRoadmap(
 ): Promise<RoadmapResponse> {
   const baseUrl = resolveApiBaseUrl();
   const params = new URLSearchParams({ mode });
-  return fetchJsonWithTimeout(
+  return requestJsonWithTimeout(
     `${baseUrl}/api/v1/roadmaps?${params.toString()}`,
     isRoadmapResponse,
-    signal
+    { signal }
   );
 }
 
@@ -152,9 +203,44 @@ export async function fetchNodeDetail(
   signal?: AbortSignal
 ): Promise<NodeDetailResponse> {
   const baseUrl = resolveApiBaseUrl();
-  return fetchJsonWithTimeout(
+  return requestJsonWithTimeout(
     `${baseUrl}/api/v1/nodes/${encodeURIComponent(nodeId)}`,
     isNodeDetailResponse,
-    signal
+    { signal }
+  );
+}
+
+export async function fetchNodeForecast(
+  nodeId: string,
+  signal?: AbortSignal
+): Promise<NodeForecastResponse | null> {
+  const baseUrl = resolveApiBaseUrl();
+  try {
+    return await requestJsonWithTimeout(
+      `${baseUrl}/api/v1/nodes/${encodeURIComponent(nodeId)}/forecast`,
+      isNodeForecastResponse,
+      { signal }
+    );
+  } catch (error: unknown) {
+    if (error instanceof ApiClientError && error.status === 404) {
+      return null;
+    }
+    throw error;
+  }
+}
+
+export async function submitContentFlag(
+  payload: ContentFlagCreateRequest,
+  signal?: AbortSignal
+): Promise<ContentFlagCreateResponse> {
+  const baseUrl = resolveApiBaseUrl();
+  return requestJsonWithTimeout(
+    `${baseUrl}/api/v1/flags`,
+    isContentFlagCreateResponse,
+    {
+      method: "POST",
+      body: JSON.stringify(payload),
+      signal,
+    }
   );
 }

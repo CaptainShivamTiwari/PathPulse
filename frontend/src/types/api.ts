@@ -18,6 +18,15 @@ export type RoiTierKey = "govt" | "private" | "self_paced";
 
 export type FactorKey = "G" | "C" | "S" | "A" | "D";
 
+export type FlagReason =
+  | "outdated_fee"
+  | "wrong_eligibility"
+  | "stale_salary"
+  | "broken_link"
+  | "other";
+
+export type FlagStatus = "open" | "reviewed" | "resolved" | "dismissed";
+
 export interface HealthResponse {
   status: "ok" | "degraded";
   database: "connected" | "disconnected";
@@ -153,4 +162,44 @@ export interface NodeDetailResponse {
   roi_profiles: RoiProfileItem[];
   pivot_suggestions: PivotSuggestionItem[];
   starter_projects: StarterProjectItem[];
+}
+
+export interface ForecastPointItem {
+  period_year: number;
+  is_forecast: boolean;
+  demand_index: number;
+  ci_lower: number | null;
+  ci_upper: number | null;
+  source_url: string;
+  collected_at: string;
+  is_mock: boolean;
+}
+
+export interface NodeForecastResponse {
+  node_id: string;
+  forecast_available: boolean;
+  model_type: string | null;
+  horizon_years: number;
+  sample_size: number;
+  backtest_mape: number | null;
+  unit: string;
+  source_url: string;
+  collected_at: string;
+  has_mock_data: boolean;
+  limitation_note: string;
+  points: ForecastPointItem[];
+}
+
+export interface ContentFlagCreateRequest {
+  node_id: string;
+  reason: FlagReason;
+  details: string;
+  suggested_source_url?: string | null;
+}
+
+export interface ContentFlagCreateResponse {
+  flag_id: number;
+  node_id: string;
+  status: FlagStatus;
+  created_at: string;
 }

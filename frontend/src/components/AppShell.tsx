@@ -12,13 +12,19 @@ import {
 } from "lucide-react";
 import { BackendStatus } from "@/components/BackendStatus";
 import { DemoDataBanner } from "@/components/DemoDataBanner";
-import { NodeSummaryStub } from "@/components/NodeSummaryStub";
+import { NodeInspectorDrawer } from "@/components/NodeInspectorDrawer";
 import { RoadmapCanvas } from "@/components/RoadmapCanvas";
 import { ScoreBreakdownModal } from "@/components/ScoreBreakdownModal";
-import { ApiClientError, fetchNodeDetail, fetchRoadmap } from "@/lib/api";
+import {
+  ApiClientError,
+  fetchNodeDetail,
+  fetchNodeForecast,
+  fetchRoadmap,
+} from "@/lib/api";
 import type {
   AudienceMode,
   NodeDetailResponse,
+  NodeForecastResponse,
   RoadmapResponse,
 } from "@/types/api";
 
@@ -74,6 +80,16 @@ export function AppShell() {
   >({});
   const [detailLoadingId, setDetailLoadingId] = useState<string | null>(null);
   const [detailErrorsById, setDetailErrorsById] = useState<
+    Record<string, string>
+  >({});
+
+  const [forecastsById, setForecastsById] = useState<
+    Record<string, NodeForecastResponse | null>
+  >({});
+  const [forecastLoadingId, setForecastLoadingId] = useState<string | null>(
+    null
+  );
+  const [forecastErrorsById, setForecastErrorsById] = useState<
     Record<string, string>
   >({});
 
@@ -141,6 +157,45 @@ export function AppShell() {
     [nodeDetailsById]
   );
 
+  const loadNodeForecast = useCallback(
+    (nodeId: string, forceRefresh = false) => {
+      if (
+        !forceRefresh &&
+        Object.prototype.hasOwnProperty.call(forecastsById, nodeId)
+      ) {
+        return;
+      }
+
+      setForecastLoadingId(nodeId);
+      setForecastErrorsById((prev) => {
+        const next = { ...prev };
+        delete next[nodeId];
+        return next;
+      });
+
+      void fetchNodeForecast(nodeId)
+        .then((forecast) => {
+          setForecastsById((prev) => ({
+            ...prev,
+            [nodeId]: forecast,
+          }));
+          setForecastLoadingId((current) =>
+            current === nodeId ? null : current
+          );
+        })
+        .catch((error: unknown) => {
+          setForecastErrorsById((prev) => ({
+            ...prev,
+            [nodeId]: formatApiErrorMessage(error),
+          }));
+          setForecastLoadingId((current) =>
+            current === nodeId ? null : current
+          );
+        });
+    },
+    [forecastsById]
+  );
+
   const handleModeChange = useCallback((nextMode: AudienceMode) => {
     setMode(nextMode);
     setSelectedNodeId(null);
@@ -159,8 +214,9 @@ export function AppShell() {
     (nodeId: string) => {
       setSelectedNodeId(nodeId);
       loadNodeDetail(nodeId);
+      loadNodeForecast(nodeId);
     },
-    [loadNodeDetail]
+    [loadNodeDetail, loadNodeForecast]
   );
 
   const handleInspectMomentum = useCallback(
@@ -168,8 +224,9 @@ export function AppShell() {
       setSelectedNodeId(nodeId);
       setModalNodeId(nodeId);
       loadNodeDetail(nodeId);
+      loadNodeForecast(nodeId);
     },
-    [loadNodeDetail]
+    [loadNodeDetail, loadNodeForecast]
   );
 
   useEffect(() => {
@@ -180,7 +237,12 @@ export function AppShell() {
         return;
       }
 
-      if (event.key === "Escape" && advisorOpen && !modalNodeId) {
+      if (
+        event.key === "Escape" &&
+        advisorOpen &&
+        !modalNodeId &&
+        !selectedNodeId
+      ) {
         event.preventDefault();
         setAdvisorOpen(false);
         advisorTriggerRef.current?.focus();
@@ -189,7 +251,7 @@ export function AppShell() {
 
     window.addEventListener("keydown", handleGlobalKeyDown);
     return () => window.removeEventListener("keydown", handleGlobalKeyDown);
-  }, [advisorOpen, modalNodeId]);
+  }, [advisorOpen, modalNodeId, selectedNodeId]);
 
   const handleModeKeyDown = (
     event: KeyboardEvent<HTMLButtonElement>,
@@ -219,6 +281,9 @@ export function AppShell() {
   const activeDetail = selectedNodeId
     ? (nodeDetailsById[selectedNodeId] ?? null)
     : null;
+  const activeForecast = selectedNodeId
+    ? (forecastsById[selectedNodeId] ?? null)
+    : null;
   const modalDetail = modalNodeId
     ? (nodeDetailsById[modalNodeId] ?? null)
     : null;
@@ -233,6 +298,7 @@ export function AppShell() {
     const fields: string[] = [];
     const roadmapHasMock = roadmap?.has_mock_data ?? false;
     const activeDetailHasMock = activeDetail?.has_mock_data ?? false;
+    const activeForecastHasMock = activeForecast?.has_mock_data ?? false;
     const modalDetailHasMock = modalDetail?.has_mock_data ?? false;
 
     if (roadmap?.nodes.some((n) => n.is_mock)) {
@@ -259,14 +325,21 @@ export function AppShell() {
     if (inspected?.roi_profiles.some((profile) => profile.is_mock)) {
       fields.push("ROI Tuition & Salary Profiles");
     }
+    if (activeForecastHasMock) {
+      fields.push("Demand Time-Series & Forecast");
+    }
 
-    const anyMock = roadmapHasMock || activeDetailHasMock || modalDetailHasMock;
+    const anyMock =
+      roadmapHasMock ||
+      activeDetailHasMock ||
+      activeForecastHasMock ||
+      modalDetailHasMock;
     if (anyMock && fields.length === 0) {
       fields.push("Provisional Dataset Records");
     }
 
     return { hasMockData: anyMock, provisionalFields: fields };
-  }, [roadmap, activeDetail, modalDetail]);
+  }, [roadmap, activeDetail, activeForecast, modalDetail]);
 
   return (
     <div className="min-h-screen bg-[#F8FAFC] text-[#0F172A]">
@@ -509,7 +582,7 @@ export function AppShell() {
           </div>
         </section>
 
-        {/* Side-by-Side React Flow Canvas + Selected Node Summary Stub */}
+        {/* Side-by-Side React Flow Canvas + Node Intelligence Drawer */}
         <div className="flex flex-col gap-5 lg:flex-row lg:items-start">
           <RoadmapCanvas
             mode={mode}
@@ -523,13 +596,28 @@ export function AppShell() {
           />
 
           {selectedRoadmapNode && (
-            <NodeSummaryStub
+            <NodeInspectorDrawer
               selectedRoadmapNode={selectedRoadmapNode}
               detail={activeDetail}
-              loading={detailLoadingId === selectedRoadmapNode.node_id}
-              error={detailErrorsById[selectedRoadmapNode.node_id] ?? null}
+              detailLoading={detailLoadingId === selectedRoadmapNode.node_id}
+              detailError={
+                detailErrorsById[selectedRoadmapNode.node_id] ?? null
+              }
+              forecast={activeForecast}
+              forecastLoading={
+                forecastLoadingId === selectedRoadmapNode.node_id
+              }
+              forecastError={
+                forecastErrorsById[selectedRoadmapNode.node_id] ?? null
+              }
+              isModalOpen={modalNodeId !== null}
               onClose={() => setSelectedNodeId(null)}
-              onRetry={() => loadNodeDetail(selectedRoadmapNode.node_id, true)}
+              onRetryDetail={() =>
+                loadNodeDetail(selectedRoadmapNode.node_id, true)
+              }
+              onRetryForecast={() =>
+                loadNodeForecast(selectedRoadmapNode.node_id, true)
+              }
               onInspectMomentum={handleInspectMomentum}
               onSelectNode={handleSelectNode}
             />
