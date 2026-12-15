@@ -35,6 +35,9 @@ class Settings(BaseSettings):
     database_url: str = Field(default="", alias="DATABASE_URL")
     environment: str = Field(default="development", alias="ENVIRONMENT")
     cors_origins: list[str] = Field(default_factory=lambda: ["http://localhost:3000"])
+    llm_api_key: str = Field(default="", alias="LLM_API_KEY")
+    llm_model: str = Field(default="gemini-2.0-flash", alias="LLM_MODEL")
+    llm_embedding_model: str = Field(default="text-embedding-004", alias="LLM_EMBEDDING_MODEL")
 
     @field_validator("database_url", mode="before")
     @classmethod
@@ -42,6 +45,12 @@ class Settings(BaseSettings):
         if value is None:
             return ""
         return normalize_database_url(str(value))
+
+
+def is_configured_api_key(api_key: str) -> bool:
+    """Return True when an LLM API key is populated and not a template placeholder."""
+    cleaned = api_key.strip()
+    return bool(cleaned) and cleaned != "your-llm-api-key-here"
 
 
 @lru_cache(maxsize=1)

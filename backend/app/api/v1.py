@@ -6,10 +6,20 @@ import hashlib
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
+from pipeline.scripts.embed_chunks import EmbeddingProvider
 from sqlalchemy.engine import Connection
 
+from app.core.config import Settings, get_settings
 from app.core.db import get_db
+from app.core.rate_limit import (
+    AdvisorRateLimiter,
+    RateLimitExceededError,
+    advisor_rate_limiter,
+    extract_client_ip,
+)
 from app.models.schemas import (
+    AdvisorQueryRequest,
+    AdvisorQueryResponse,
     AudienceMode,
     ContentFlagCreateRequest,
     ContentFlagCreateResponse,
@@ -20,6 +30,13 @@ from app.models.schemas import (
     RoiCalculateResponse,
     SkillGapSimulateRequest,
     SkillGapSimulateResponse,
+)
+from app.services.advisor_service import (
+    AdvisorLlmProvider,
+    AdvisorUnavailableError,
+    get_advisor_llm_provider,
+    get_query_embedding_provider,
+    query_advisor,
 )
 from app.services.roadmap_service import (
     EntityNotFoundError,
@@ -133,3 +150,54 @@ def compute_skill_gap(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+def get_advisor_rate_limiter() -> AdvisorRateLimiter:
+    """Return the shared advisor rate limiter dependency."""
+    return advisor_rate_limiter
+
+
+def get_advisor_embedder(
+    settings: Annotated[Settings, Depends(get_settings)],
+) -> EmbeddingProvider:
+    """Return query-time embedding provider dependency."""
+    return get_query_embedding_provider(settings)
+
+
+def get_advisor_llm(
+    settings: Annotated[Settings, Depends(get_settings)],
+) -> AdvisorLlmProvider:
+    """Return advisor synthesis LLM provider dependency."""
+    return get_advisor_llm_provider(settings)
+
+
+@router.post("/advisor/query", response_model=AdvisorQueryResponse)
+def query_career_advisor(
+    payload: AdvisorQueryRequest,
+    request: Request,
+    conn: Annotated[Connection, Depends(get_db)],
+    rate_limiter: Annotated[AdvisorRateLimiter, Depends(get_advisor_rate_limiter)],
+    embedding_provider: Annotated[EmbeddingProvider, Depends(get_advisor_embedder)],
+    llm_provider: Annotated[AdvisorLlmProvider, Depends(get_advisor_llm)],
+) -> AdvisorQueryResponse:
+    """Answer a career question strictly grounded in pgvector knowledge chunks."""
+    try:
+        rate_limiter.check_ip_limit(extract_client_ip(request))
+        return query_advisor(
+            conn,
+            payload,
+            embedding_provider=embedding_provider,
+            llm_provider=llm_provider,
+            rate_limiter=rate_limiter,
+        )
+    except RateLimitExceededError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail=str(exc),
+            headers={"Retry-After": str(exc.retry_after)},
+        ) from exc
+    except AdvisorUnavailableError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail=str(exc),
+        ) from exc

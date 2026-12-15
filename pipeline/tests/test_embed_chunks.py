@@ -1,0 +1,138 @@
+"""Offline unit tests for PathPulse RAG chunking, embeddings, and pgvector upsert loader."""
+
+from __future__ import annotations
+
+import json
+import math
+from typing import Any
+from unittest.mock import MagicMock
+
+import httpx
+import pytest
+
+from pipeline.scripts import embed_chunks
+from pipeline.scripts.embed_chunks import (
+    EMBEDDING_DIMENSION,
+    DeterministicHashEmbeddingProvider,
+    GeminiEmbeddingProvider,
+    build_knowledge_chunks,
+    chunk_text,
+    embed_and_load,
+    format_pgvector_literal,
+    main,
+    upsert_knowledge_chunks,
+    validate_embedding_vector,
+)
+from pipeline.scripts.load_db import LoadError
+from pipeline.scripts.validate import DEFAULT_RAW_DIR
+
+
+def test_chunk_text_and_vector_validation_guards() -> None:
+    """Verify word-boundary chunking, 768-d validation, and finite vector literal formatting."""
+    assert chunk_text("   ") == []
+    assert chunk_text("Short factual text.") == ["Short factual text."]
+
+    long_text = " ".join([f"token{i}" for i in range(180)])
+    parts = chunk_text(long_text, max_chars=250, overlap_chars=40)
+    assert len(parts) >= 4
+    assert all(len(part) <= 250 for part in parts)
+
+    with pytest.raises(ValueError, match="max_chars"):
+        chunk_text("abc", max_chars=0)
+    with pytest.raises(ValueError, match="overlap_chars"):
+        chunk_text("abc", max_chars=100, overlap_chars=100)
+
+    valid_vec = [0.01] * EMBEDDING_DIMENSION
+    literal = format_pgvector_literal(valid_vec)
+    assert literal.startswith("[0.01000000,") and literal.endswith("]")
+
+    with pytest.raises(ValueError, match="768-d"):
+        validate_embedding_vector([0.1, 0.2])
+    with pytest.raises(ValueError, match="non-finite"):
+        validate_embedding_vector([math.nan] + [0.0] * (EMBEDDING_DIMENSION - 1))
+
+
+def test_deterministic_and_gemini_embedding_providers() -> None:
+    """Verify offline deterministic embeddings and Gemini header/payload contract."""
+    offline_provider = DeterministicHashEmbeddingProvider()
+    vec1 = offline_provider.embed_text("Data Analyst SQL salary", task_type="RETRIEVAL_DOCUMENT")
+    vec2 = offline_provider.embed_text("Data Analyst SQL salary", task_type="RETRIEVAL_QUERY")
+    assert len(vec1) == EMBEDDING_DIMENSION
+    assert vec1 == vec2
+    norm = math.sqrt(sum(val * val for val in vec1))
+    assert abs(norm - 1.0) < 1e-4
+
+    with pytest.raises(LoadError, match="LLM_API_KEY"):
+        GeminiEmbeddingProvider(api_key="your-llm-api-key-here")
+
+    captured_requests: list[tuple[str, dict[str, str], dict[str, Any]]] = []
+
+    def _mock_handler(request: httpx.Request) -> httpx.Response:
+        body = json.loads(request.content.decode("utf-8"))
+        captured_requests.append((str(request.url), dict(request.headers), body))
+        return httpx.Response(
+            200,
+            json={"embedding": {"values": [0.25] * EMBEDDING_DIMENSION}},
+        )
+
+    provider = GeminiEmbeddingProvider(
+        api_key="test-secret-key",
+        transport=httpx.MockTransport(_mock_handler),
+    )
+    vec = provider.embed_text("B.Tech CSE fees", task_type="RETRIEVAL_DOCUMENT")
+    assert len(vec) == EMBEDDING_DIMENSION
+    assert len(captured_requests) == 1
+    url, headers, body = captured_requests[0]
+    assert "test-secret-key" not in url
+    assert headers["x-goog-api-key"] == "test-secret-key"
+    assert body["taskType"] == "RETRIEVAL_DOCUMENT"
+    assert body["outputDimensionality"] == 768
+
+    failing_provider = GeminiEmbeddingProvider(
+        api_key="test-secret-key",
+        transport=httpx.MockTransport(lambda _req: httpx.Response(500, json={"error": "boom"})),
+    )
+    with pytest.raises(LoadError, match="Gemini embedding request failed"):
+        failing_provider.embed_text("query", task_type="RETRIEVAL_QUERY")
+
+
+def test_build_chunks_dry_run_and_upsert_with_cache_purge(
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """Verify chunk provenance, --dry-run --offline CLI, and parameterized SQL + cache purge."""
+    provider = DeterministicHashEmbeddingProvider()
+    chunks = build_knowledge_chunks(raw_dir=DEFAULT_RAW_DIR, provider=provider)
+    assert len(chunks) >= 18
+    assert any(chunk.chunk_id == "chunk_role_data_analyst_overview" for chunk in chunks)
+    assert any(chunk.chunk_id == "chunk_role_data_analyst_momentum" for chunk in chunks)
+    assert all(chunk.source_url.startswith("https://") for chunk in chunks)
+    assert all(len(chunk.embedding) == EMBEDDING_DIMENSION for chunk in chunks)
+
+    create_engine_mock = MagicMock()
+    monkeypatch.setattr(embed_chunks, "create_engine", create_engine_mock)
+
+    summary = embed_and_load(raw_dir=DEFAULT_RAW_DIR, dry_run=True, offline=True)
+    assert summary.dry_run is True
+    assert summary.chunk_count == len(chunks)
+    assert summary.cache_purged is False
+    create_engine_mock.assert_not_called()
+
+    exit_code = main(["--raw-dir", str(DEFAULT_RAW_DIR), "--dry-run", "--offline"])
+    out = capsys.readouterr().out
+    assert exit_code == 0
+    assert "DRY RUN PASSED:" in out
+
+    executed: list[tuple[str, Any]] = []
+    mock_conn = MagicMock()
+
+    def _record_execute(stmt: Any, params: Any = None) -> None:
+        executed.append((str(stmt), params))
+
+    mock_conn.execute.side_effect = _record_execute
+    upsert_knowledge_chunks(mock_conn, chunks, purge_cache=True)
+    assert len(executed) == 2
+    assert "INSERT INTO knowledge_chunks" in executed[0][0]
+    assert "CAST(:embedding AS vector)" in executed[0][0]
+    assert ":embedding::vector" not in executed[0][0]
+    assert "DELETE FROM rag_cache" in executed[1][0]

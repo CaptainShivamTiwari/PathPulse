@@ -311,3 +311,46 @@ class SkillGapSimulateResponse(StrictSchema):
     recommended_project_ids: list[str]
     estimated_prep_weeks: int = Field(ge=0)
     has_mock_data: bool
+
+
+class AdvisorCitationItem(StrictSchema):
+    """Verified database record citation attached to an advisor answer."""
+
+    chunk_id: str
+    node_id: str | None = None
+    title: str
+    source_url: str
+    collected_at: date
+
+
+class AdvisorQueryRequest(StrictSchema):
+    """Request payload for `POST /api/v1/advisor/query`."""
+
+    question: str = Field(min_length=1, max_length=1000)
+    node_id: str | None = Field(default=None, max_length=128)
+
+    @field_validator("question")
+    @classmethod
+    def _validate_non_blank_question(cls, value: str) -> str:
+        stripped = value.strip()
+        if not stripped:
+            raise ValueError("question must be a non-empty string.")
+        return stripped
+
+    @field_validator("node_id")
+    @classmethod
+    def _normalize_optional_node_id(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        stripped = value.strip()
+        return stripped or None
+
+
+class AdvisorQueryResponse(StrictSchema):
+    """Response contract for `POST /api/v1/advisor/query`."""
+
+    answer: str
+    refused: bool
+    cached: bool
+    citations: list[AdvisorCitationItem]
+    has_mock_data: bool

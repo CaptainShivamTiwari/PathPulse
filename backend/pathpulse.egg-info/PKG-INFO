@@ -14,10 +14,10 @@ Requires-Dist: pandera>=0.20.4
 Requires-Dist: numpy>=2.1.0
 Requires-Dist: scikit-learn>=1.5.0
 Requires-Dist: scipy>=1.14.0
+Requires-Dist: httpx>=0.27.0
 Provides-Extra: dev
 Requires-Dist: ruff>=0.8.0; extra == "dev"
 Requires-Dist: mypy>=1.13.0; extra == "dev"
 Requires-Dist: pandas-stubs>=2.2.3; extra == "dev"
 Requires-Dist: pytest>=8.3.0; extra == "dev"
 Requires-Dist: pytest-cov>=6.0.0; extra == "dev"
-Requires-Dist: httpx>=0.27.0; extra == "dev"
