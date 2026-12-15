@@ -1,0 +1,571 @@
+import type { Page, Route } from "@playwright/test";
+import type {
+  ContentFlagCreateRequest,
+  ContentFlagCreateResponse,
+  HealthResponse,
+  NodeDetailResponse,
+  NodeForecastResponse,
+  RoadmapResponse,
+} from "@/types/api";
+
+const CORS_HEADERS: Record<string, string> = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+  "Access-Control-Allow-Headers": "Content-Type, Accept",
+};
+
+export const HEALTH_FIXTURE: HealthResponse = {
+  status: "ok",
+  database: "connected",
+  environment: "test",
+  last_etl_update: "2026-02-01",
+  has_mock_data: true,
+};
+
+export const GRADUATE_ROADMAP_FIXTURE: RoadmapResponse = {
+  mode: "graduate",
+  root_id: null,
+  has_mock_data: true,
+  nodes: [
+    {
+      node_id: "role_data_analyst",
+      slug: "data-analyst",
+      title: "Data Analyst",
+      mode: "graduate",
+      node_type: "role",
+      summary:
+        "Entry-to-mid-level analytics role translating business questions into SQL queries, statistical analyses, Python notebooks, and interactive BI dashboards.",
+      last_verified: "2026-02-01",
+      source_url: "https://www.ncs.gov.in/",
+      collected_at: "2026-02-01",
+      is_mock: false,
+      momentum: {
+        momentum_score: 71.45,
+        tier: "green",
+        formula_version: "1.0",
+        low_confidence_warning: false,
+      },
+    },
+    {
+      node_id: "skill_sql",
+      slug: "sql",
+      title: "SQL & Relational Modeling",
+      mode: "graduate",
+      node_type: "skill",
+      summary:
+        "Core querying, joins, CTEs, window functions, and schema design across PostgreSQL and analytical warehouses.",
+      last_verified: "2026-02-01",
+      source_url: "https://www.postgresql.org/docs/",
+      collected_at: "2026-02-01",
+      is_mock: false,
+      momentum: null,
+    },
+    {
+      node_id: "skill_python_analytics",
+      slug: "python-analytics",
+      title: "Python (pandas / NumPy)",
+      mode: "graduate",
+      node_type: "skill",
+      summary:
+        "Data cleaning, exploratory analysis, hypothesis testing, and reproducible notebook pipelines in Python.",
+      last_verified: "2026-02-01",
+      source_url: "https://pandas.pydata.org/docs/",
+      collected_at: "2026-02-01",
+      is_mock: false,
+      momentum: null,
+    },
+    {
+      node_id: "tool_power_bi",
+      slug: "power-bi",
+      title: "Power BI / BI Dashboards",
+      mode: "graduate",
+      node_type: "tool",
+      summary:
+        "Interactive executive dashboards, DAX measures, and automated KPI reporting.",
+      last_verified: "2026-02-01",
+      source_url: "https://learn.microsoft.com/en-us/power-bi/",
+      collected_at: "2026-02-01",
+      is_mock: false,
+      momentum: null,
+    },
+    {
+      node_id: "proj_upi_cohort_dashboard",
+      slug: "upi-cohort-dashboard",
+      title: "UPI Cohort Retention Dashboard",
+      mode: "graduate",
+      node_type: "project",
+      summary:
+        "End-to-end SQL + Power BI retention cohort analysis over public digital payment volume trends.",
+      last_verified: "2026-02-01",
+      source_url: "https://www.npci.org.in/",
+      collected_at: "2026-02-01",
+      is_mock: false,
+      momentum: null,
+    },
+  ],
+  edges: [
+    {
+      edge_id: "edge_da_sql",
+      source_node_id: "role_data_analyst",
+      target_node_id: "skill_sql",
+      edge_type: "requires",
+      weight: 1.0,
+      condition_label: "Core",
+      is_mock: false,
+    },
+    {
+      edge_id: "edge_da_python",
+      source_node_id: "role_data_analyst",
+      target_node_id: "skill_python_analytics",
+      edge_type: "requires",
+      weight: 1.0,
+      condition_label: "Core",
+      is_mock: false,
+    },
+    {
+      edge_id: "edge_da_power_bi",
+      source_node_id: "role_data_analyst",
+      target_node_id: "tool_power_bi",
+      edge_type: "requires",
+      weight: 1.0,
+      condition_label: "BI Tooling",
+      is_mock: false,
+    },
+    {
+      edge_id: "edge_sql_upi_proj",
+      source_node_id: "skill_sql",
+      target_node_id: "proj_upi_cohort_dashboard",
+      edge_type: "builds_to",
+      weight: 1.0,
+      condition_label: "Starter Project",
+      is_mock: false,
+    },
+  ],
+};
+
+export const STUDENT_ROADMAP_FIXTURE: RoadmapResponse = {
+  mode: "student",
+  root_id: null,
+  has_mock_data: true,
+  nodes: [
+    {
+      node_id: "stage_class_12_pcm",
+      slug: "class-12-pcm",
+      title: "Class 12 PCM",
+      mode: "student",
+      node_type: "stage",
+      summary:
+        "Senior secondary foundation in Physics, Chemistry, and Mathematics required for Indian STEM degrees.",
+      last_verified: "2026-02-01",
+      source_url: "https://ncert.nic.in/textbook.php",
+      collected_at: "2026-02-01",
+      is_mock: false,
+      momentum: null,
+    },
+    {
+      node_id: "exam_jee_main",
+      slug: "jee-main",
+      title: "JEE Main",
+      mode: "student",
+      node_type: "exam",
+      summary:
+        "National entrance examination conducted by NTA for admission to B.Tech / B.E. programs.",
+      last_verified: "2026-02-01",
+      source_url: "https://jeemain.nta.nic.in/",
+      collected_at: "2026-02-01",
+      is_mock: false,
+      momentum: null,
+    },
+    {
+      node_id: "degree_btech_be",
+      slug: "btech-be",
+      title: "B.Tech / B.E.",
+      mode: "student",
+      node_type: "degree",
+      summary:
+        "Four-year undergraduate engineering degree regulated by AICTE/UGC institutes.",
+      last_verified: "2026-02-01",
+      source_url: "https://www.aicte-india.org/",
+      collected_at: "2026-02-01",
+      is_mock: true,
+      momentum: {
+        momentum_score: 68.5,
+        tier: "orange",
+        formula_version: "1.0",
+        low_confidence_warning: false,
+      },
+    },
+  ],
+  edges: [
+    {
+      edge_id: "edge_pcm_jee",
+      source_node_id: "stage_class_12_pcm",
+      target_node_id: "exam_jee_main",
+      edge_type: "pathway",
+      weight: 1.0,
+      condition_label: "Eligibility",
+      is_mock: false,
+    },
+    {
+      edge_id: "edge_jee_btech",
+      source_node_id: "exam_jee_main",
+      target_node_id: "degree_btech_be",
+      edge_type: "pathway",
+      weight: 1.0,
+      condition_label: "Admission",
+      is_mock: false,
+    },
+  ],
+};
+
+export const DATA_ANALYST_DETAIL_FIXTURE: NodeDetailResponse = {
+  node_id: "role_data_analyst",
+  slug: "data-analyst",
+  title: "Data Analyst",
+  mode: "graduate",
+  node_type: "role",
+  summary:
+    "Entry-to-mid-level analytics role translating business questions into SQL queries, statistical analyses, Python notebooks, and interactive BI dashboards.",
+  metadata: {
+    hub_cities: ["Bengaluru", "Hyderabad", "Pune", "NCR", "Mumbai"],
+    starter_projects: [
+      "UPI Cohort Retention Dashboard",
+      "E-Commerce Funnel SQL Audit",
+    ],
+  },
+  last_verified: "2026-02-01",
+  source_url: "https://www.ncs.gov.in/",
+  collected_at: "2026-02-01",
+  is_mock: false,
+  has_mock_data: true,
+  market_score: {
+    formula_version: "1.0",
+    momentum_score: 71.45,
+    tier: "green",
+    growth_score: 76.0,
+    competition_score: 64.0,
+    salary_score: 69.0,
+    resilience_score: 74.0,
+    confidence_score: 77.5,
+    low_confidence_warning: false,
+    pivot_node_ids: [],
+    raw_inputs: {
+      G: { demand_cagr_3yr_pct: 16.6 },
+      C: { demand_to_supply_ratio: 1.12 },
+      S: { entry_salary_median_lpa: 5.5 },
+      A: { automation_resilience_pct: 74.0 },
+      D: { source_count: 3, history_years: 6 },
+    },
+    explanation_json: {
+      formula_version: "1.0",
+      formula: "0.30*G + 0.25*C + 0.20*S + 0.15*A + 0.10*D",
+      composite_score: 71.45,
+      tier: "green",
+      tier_label: "High Growth & Resilient",
+      low_confidence_warning: false,
+      factors: {
+        G: {
+          name: "Hiring Growth Velocity",
+          weight: 0.3,
+          score: 76.0,
+          rationale: "3-year demand CAGR normalized over [-10%, +25%].",
+        },
+        C: {
+          name: "Supply / Competition Balance",
+          weight: 0.25,
+          score: 64.0,
+          rationale: "Demand-to-supply ratio and relative growth spread.",
+        },
+        S: {
+          name: "Entry Salary Trajectory",
+          weight: 0.2,
+          score: 69.0,
+          rationale: "INR median entry CTC benchmarked on 3–12 LPA + CAGR.",
+        },
+        A: {
+          name: "Automation & Tooling Resilience",
+          weight: 0.15,
+          score: 74.0,
+          rationale: "Task-level automation resistance percentage.",
+        },
+        D: {
+          name: "Data Confidence & Freshness",
+          weight: 0.1,
+          score: 77.5,
+          rationale: "3 independent sources across 6 historical years.",
+        },
+      },
+    },
+    computed_at: "2026-02-01T00:00:00Z",
+    source_url: "https://www.ncs.gov.in/",
+    collected_at: "2026-02-01",
+    is_mock: true,
+  },
+  roi_profiles: [
+    {
+      tier_key: "self_paced",
+      tier_label: "Self-Paced / Public MOOCs",
+      tuition_min_inr: 0,
+      tuition_max_inr: 15000,
+      duration_months: 6,
+      entry_salary_p25_inr: 350000,
+      entry_salary_median_inr: 550000,
+      entry_salary_p75_inr: 750000,
+      hub_cities: ["Bengaluru", "Hyderabad", "Pune"],
+      source_url: "https://www.nirfindia.org/",
+      collected_at: "2026-02-01",
+      is_mock: true,
+    },
+  ],
+  pivot_suggestions: [],
+  starter_projects: [
+    {
+      node_id: "proj_upi_cohort_dashboard",
+      title: "UPI Cohort Retention Dashboard",
+      summary:
+        "End-to-end SQL + Power BI retention cohort analysis over public digital payment volume trends.",
+      source_url: "https://www.npci.org.in/",
+    },
+  ],
+};
+
+export const DATA_ANALYST_FORECAST_FIXTURE: NodeForecastResponse = {
+  node_id: "role_data_analyst",
+  forecast_available: true,
+  model_type: "ridge_linear_v1",
+  horizon_years: 3,
+  sample_size: 6,
+  backtest_mape: 0.53,
+  unit: "index_base_100",
+  source_url: "https://www.ncs.gov.in/",
+  collected_at: "2026-02-01",
+  has_mock_data: true,
+  limitation_note:
+    "Backtested on 2-year time-ordered holdout (n=6); linear Ridge projection max 3 years.",
+  points: [
+    {
+      period_year: 2020,
+      is_forecast: false,
+      demand_index: 100.0,
+      ci_lower: null,
+      ci_upper: null,
+      source_url: "https://www.ncs.gov.in/",
+      collected_at: "2026-02-01",
+      is_mock: true,
+    },
+    {
+      period_year: 2021,
+      is_forecast: false,
+      demand_index: 108.5,
+      ci_lower: null,
+      ci_upper: null,
+      source_url: "https://www.ncs.gov.in/",
+      collected_at: "2026-02-01",
+      is_mock: true,
+    },
+    {
+      period_year: 2022,
+      is_forecast: false,
+      demand_index: 117.0,
+      ci_lower: null,
+      ci_upper: null,
+      source_url: "https://www.ncs.gov.in/",
+      collected_at: "2026-02-01",
+      is_mock: true,
+    },
+    {
+      period_year: 2023,
+      is_forecast: false,
+      demand_index: 125.4,
+      ci_lower: null,
+      ci_upper: null,
+      source_url: "https://www.ncs.gov.in/",
+      collected_at: "2026-02-01",
+      is_mock: true,
+    },
+    {
+      period_year: 2024,
+      is_forecast: false,
+      demand_index: 133.9,
+      ci_lower: null,
+      ci_upper: null,
+      source_url: "https://www.ncs.gov.in/",
+      collected_at: "2026-02-01",
+      is_mock: true,
+    },
+    {
+      period_year: 2025,
+      is_forecast: false,
+      demand_index: 142.3,
+      ci_lower: null,
+      ci_upper: null,
+      source_url: "https://www.ncs.gov.in/",
+      collected_at: "2026-02-01",
+      is_mock: true,
+    },
+    {
+      period_year: 2026,
+      is_forecast: true,
+      demand_index: 150.7,
+      ci_lower: 145.2,
+      ci_upper: 156.2,
+      source_url: "https://www.ncs.gov.in/",
+      collected_at: "2026-02-01",
+      is_mock: true,
+    },
+    {
+      period_year: 2027,
+      is_forecast: true,
+      demand_index: 159.1,
+      ci_lower: 152.8,
+      ci_upper: 165.4,
+      source_url: "https://www.ncs.gov.in/",
+      collected_at: "2026-02-01",
+      is_mock: true,
+    },
+    {
+      period_year: 2028,
+      is_forecast: true,
+      demand_index: 167.5,
+      ci_lower: 160.1,
+      ci_upper: 174.9,
+      source_url: "https://www.ncs.gov.in/",
+      collected_at: "2026-02-01",
+      is_mock: true,
+    },
+  ],
+};
+
+function buildGenericDetailFixture(nodeId: string): NodeDetailResponse {
+  const allNodes = [
+    ...GRADUATE_ROADMAP_FIXTURE.nodes,
+    ...STUDENT_ROADMAP_FIXTURE.nodes,
+  ];
+  const found = allNodes.find((item) => item.node_id === nodeId);
+
+  return {
+    node_id: found?.node_id ?? nodeId,
+    slug: found?.slug ?? nodeId,
+    title: found?.title ?? nodeId,
+    mode: found?.mode ?? "graduate",
+    node_type: found?.node_type ?? "skill",
+    summary: found?.summary ?? "Verified PathPulse node.",
+    metadata: {},
+    last_verified: found?.last_verified ?? "2026-02-01",
+    source_url: found?.source_url ?? "https://www.ncs.gov.in/",
+    collected_at: found?.collected_at ?? "2026-02-01",
+    is_mock: found?.is_mock ?? false,
+    has_mock_data: found?.is_mock ?? false,
+    market_score: null,
+    roi_profiles: [],
+    pivot_suggestions: [],
+    starter_projects: [],
+  };
+}
+
+async function fulfillJson(
+  route: Route,
+  status: number,
+  body: unknown
+): Promise<void> {
+  await route.fulfill({
+    status,
+    headers: {
+      ...CORS_HEADERS,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(body),
+  });
+}
+
+export interface MockApiRecorder {
+  submittedFlags: ContentFlagCreateRequest[];
+}
+
+export async function mockPathPulseApi(page: Page): Promise<MockApiRecorder> {
+  const recorder: MockApiRecorder = { submittedFlags: [] };
+
+  const handleApiRoute = async (route: Route) => {
+    const request = route.request();
+    if (request.method() === "OPTIONS") {
+      await route.fulfill({
+        status: 204,
+        headers: CORS_HEADERS,
+      });
+      return;
+    }
+
+    const url = new URL(request.url());
+    const pathname = url.pathname;
+
+    if (pathname === "/health" || pathname === "/api/v1/health") {
+      await fulfillJson(route, 200, HEALTH_FIXTURE);
+      return;
+    }
+
+    if (pathname === "/api/v1/roadmaps") {
+      const mode = url.searchParams.get("mode");
+      if (mode === "student") {
+        await fulfillJson(route, 200, STUDENT_ROADMAP_FIXTURE);
+        return;
+      }
+      await fulfillJson(route, 200, GRADUATE_ROADMAP_FIXTURE);
+      return;
+    }
+
+    const forecastMatch = /^\/api\/v1\/nodes\/([^/]+)\/forecast$/.exec(pathname);
+    if (forecastMatch) {
+      const nodeId = decodeURIComponent(forecastMatch[1]);
+      if (nodeId === "role_data_analyst") {
+        await fulfillJson(route, 200, DATA_ANALYST_FORECAST_FIXTURE);
+      } else {
+        await fulfillJson(route, 404, {
+          detail: `No demand forecast found for '${nodeId}'.`,
+        });
+      }
+      return;
+    }
+
+    const detailMatch = /^\/api\/v1\/nodes\/([^/]+)$/.exec(pathname);
+    if (detailMatch) {
+      const nodeId = decodeURIComponent(detailMatch[1]);
+      if (nodeId === "role_data_analyst") {
+        await fulfillJson(route, 200, DATA_ANALYST_DETAIL_FIXTURE);
+      } else {
+        await fulfillJson(route, 200, buildGenericDetailFixture(nodeId));
+      }
+      return;
+    }
+
+    if (pathname === "/api/v1/flags" && request.method() === "POST") {
+      const parsed: unknown = request.postDataJSON();
+      if (
+        typeof parsed === "object" &&
+        parsed !== null &&
+        "node_id" in parsed &&
+        "reason" in parsed &&
+        "details" in parsed
+      ) {
+        const flagPayload = parsed as ContentFlagCreateRequest;
+        recorder.submittedFlags.push(flagPayload);
+        const created: ContentFlagCreateResponse = {
+          flag_id: recorder.submittedFlags.length,
+          node_id: flagPayload.node_id,
+          status: "open",
+          created_at: "2026-02-10T10:15:00Z",
+        };
+        await fulfillJson(route, 201, created);
+        return;
+      }
+      await fulfillJson(route, 422, { detail: "Invalid flag payload." });
+      return;
+    }
+
+    await fulfillJson(route, 404, { detail: `Unhandled route: ${pathname}` });
+  };
+
+  await page.route("**/health", handleApiRoute);
+  await page.route("**/api/v1/**", handleApiRoute);
+
+  return recorder;
+}

@@ -1,0 +1,141 @@
+import { expect, test } from "@playwright/test";
+import { mockPathPulseApi } from "./fixtures/verticalSliceFixtures";
+
+test.describe("Vertical Slice #1 — Data Analyst End-to-End", () => {
+  test("canvas loads, toggles Student/Graduate modes, opens Data Analyst drawer, badge modal, forecast chart + citations, and submits flag", async ({
+    page,
+  }) => {
+    const apiRecorder = await mockPathPulseApi(page);
+
+    await page.goto("/");
+
+    // 1. Canvas loads in Graduate mode with Demo Data Guardrail + BackendStatus
+    await expect(
+      page.getByRole("heading", { name: "Graduate Job Roles" })
+    ).toBeVisible();
+    await expect(page.getByText(/API Online.*DB Connected/i)).toBeVisible();
+
+    const demoBanner = page.getByTestId("demo-data-banner");
+    await expect(demoBanner).toBeVisible();
+    await expect(demoBanner).toContainText("DEMO DATA — NOT VERIFIED");
+
+    const dataAnalystNode = page.getByTestId("roadmap-node-role_data_analyst");
+    await expect(dataAnalystNode).toBeVisible();
+    await expect(page.getByTestId("roadmap-node-skill_sql")).toBeVisible();
+
+    // 2. Mode toggle: Graduate -> Student Pathways -> Graduate Job Roles
+    const studentTab = page.getByRole("tab", { name: /Student/i });
+    const graduateTab = page.getByRole("tab", { name: /Graduate/i });
+
+    await studentTab.click();
+    await expect(studentTab).toHaveAttribute("aria-selected", "true");
+    await expect(
+      page.getByTestId("roadmap-node-stage_class_12_pcm")
+    ).toBeVisible();
+    await expect(page.getByTestId("roadmap-node-exam_jee_main")).toBeVisible();
+
+    await graduateTab.click();
+    await expect(graduateTab).toHaveAttribute("aria-selected", "true");
+    await expect(dataAnalystNode).toBeVisible();
+
+    // 3. Click Data Analyst node -> Node Intelligence Drawer opens
+    await dataAnalystNode
+      .getByRole("button", { name: /Data Analyst/i })
+      .first()
+      .click();
+
+    const drawer = page.getByTestId("node-inspector-drawer");
+    await expect(drawer).toBeVisible();
+    await expect(
+      drawer.getByRole("heading", { name: "Data Analyst" })
+    ).toBeVisible();
+    await expect(drawer.getByText("Verified: 2026-02-01")).toBeVisible();
+
+    const drawerSourceLink = drawer.getByRole("link", {
+      name: "Source",
+      exact: true,
+    });
+    await expect(drawerSourceLink).toHaveAttribute(
+      "href",
+      "https://www.ncs.gov.in/"
+    );
+
+    await expect(drawer.getByTestId("roi-profiles-section")).toContainText(
+      "Self-Paced / Public MOOCs"
+    );
+    await expect(drawer.getByTestId("starter-projects-section")).toContainText(
+      "UPI Cohort Retention Dashboard"
+    );
+
+    // 4. Verify Recharts Demand History + 95% CI Forecast Chart + Source Citation
+    const forecastSection = drawer.getByTestId("demand-forecast-section");
+    await expect(forecastSection).toBeVisible();
+    await expect(
+      forecastSection.locator("svg.recharts-surface").first()
+    ).toBeVisible();
+    await expect(forecastSection).toContainText("Historical (Observed)");
+    await expect(forecastSection).toContainText("Ridge Forecast (Max 3-Yr)");
+    await expect(forecastSection).toContainText("95% Confidence Interval");
+
+    const forecastFooter = drawer.getByTestId("forecast-provenance-footer");
+    await expect(forecastFooter).toContainText("Ridge Regression");
+    await expect(forecastFooter).toContainText("n = 6 yrs");
+    await expect(forecastFooter).toContainText("MAPE: 0.53%");
+    await expect(forecastFooter).toContainText("Collected: 2026-02-01");
+
+    const seriesSourceLink = forecastFooter.getByRole("link", {
+      name: "Series Source",
+    });
+    await expect(seriesSourceLink).toHaveAttribute(
+      "href",
+      "https://www.ncs.gov.in/"
+    );
+
+    // 5. Open Badge Explainability Modal & verify Glass-Box formula + WCAG AA label
+    const badgeButton = dataAnalystNode.getByRole("button", {
+      name: "Inspect Market Momentum score breakdown for Data Analyst",
+    });
+    await badgeButton.click();
+
+    const modal = page.getByTestId("score-breakdown-modal");
+    await expect(modal).toBeVisible();
+    await expect(modal).toContainText("High Growth & Resilient");
+    await expect(modal).toContainText("71.45");
+    await expect(modal).toContainText("0.30*G + 0.25*C + 0.20*S + 0.15*A + 0.10*D");
+    await expect(modal).toContainText("Hiring Growth Velocity");
+    await expect(modal).toContainText("Supply / Competition Balance");
+    await expect(modal).toContainText("Entry Salary Trajectory");
+    await expect(modal).toContainText("Automation & Tooling Resilience");
+    await expect(modal).toContainText("Data Confidence & Freshness");
+    await expect(
+      modal.getByRole("link", { name: "Primary Source" })
+    ).toHaveAttribute("href", "https://www.ncs.gov.in/");
+
+    // Escape closes modal without closing the drawer
+    await page.keyboard.press("Escape");
+    await expect(modal).toBeHidden();
+    await expect(drawer).toBeVisible();
+
+    // 6. Submit Flag Outdated Info form (POST /api/v1/flags)
+    await drawer.getByTestId("flag-outdated-toggle").click();
+    await drawer
+      .getByLabel(/What needs updating\?/i)
+      .fill("Verify 2026 entry-level analyst salary range.");
+    await drawer
+      .getByLabel(/Official Source URL/i)
+      .fill("https://www.ncs.gov.in/");
+    await drawer.getByTestId("flag-submit-button").click();
+
+    await expect(drawer.getByTestId("flag-submit-success")).toContainText(
+      "Flag #1"
+    );
+    expect(apiRecorder.submittedFlags).toEqual([
+      {
+        node_id: "role_data_analyst",
+        reason: "outdated_fee",
+        details: "Verify 2026 entry-level analyst salary range.",
+        suggested_source_url: "https://www.ncs.gov.in/",
+      },
+    ]);
+  });
+});
