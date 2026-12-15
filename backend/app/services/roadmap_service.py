@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 from collections import deque
 from collections.abc import Mapping, Sequence
 from datetime import date, datetime
@@ -27,6 +28,8 @@ from app.models.schemas import (
     RoadmapMomentumSummary,
     RoadmapNodeItem,
     RoadmapResponse,
+    RoiCalculateRequest,
+    RoiCalculateResponse,
     RoiProfileItem,
     RoiTierKey,
     StarterProjectItem,
@@ -99,6 +102,16 @@ FETCH_ROI_PROFILES_SQL = text("""
     FROM roi_profiles
     WHERE node_id = :node_id
     ORDER BY tier_key ASC
+""")
+
+FETCH_SINGLE_ROI_PROFILE_SQL = text("""
+    SELECT
+        tier_key, tier_label, tuition_min_inr, tuition_max_inr,
+        duration_months, entry_salary_p25_inr, entry_salary_median_inr,
+        entry_salary_p75_inr, hub_cities, source_url, collected_at, is_mock
+    FROM roi_profiles
+    WHERE node_id = :node_id AND tier_key = :tier_key
+    LIMIT 1
 """)
 
 FETCH_PIVOT_EDGE_TARGETS_SQL = text("""
@@ -551,4 +564,90 @@ def create_content_flag(
         node_id=str(row["node_id"]),
         status=cast(FlagStatus, str(row["status"])),
         created_at=cast(datetime, row["created_at"]),
+    )
+
+
+def _compute_payback_months(
+    total_outlay_inr: int,
+    annual_salary_inr: int,
+    savings_rate_pct: float,
+) -> int:
+    if total_outlay_inr == 0:
+        return 0
+    monthly_savings = (annual_salary_inr / 12.0) * (savings_rate_pct / 100.0)
+    if monthly_savings <= 0:
+        raise ValueError(
+            "Cannot calculate payback months when entry salary is zero and outlay is positive."
+        )
+    return math.ceil(total_outlay_inr / monthly_savings)
+
+
+def calculate_node_roi(
+    conn: Connection,
+    payload: RoiCalculateRequest,
+) -> RoiCalculateResponse:
+    """Compute deterministic INR outlay, monthly savings, and payback months for a node tier."""
+    if not _node_exists(conn, payload.node_id):
+        raise EntityNotFoundError(f"Node '{payload.node_id}' was not found.")
+
+    row = (
+        conn.execute(
+            FETCH_SINGLE_ROI_PROFILE_SQL,
+            {"node_id": payload.node_id, "tier_key": payload.tier_key},
+        )
+        .mappings()
+        .first()
+    )
+    if row is None:
+        raise EntityNotFoundError(
+            f"No ROI profile found for node '{payload.node_id}' and tier '{payload.tier_key}'."
+        )
+
+    tuition_min = int(row["tuition_min_inr"])
+    tuition_max = int(row["tuition_max_inr"])
+    tuition_used_inr = (
+        payload.custom_tuition_inr
+        if payload.custom_tuition_inr is not None
+        else round((tuition_min + tuition_max) / 2)
+    )
+
+    duration_months = int(row["duration_months"])
+    total_outlay_inr = tuition_used_inr + (payload.monthly_living_cost_inr * duration_months)
+
+    salary_p25 = int(row["entry_salary_p25_inr"])
+    salary_median = int(row["entry_salary_median_inr"])
+    salary_p75 = int(row["entry_salary_p75_inr"])
+
+    estimated_monthly_savings_inr = round(
+        (salary_median / 12.0) * (payload.savings_rate_pct / 100.0)
+    )
+    payback_months_p25 = _compute_payback_months(
+        total_outlay_inr, salary_p25, payload.savings_rate_pct
+    )
+    payback_months_median = _compute_payback_months(
+        total_outlay_inr, salary_median, payload.savings_rate_pct
+    )
+    payback_months_p75 = _compute_payback_months(
+        total_outlay_inr, salary_p75, payload.savings_rate_pct
+    )
+    row_is_mock = bool(row["is_mock"])
+
+    return RoiCalculateResponse(
+        node_id=payload.node_id,
+        tier_key=cast(RoiTierKey, str(row["tier_key"])),
+        tier_label=str(row["tier_label"]),
+        duration_months=duration_months,
+        tuition_used_inr=tuition_used_inr,
+        total_outlay_inr=total_outlay_inr,
+        entry_salary_p25_inr=salary_p25,
+        entry_salary_median_inr=salary_median,
+        entry_salary_p75_inr=salary_p75,
+        estimated_monthly_savings_inr=estimated_monthly_savings_inr,
+        payback_months_p25=payback_months_p25,
+        payback_months_median=payback_months_median,
+        payback_months_p75=payback_months_p75,
+        source_url=str(row["source_url"]),
+        collected_at=cast(date, row["collected_at"]),
+        is_mock=row_is_mock,
+        has_mock_data=row_is_mock,
     )

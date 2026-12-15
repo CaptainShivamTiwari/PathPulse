@@ -60,14 +60,12 @@ test.describe("Vertical Slice #1 — Data Analyst End-to-End", () => {
       "https://www.ncs.gov.in/"
     );
 
-    await expect(drawer.getByTestId("roi-profiles-section")).toContainText(
-      "Self-Paced / Public MOOCs"
-    );
     await expect(drawer.getByTestId("starter-projects-section")).toContainText(
       "UPI Cohort Retention Dashboard"
     );
 
-    // 4. Verify Recharts Demand History + 95% CI Forecast Chart + Source Citation
+    // 4. Switch to Forecast tab & verify Recharts Demand History + 95% CI Forecast Chart + Source Citation
+    await drawer.getByTestId("drawer-tab-forecast").click();
     const forecastSection = drawer.getByTestId("demand-forecast-section");
     await expect(forecastSection).toBeVisible();
     await expect(
@@ -91,7 +89,33 @@ test.describe("Vertical Slice #1 — Data Analyst End-to-End", () => {
       "https://www.ncs.gov.in/"
     );
 
-    // 5. Open Badge Explainability Modal & verify Glass-Box formula + WCAG AA label
+    // 5. Switch to ROI tab, verify profiles & interactive ROI Payback Calculator (including 0 INR scholarship)
+    await drawer.getByTestId("drawer-tab-roi").click();
+    await expect(drawer.getByTestId("roi-profiles-section")).toContainText(
+      "Self-Paced / Public MOOCs"
+    );
+    await expect(drawer.getByTestId("roi-calculation-result")).toBeVisible();
+    await expect(drawer.getByTestId("roi-tuition-used")).toContainText("7,500");
+
+    await drawer.getByLabel(/Custom Tuition/i).fill("0");
+    await drawer.getByLabel(/Monthly Living Cost/i).fill("5000");
+    await drawer
+      .getByRole("spinbutton", { name: /Post-Placement Savings Rate/i })
+      .fill("25");
+    await drawer.getByTestId("roi-calculate-button").click();
+
+    await expect(drawer.getByTestId("roi-tuition-used")).toHaveText("₹0");
+    await expect(drawer.getByTestId("roi-total-outlay")).toContainText("30,000");
+    expect(apiRecorder.roiCalculations).toContainEqual({
+      node_id: "role_data_analyst",
+      tier_key: "self_paced",
+      custom_tuition_inr: 0,
+      monthly_living_cost_inr: 5000,
+      savings_rate_pct: 25,
+    });
+
+    // 6. Switch back to Overview tab & open Badge Explainability Modal
+    await drawer.getByTestId("drawer-tab-overview").click();
     const badgeButton = dataAnalystNode.getByRole("button", {
       name: "Inspect Market Momentum score breakdown for Data Analyst",
     });
@@ -116,7 +140,7 @@ test.describe("Vertical Slice #1 — Data Analyst End-to-End", () => {
     await expect(modal).toBeHidden();
     await expect(drawer).toBeVisible();
 
-    // 6. Submit Flag Outdated Info form (POST /api/v1/flags)
+    // 7. Submit Flag Outdated Info form (POST /api/v1/flags)
     await drawer.getByTestId("flag-outdated-toggle").click();
     await drawer
       .getByLabel(/What needs updating\?/i)
@@ -137,5 +161,17 @@ test.describe("Vertical Slice #1 — Data Analyst End-to-End", () => {
         suggested_source_url: "https://www.ncs.gov.in/",
       },
     ]);
+
+    // 8. Select node without ROI profiles (skill_sql) -> graceful empty state, no extra ROI request
+    const roiCountBeforeSkill = apiRecorder.roiCalculations.length;
+    await page
+      .getByTestId("roadmap-node-skill_sql")
+      .getByRole("button", { name: /SQL/i })
+      .first()
+      .click();
+    await drawer.getByTestId("drawer-tab-roi").click();
+    await expect(drawer.getByTestId("roi-empty-state")).toBeVisible();
+    await expect(drawer.getByTestId("roi-calculation-result")).toHaveCount(0);
+    expect(apiRecorder.roiCalculations.length).toBe(roiCountBeforeSkill);
   });
 });

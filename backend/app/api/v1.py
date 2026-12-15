@@ -1,4 +1,4 @@
-"""FastAPI `/api/v1` routes for roadmaps, node details, demand forecasts, and flags."""
+"""FastAPI `/api/v1` routes for roadmaps, node details, forecasts, ROI, and flags."""
 
 from __future__ import annotations
 
@@ -16,9 +16,12 @@ from app.models.schemas import (
     NodeDetailResponse,
     NodeForecastResponse,
     RoadmapResponse,
+    RoiCalculateRequest,
+    RoiCalculateResponse,
 )
 from app.services.roadmap_service import (
     EntityNotFoundError,
+    calculate_node_roi,
     create_content_flag,
     get_node_detail,
     get_node_forecast,
@@ -99,3 +102,17 @@ def submit_content_flag(
         )
     except EntityNotFoundError as exc:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
+
+
+@router.post("/roi/calculate", response_model=RoiCalculateResponse)
+def compute_roi_payback(
+    payload: RoiCalculateRequest,
+    conn: Annotated[Connection, Depends(get_db)],
+) -> RoiCalculateResponse:
+    """Compute deterministic INR outlay and payback months for a node ROI tier."""
+    try:
+        return calculate_node_roi(conn, payload=payload)
+    except EntityNotFoundError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc

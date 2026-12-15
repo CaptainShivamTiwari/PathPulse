@@ -203,3 +203,31 @@ export interface ContentFlagCreateResponse {
   status: FlagStatus;
   created_at: string;
 }
+
+export interface RoiCalculateRequest {
+  node_id: string;
+  tier_key: RoiTierKey;
+  custom_tuition_inr?: number | null;
+  monthly_living_cost_inr: number;
+  savings_rate_pct: number;
+}
+
+export interface RoiCalculateResponse {
+  node_id: string;
+  tier_key: RoiTierKey;
+  tier_label: string;
+  duration_months: number;
+  tuition_used_inr: number;
+  total_outlay_inr: number;
+  entry_salary_p25_inr: number;
+  entry_salary_median_inr: number;
+  entry_salary_p75_inr: number;
+  estimated_monthly_savings_inr: number;
+  payback_months_p25: number;
+  payback_months_median: number;
+  payback_months_p75: number;
+  source_url: string;
+  collected_at: string;
+  is_mock: boolean;
+  has_mock_data: boolean;
+}

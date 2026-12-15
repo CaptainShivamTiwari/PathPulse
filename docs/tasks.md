@@ -18,7 +18,7 @@
 - [x] **T-11 (`qa-reviewer`)** — Add Playwright E2E smoke test verifying Vertical Slice #1 end-to-end (canvas loads -> click `Data Analyst` -> open badge modal -> verify chart + source citation).
 
 ## Phase 2: Core Differentiators (Skill-Gap, ROI & Citation-Locked RAG)
-- [ ] **T-12 (`backend-dev` + `frontend-dev`)** — Implement `POST /api/v1/roi/calculate` and interactive ROI & Payback Calculator tab inside Node Inspector.
+- [x] **T-12 (`backend-dev` + `frontend-dev`)** — Implement `POST /api/v1/roi/calculate` and interactive ROI & Payback Calculator tab inside Node Inspector.
 - [ ] **T-13 (`backend-dev` + `frontend-dev`)** — Implement `POST /api/v1/simulator/skill-gap` and interactive Skill-Gap overlay on React Flow (Completed vs. Missing Bridge Skills).
 - [ ] **T-14 (`data-engineer` + `backend-dev`)** — Build chunking/embedding loader into `knowledge_chunks`, implement `POST /api/v1/advisor/query` with strict citation locking, `rag_cache` TTL caching, and IP rate limiting (`10/hr/IP`).
 - [ ] **T-15 (`qa-reviewer`)** — Build 20-question golden RAG evaluation script (15 grounded + 5 unanswerable refusal tests) asserting `>= 95%` citation adherence and `100%` refusal on missing facts.

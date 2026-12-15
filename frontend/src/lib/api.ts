@@ -5,6 +5,8 @@ import type {
   NodeDetailResponse,
   NodeForecastResponse,
   RoadmapResponse,
+  RoiCalculateRequest,
+  RoiCalculateResponse,
 } from "@/types/api";
 
 export type ApiErrorKind = "http" | "network" | "timeout" | "invalid_payload";
@@ -91,6 +93,33 @@ function isContentFlagCreateResponse(
       value.status === "resolved" ||
       value.status === "dismissed") &&
     typeof value.created_at === "string"
+  );
+}
+
+function isRoiCalculateResponse(value: unknown): value is RoiCalculateResponse {
+  if (!isRecord(value)) {
+    return false;
+  }
+  return (
+    typeof value.node_id === "string" &&
+    (value.tier_key === "govt" ||
+      value.tier_key === "private" ||
+      value.tier_key === "self_paced") &&
+    typeof value.tier_label === "string" &&
+    typeof value.duration_months === "number" &&
+    typeof value.tuition_used_inr === "number" &&
+    typeof value.total_outlay_inr === "number" &&
+    typeof value.entry_salary_p25_inr === "number" &&
+    typeof value.entry_salary_median_inr === "number" &&
+    typeof value.entry_salary_p75_inr === "number" &&
+    typeof value.estimated_monthly_savings_inr === "number" &&
+    typeof value.payback_months_p25 === "number" &&
+    typeof value.payback_months_median === "number" &&
+    typeof value.payback_months_p75 === "number" &&
+    typeof value.source_url === "string" &&
+    typeof value.collected_at === "string" &&
+    typeof value.is_mock === "boolean" &&
+    typeof value.has_mock_data === "boolean"
   );
 }
 
@@ -237,6 +266,22 @@ export async function submitContentFlag(
   return requestJsonWithTimeout(
     `${baseUrl}/api/v1/flags`,
     isContentFlagCreateResponse,
+    {
+      method: "POST",
+      body: JSON.stringify(payload),
+      signal,
+    }
+  );
+}
+
+export async function calculateNodeRoi(
+  payload: RoiCalculateRequest,
+  signal?: AbortSignal
+): Promise<RoiCalculateResponse> {
+  const baseUrl = resolveApiBaseUrl();
+  return requestJsonWithTimeout(
+    `${baseUrl}/api/v1/roi/calculate`,
+    isRoiCalculateResponse,
     {
       method: "POST",
       body: JSON.stringify(payload),

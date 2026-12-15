@@ -75,6 +75,7 @@ export function AppShell() {
 
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
   const [modalNodeId, setModalNodeId] = useState<string | null>(null);
+  const [roiResultHasMock, setRoiResultHasMock] = useState<boolean>(false);
   const [nodeDetailsById, setNodeDetailsById] = useState<
     Record<string, NodeDetailResponse>
   >({});
@@ -200,6 +201,7 @@ export function AppShell() {
     setMode(nextMode);
     setSelectedNodeId(null);
     setModalNodeId(null);
+    setRoiResultHasMock(false);
     setRoadmapLoading(true);
     setRoadmapError(null);
   }, []);
@@ -213,6 +215,7 @@ export function AppShell() {
   const handleSelectNode = useCallback(
     (nodeId: string) => {
       setSelectedNodeId(nodeId);
+      setRoiResultHasMock(false);
       loadNodeDetail(nodeId);
       loadNodeForecast(nodeId);
     },
@@ -322,7 +325,7 @@ export function AppShell() {
     ) {
       fields.push("Market Momentum Score & Demand Inputs");
     }
-    if (inspected?.roi_profiles.some((profile) => profile.is_mock)) {
+    if (inspected?.roi_profiles.some((profile) => profile.is_mock) || roiResultHasMock) {
       fields.push("ROI Tuition & Salary Profiles");
     }
     if (activeForecastHasMock) {
@@ -333,13 +336,14 @@ export function AppShell() {
       roadmapHasMock ||
       activeDetailHasMock ||
       activeForecastHasMock ||
-      modalDetailHasMock;
+      modalDetailHasMock ||
+      roiResultHasMock;
     if (anyMock && fields.length === 0) {
       fields.push("Provisional Dataset Records");
     }
 
     return { hasMockData: anyMock, provisionalFields: fields };
-  }, [roadmap, activeDetail, activeForecast, modalDetail]);
+  }, [roadmap, activeDetail, activeForecast, modalDetail, roiResultHasMock]);
 
   return (
     <div className="min-h-screen bg-[#F8FAFC] text-[#0F172A]">
@@ -597,6 +601,7 @@ export function AppShell() {
 
           {selectedRoadmapNode && (
             <NodeInspectorDrawer
+              key={selectedRoadmapNode.node_id}
               selectedRoadmapNode={selectedRoadmapNode}
               detail={activeDetail}
               detailLoading={detailLoadingId === selectedRoadmapNode.node_id}
@@ -611,7 +616,10 @@ export function AppShell() {
                 forecastErrorsById[selectedRoadmapNode.node_id] ?? null
               }
               isModalOpen={modalNodeId !== null}
-              onClose={() => setSelectedNodeId(null)}
+              onClose={() => {
+                setSelectedNodeId(null);
+                setRoiResultHasMock(false);
+              }}
               onRetryDetail={() =>
                 loadNodeDetail(selectedRoadmapNode.node_id, true)
               }
@@ -620,6 +628,7 @@ export function AppShell() {
               }
               onInspectMomentum={handleInspectMomentum}
               onSelectNode={handleSelectNode}
+              onRoiResultMockChange={setRoiResultHasMock}
             />
           )}
         </div>

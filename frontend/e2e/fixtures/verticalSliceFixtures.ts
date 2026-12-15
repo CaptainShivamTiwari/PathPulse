@@ -6,6 +6,8 @@ import type {
   NodeDetailResponse,
   NodeForecastResponse,
   RoadmapResponse,
+  RoiCalculateRequest,
+  RoiCalculateResponse,
 } from "@/types/api";
 
 const CORS_HEADERS: Record<string, string> = {
@@ -480,10 +482,91 @@ async function fulfillJson(
 
 export interface MockApiRecorder {
   submittedFlags: ContentFlagCreateRequest[];
+  roiCalculations: RoiCalculateRequest[];
+}
+
+function computeMockRoi(
+  payload: RoiCalculateRequest
+): { status: number; body: unknown } {
+  if (
+    typeof payload.node_id !== "string" ||
+    payload.node_id.trim().length === 0 ||
+    typeof payload.monthly_living_cost_inr !== "number" ||
+    payload.monthly_living_cost_inr < 0 ||
+    typeof payload.savings_rate_pct !== "number" ||
+    payload.savings_rate_pct < 1 ||
+    payload.savings_rate_pct > 100 ||
+    (payload.custom_tuition_inr !== undefined &&
+      payload.custom_tuition_inr !== null &&
+      payload.custom_tuition_inr < 0)
+  ) {
+    return { status: 422, body: { detail: "Invalid ROI calculation parameters." } };
+  }
+
+  const profile =
+    payload.node_id === "role_data_analyst"
+      ? DATA_ANALYST_DETAIL_FIXTURE.roi_profiles.find(
+          (item) => item.tier_key === payload.tier_key
+        )
+      : undefined;
+
+  if (!profile) {
+    return {
+      status: 404,
+      body: {
+        detail: `No ROI profile found for node '${payload.node_id}' and tier '${payload.tier_key}'.`,
+      },
+    };
+  }
+
+  const tuitionUsed =
+    payload.custom_tuition_inr !== undefined &&
+    payload.custom_tuition_inr !== null
+      ? payload.custom_tuition_inr
+      : Math.round((profile.tuition_min_inr + profile.tuition_max_inr) / 2);
+
+  const totalOutlay =
+    tuitionUsed + payload.monthly_living_cost_inr * profile.duration_months;
+
+  const monthlySavingsMedian = Math.round(
+    (profile.entry_salary_median_inr / 12) * (payload.savings_rate_pct / 100)
+  );
+
+  const computeMonths = (annualSalary: number): number => {
+    if (totalOutlay === 0) {
+      return 0;
+    }
+    const monthly = (annualSalary / 12) * (payload.savings_rate_pct / 100);
+    return Math.ceil(totalOutlay / monthly);
+  };
+
+  const response: RoiCalculateResponse = {
+    node_id: payload.node_id,
+    tier_key: profile.tier_key,
+    tier_label: profile.tier_label,
+    duration_months: profile.duration_months,
+    tuition_used_inr: tuitionUsed,
+    total_outlay_inr: totalOutlay,
+    entry_salary_p25_inr: profile.entry_salary_p25_inr,
+    entry_salary_median_inr: profile.entry_salary_median_inr,
+    entry_salary_p75_inr: profile.entry_salary_p75_inr,
+    estimated_monthly_savings_inr: monthlySavingsMedian,
+    payback_months_p25: computeMonths(profile.entry_salary_p25_inr),
+    payback_months_median: computeMonths(profile.entry_salary_median_inr),
+    payback_months_p75: computeMonths(profile.entry_salary_p75_inr),
+    source_url: profile.source_url,
+    collected_at: profile.collected_at,
+    is_mock: profile.is_mock,
+    has_mock_data: profile.is_mock,
+  };
+  return { status: 200, body: response };
 }
 
 export async function mockPathPulseApi(page: Page): Promise<MockApiRecorder> {
-  const recorder: MockApiRecorder = { submittedFlags: [] };
+  const recorder: MockApiRecorder = {
+    submittedFlags: [],
+    roiCalculations: [],
+  };
 
   const handleApiRoute = async (route: Route) => {
     const request = route.request();
@@ -534,6 +617,24 @@ export async function mockPathPulseApi(page: Page): Promise<MockApiRecorder> {
       } else {
         await fulfillJson(route, 200, buildGenericDetailFixture(nodeId));
       }
+      return;
+    }
+
+    if (pathname === "/api/v1/roi/calculate" && request.method() === "POST") {
+      const parsed: unknown = request.postDataJSON();
+      if (
+        typeof parsed === "object" &&
+        parsed !== null &&
+        "node_id" in parsed &&
+        "tier_key" in parsed
+      ) {
+        const roiPayload = parsed as RoiCalculateRequest;
+        recorder.roiCalculations.push(roiPayload);
+        const computed = computeMockRoi(roiPayload);
+        await fulfillJson(route, computed.status, computed.body);
+        return;
+      }
+      await fulfillJson(route, 422, { detail: "Invalid ROI request payload." });
       return;
     }
 

@@ -134,6 +134,14 @@ class FakeConnection:
             score = self._latest_score(bound["node_id"])
             return FakeExecuteResult([score] if score is not None else [])
 
+        if "FROM roi_profiles\n    WHERE node_id = :node_id AND tier_key = :tier_key" in sql:
+            rows = [
+                row
+                for row in self.roi_profiles
+                if row["node_id"] == bound["node_id"] and row["tier_key"] == bound["tier_key"]
+            ]
+            return FakeExecuteResult(rows[:1])
+
         if "FROM roi_profiles\n    WHERE node_id = :node_id" in sql:
             rows = [
                 row
@@ -430,7 +438,22 @@ def _sample_dataset() -> FakeConnection:
             "source_url": "https://www.ncs.gov.in/",
             "collected_at": verified_date,
             "is_mock": True,
-        }
+        },
+        {
+            "node_id": "degree_btech_be",
+            "tier_key": "govt",
+            "tier_label": "Government Engineering Institute (NIT / State Govt)",
+            "tuition_min_inr": 200000,
+            "tuition_max_inr": 650000,
+            "duration_months": 48,
+            "entry_salary_p25_inr": 500000,
+            "entry_salary_median_inr": 780000,
+            "entry_salary_p75_inr": 1250000,
+            "hub_cities": ["Bengaluru", "Hyderabad", "Pune"],
+            "source_url": "https://www.nirfindia.org/",
+            "collected_at": verified_date,
+            "is_mock": False,
+        },
     ]
     demand_timeseries = [
         {
@@ -754,3 +777,131 @@ def test_get_db_dependency_lifecycle(monkeypatch: pytest.MonkeyPatch) -> None:
     with pytest.raises(HTTPException) as not_found_exc:
         http_gen.throw(HTTPException(status_code=404, detail="missing"))
     assert not_found_exc.value.status_code == 404
+
+
+def test_calculate_roi_payback_success_zero_tuition_and_guards() -> None:
+    """Verify ROI math, custom_tuition_inr=0 handling, and 404/422 validation guards."""
+    fake_conn = _sample_dataset()
+    app.dependency_overrides[get_db] = lambda: fake_conn
+    client = TestClient(app)
+
+    # 1. Default midpoint tuition on verified govt profile (`is_mock=False`)
+    govt_resp = client.post(
+        "/api/v1/roi/calculate",
+        json={
+            "node_id": "degree_btech_be",
+            "tier_key": "govt",
+            "custom_tuition_inr": None,
+            "monthly_living_cost_inr": 8000,
+            "savings_rate_pct": 30,
+        },
+    )
+    assert govt_resp.status_code == 200
+    govt = govt_resp.json()
+    assert govt["node_id"] == "degree_btech_be"
+    assert govt["tier_key"] == "govt"
+    assert govt["duration_months"] == 48
+    assert govt["tuition_used_inr"] == 425000
+    assert govt["total_outlay_inr"] == 809000
+    assert govt["entry_salary_median_inr"] == 780000
+    assert govt["estimated_monthly_savings_inr"] == 19500
+    assert govt["payback_months_p25"] == 65
+    assert govt["payback_months_median"] == 42
+    assert govt["payback_months_p75"] == 26
+    assert govt["payback_months_p25"] >= govt["payback_months_median"] >= govt["payback_months_p75"]
+    assert govt["source_url"] == "https://www.nirfindia.org/"
+    assert govt["collected_at"] == "2026-02-01"
+    assert govt["is_mock"] is False
+    assert govt["has_mock_data"] is False
+
+    # 2. Explicit 0 INR tuition (100% scholarship) must NOT fall back to midpoint
+    scholarship_resp = client.post(
+        "/api/v1/roi/calculate",
+        json={
+            "node_id": "degree_btech_be",
+            "tier_key": "govt",
+            "custom_tuition_inr": 0,
+            "monthly_living_cost_inr": 5000,
+            "savings_rate_pct": 25,
+        },
+    )
+    assert scholarship_resp.status_code == 200
+    scholarship = scholarship_resp.json()
+    assert scholarship["tuition_used_inr"] == 0
+    assert scholarship["total_outlay_inr"] == 240000
+    assert scholarship["estimated_monthly_savings_inr"] == 16250
+    assert (
+        scholarship["payback_months_p25"]
+        >= scholarship["payback_months_median"]
+        >= scholarship["payback_months_p75"]
+    )
+
+    # 3. Zero total outlay (0 tuition + 0 living cost) returns 0 payback + mock flag
+    zero_outlay_resp = client.post(
+        "/api/v1/roi/calculate",
+        json={
+            "node_id": "role_data_analyst",
+            "tier_key": "self_paced",
+            "custom_tuition_inr": 0,
+            "monthly_living_cost_inr": 0,
+            "savings_rate_pct": 1,
+        },
+    )
+    assert zero_outlay_resp.status_code == 200
+    zero_outlay = zero_outlay_resp.json()
+    assert zero_outlay["tuition_used_inr"] == 0
+    assert zero_outlay["total_outlay_inr"] == 0
+    assert zero_outlay["payback_months_p25"] == 0
+    assert zero_outlay["payback_months_median"] == 0
+    assert zero_outlay["payback_months_p75"] == 0
+    assert zero_outlay["is_mock"] is True
+    assert zero_outlay["has_mock_data"] is True
+
+    # 4. 404 when node or tier_key does not exist
+    missing_node = client.post(
+        "/api/v1/roi/calculate",
+        json={"node_id": "unknown_node", "tier_key": "govt"},
+    )
+    assert missing_node.status_code == 404
+
+    missing_tier = client.post(
+        "/api/v1/roi/calculate",
+        json={"node_id": "role_data_analyst", "tier_key": "govt"},
+    )
+    assert missing_tier.status_code == 404
+
+    # 5. 422 validation bounds (1 <= savings_rate_pct <= 100, non-negative costs, non-blank node_id)
+    for bad_payload in [
+        {"node_id": "degree_btech_be", "tier_key": "govt", "savings_rate_pct": 0},
+        {"node_id": "degree_btech_be", "tier_key": "govt", "savings_rate_pct": 0.5},
+        {"node_id": "degree_btech_be", "tier_key": "govt", "savings_rate_pct": 101},
+        {"node_id": "degree_btech_be", "tier_key": "govt", "custom_tuition_inr": -1},
+        {"node_id": "degree_btech_be", "tier_key": "govt", "monthly_living_cost_inr": -500},
+        {"node_id": "   ", "tier_key": "govt"},
+    ]:
+        bad_resp = client.post("/api/v1/roi/calculate", json=bad_payload)
+        assert bad_resp.status_code == 422
+
+    # 6. Zero entry salary with positive outlay raises ValueError -> 422
+    fake_conn.roi_profiles.append(
+        {
+            "node_id": "skill_sql",
+            "tier_key": "self_paced",
+            "tier_label": "Zero Salary Edge Case",
+            "tuition_min_inr": 10000,
+            "tuition_max_inr": 10000,
+            "duration_months": 3,
+            "entry_salary_p25_inr": 0,
+            "entry_salary_median_inr": 0,
+            "entry_salary_p75_inr": 0,
+            "hub_cities": [],
+            "source_url": "https://www.ncs.gov.in/",
+            "collected_at": date(2026, 2, 1),
+            "is_mock": False,
+        }
+    )
+    zero_salary_resp = client.post(
+        "/api/v1/roi/calculate",
+        json={"node_id": "skill_sql", "tier_key": "self_paced"},
+    )
+    assert zero_salary_resp.status_code == 422

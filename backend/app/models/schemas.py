@@ -233,3 +233,43 @@ class ContentFlagCreateResponse(StrictSchema):
     node_id: str
     status: FlagStatus
     created_at: datetime
+
+
+class RoiCalculateRequest(StrictSchema):
+    """Request payload for `POST /api/v1/roi/calculate`."""
+
+    node_id: str = Field(min_length=1, max_length=128)
+    tier_key: RoiTierKey
+    custom_tuition_inr: int | None = Field(default=None, ge=0, le=50_000_000)
+    monthly_living_cost_inr: int = Field(default=8000, ge=0, le=500_000)
+    savings_rate_pct: float = Field(default=30.0, ge=1.0, le=100.0)
+
+    @field_validator("node_id")
+    @classmethod
+    def _validate_node_id(cls, value: str) -> str:
+        stripped = value.strip()
+        if not stripped:
+            raise ValueError("node_id must be a non-empty string.")
+        return stripped
+
+
+class RoiCalculateResponse(StrictSchema):
+    """Response contract for `POST /api/v1/roi/calculate`."""
+
+    node_id: str
+    tier_key: RoiTierKey
+    tier_label: str
+    duration_months: int
+    tuition_used_inr: int
+    total_outlay_inr: int
+    entry_salary_p25_inr: int
+    entry_salary_median_inr: int
+    entry_salary_p75_inr: int
+    estimated_monthly_savings_inr: int
+    payback_months_p25: int
+    payback_months_median: int
+    payback_months_p75: int
+    source_url: str
+    collected_at: date
+    is_mock: bool
+    has_mock_data: bool
