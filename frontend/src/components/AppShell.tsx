@@ -14,6 +14,7 @@ import { BackendStatus } from "@/components/BackendStatus";
 import { DemoDataBanner } from "@/components/DemoDataBanner";
 import { GlobalSearchBar } from "@/components/GlobalSearchBar";
 import { NodeInspectorDrawer } from "@/components/NodeInspectorDrawer";
+import { OfflineBanner } from "@/components/OfflineBanner";
 import { RoadmapCanvas } from "@/components/RoadmapCanvas";
 import type { CanvasFocusRequest } from "@/components/RoadmapCanvas";
 import { ScoreBreakdownModal } from "@/components/ScoreBreakdownModal";
@@ -474,6 +475,19 @@ export function AppShell() {
     searchResultHasMock,
   ]);
 
+  const latestVerifiedDate = useMemo<string | null>(() => {
+    if (!roadmap || roadmap.nodes.length === 0) {
+      return null;
+    }
+    let latest: string | null = null;
+    for (const node of roadmap.nodes) {
+      if (node.last_verified && (!latest || node.last_verified > latest)) {
+        latest = node.last_verified;
+      }
+    }
+    return latest;
+  }, [roadmap]);
+
   return (
     <div className="min-h-screen bg-[#F8FAFC] text-[#0F172A]">
       {/* Top Application Header */}
@@ -606,6 +620,9 @@ export function AppShell() {
         </div>
       </header>
 
+      {/* Offline Cached View Notice (`docs/design.md` Section 5) */}
+      <OfflineBanner lastVerifiedDate={latestVerifiedDate} />
+
       {/* Demo Data Guardrail Banner (`docs/rules.md` Rule 1.2) */}
       <DemoDataBanner
         visible={hasMockData}
@@ -656,12 +673,13 @@ export function AppShell() {
       )}
 
       {/* Main Interactive Workspace */}
-      <main
-        id="workspace-panel"
-        role="tabpanel"
-        aria-labelledby={mode === "student" ? "tab-student" : "tab-graduate"}
-        className="mx-auto flex w-full max-w-7xl flex-col gap-5 px-4 py-5 sm:px-6"
-      >
+      <main className="mx-auto w-full max-w-7xl px-4 py-5 sm:px-6">
+        <div
+          id="workspace-panel"
+          role="tabpanel"
+          aria-labelledby={mode === "student" ? "tab-student" : "tab-graduate"}
+          className="flex flex-col gap-5"
+        >
         {/* Active Mode Header Strip */}
         <section className="rounded-2xl border border-slate-200 bg-white px-5 py-4 shadow-xs">
           <div className="flex flex-wrap items-center justify-between gap-3">
@@ -750,6 +768,7 @@ export function AppShell() {
               onRoiResultMockChange={setRoiResultHasMock}
             />
           )}
+        </div>
         </div>
       </main>
 

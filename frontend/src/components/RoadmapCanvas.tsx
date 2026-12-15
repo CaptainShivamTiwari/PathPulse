@@ -273,9 +273,9 @@ function RoadmapCanvasInner({
                 className="mx-auto h-8 w-8 text-red-700"
                 aria-hidden="true"
               />
-              <h3 className="mt-2 text-base font-bold">
+              <h2 className="mt-2 text-base font-bold">
                 Unable to Load Roadmap Graph
-              </h3>
+              </h2>
               <p className="mt-1 text-xs leading-relaxed text-red-800">
                 {error}
               </p>

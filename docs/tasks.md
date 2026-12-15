@@ -28,5 +28,5 @@
 - [x] **T-17 (`backend-dev` + `frontend-dev`)** — Implement `GET /api/v1/search` and `Ctrl+K` fuzzy Global Search bar across all nodes.
 
 ## Phase 4: Production Deployment & Maintenance Automation
-- [ ] **T-18 (`qa-reviewer`)** — Add `.github/workflows/etl_refresh.yml` (monthly scheduled pipeline + failure alert) and run full quality audit (`ruff`, `mypy`, `pytest`, `eslint`, Playwright, Lighthouse PWA check).
+- [x] **T-18 (`qa-reviewer`)** — Add `.github/workflows/etl_refresh.yml` (monthly scheduled pipeline + failure alert) and run full quality audit (`ruff`, `mypy`, `pytest`, `eslint`, Playwright, Lighthouse PWA check).
 - [ ] **T-19 (`backend-dev` + `frontend-dev`)** — Deploy Database (Supabase/Neon), FastAPI (Render/Fly.io), and Next.js PWA (Vercel); verify live HTTPS URL, `/health`, rate limits, and mobile/Windows PWA install.
