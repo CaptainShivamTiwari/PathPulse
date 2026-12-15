@@ -4,7 +4,7 @@
 
 ## Current Project State
 - **Active SDLC Stage:** Phase 1: Vertical Slice #1 — `Data Analyst` End-to-End
-- **Active Ticket:** **T-06 (`data-engineer`)** — Implement deterministic Market Momentum scoring engine (`pipeline/scripts/scoring.py`) + unit tests covering Green, Orange, Red, and boundary edge cases (`>= 90%` coverage). *(Note: `T-02`, `T-03`, `T-04`, and `T-05` are complete; `T-01` live DB migration verification remains open in `docs/tasks.md`.)*
+- **Active Ticket:** **T-07 (`data-engineer`)** — Ready next: Implement time-series Ridge/Linear forecasting + 95% CI + holdout MAPE backtest (`pipeline/scripts/forecast.py`) + unit tests and DB upsert runner (`pipeline/scripts/load_db.py`). *(Note: `T-02`–`T-06` are complete; `T-01` live DB migration verification remains open in `docs/tasks.md`.)*
 - **Python Tooling Setup:** Root `pyproject.toml` (`requires-python = ">=3.11"`) with `.venv` managed via `uv` (CPython 3.13.12 locally), `pandas`/`pandera`/`numpy` pipeline dependencies, `ruff` (`src = ["backend", "pipeline"]`), strict `mypy` (`mypy_path = ["backend", "."]`, `files = ["backend/app", "pipeline/scripts"]`, `pydantic.mypy` plugin + `pandas-stubs`), and `pytest` (`testpaths = ["backend/tests", "pipeline/tests"]`, `pythonpath = ["backend", "."]`, `pytest-cov`).
 - **Completed Artifacts:**
   - [x] `docs/prd.md`
@@ -23,6 +23,7 @@
   - [x] `.github/workflows/ci.yml` (GitHub Actions CI workflow on `push` to `main` and all `pull_request` events with parallel `python-qa` [`ruff check .`, `ruff format --check .`, `mypy backend/app pipeline/scripts`, `python -m pipeline.scripts.validate`, offline `pytest backend/tests pipeline/tests --cov=backend/app --cov=pipeline/scripts --cov-fail-under=80` with pip cache] and `frontend-qa` [Node 20 with npm cache on `frontend/package-lock.json`, `npm ci`, `npm run lint`, `npx next typegen`, `npx tsc --noEmit`, `npm run build`] — verified locally with zero secrets; fixed `pull_request: {}` YAML object schema and fresh-runner `LayoutProps` TS2304 failure)
   - [x] `pipeline/raw/` Vertical Slice #1 Data Analyst datasets (`sources_manifest.json` with 12 public sources, `nodes.json` with 12 student/graduate nodes, `edges.json` with 15 directed `pathway`/`requires`/`builds_to` edges matching `001_init_schema.sql`, `roi_profiles.json` with 7 INR fee/salary tier profiles marked `is_mock: true`, and `demand_history.csv` with 2020–2025 `role_data_analyst` series + raw factor inputs marked `is_mock: true`)
   - [x] `pipeline/scripts/validate.py` & `pipeline/tests/test_validate.py` (Pandera `DataFrameSchema` checks, manifest URL registration cross-check, ISO date/future-year rejection, FK/range/self-loop integrity checks, CLI `python -m pipeline.scripts.validate`, and 12 unit tests at `88.69%` coverage)
+  - [x] `pipeline/scripts/scoring.py` & `pipeline/tests/test_scoring.py` (Market Momentum `v1.0` deterministic engine with `[-10%, +25%]` 3-year CAGR bounds, `70.0 + G >= 55.0` / `45.0` tier thresholds, strict Pydantic v2 `MarketScoreRecord` matching all 15 insertable `market_scores` SQL columns + `composite_score`/`tier_label`/`explanation_json` computed fields, CLI `python -m pipeline.scripts.scoring`, and 17 unit/boundary/E2E tests at `98%` line coverage)
 
 ---
 
@@ -43,6 +44,10 @@
 ### ADR-004: Competition Included Explicitly in Market Momentum Score
 - **Decision:** Include Supply-to-Demand competition pressure as a weighted component of the Green/Orange/Red Market Momentum formula, and frame Red as "Contracting / Pivot Recommended" with suggested adjacent transitions.
 - **Rationale:** Ignoring competition distorts real job-market viability for freshers; transparent glass-box weights withstand technical interview scrutiny.
+
+### ADR-005: Market Momentum v1.0 Guardrail Thresholds, `[-10%, +25%]` CAGR Bounds, and `market_scores` Schema Alignment
+- **Decision:** Standardize Market Momentum `formula_version = "v1.0"` on `[-10%, +25%]` 3-year demand CAGR normalization for `G`, require both `composite >= 70.0` AND `G >= 55.0` for `green` (routing high-composite low-growth roles to `orange`, and `< 45.0` to `red`), and align `MarketScoreRecord` fields directly with `market_scores` SQL columns (`momentum_score`, `raw_inputs`, `pivot_node_ids`, `computed_at`, provenance) while exposing `composite_score`, `tier_label`, and `explanation_json` as computed fields.
+- **Rationale:** Prevents stagnant-growth roles from earning a `green` badge purely on high salary/resilience weights, keeps `[-10%, +25%]` sensitive to real Indian STEM hiring shifts, and ensures `load_db.py` (`T-07`) inserts cleanly into `001_init_schema.sql` without schema drift.
 
 ---
 

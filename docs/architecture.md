@@ -248,32 +248,34 @@ CREATE INDEX idx_content_flags_node_status ON content_flags (node_id, status);
 
 ## 3. Market Momentum Score v1.0 Formula & Thresholds
 
-All Market Momentum badges are computed deterministically inside `pipeline/scripts/scoring.py`. Zero LLM calls or manual overrides are permitted.
+All Market Momentum badges are computed deterministically inside `pipeline/scripts/scoring.py` (`formula_version = "v1.0"`). Zero LLM calls or manual overrides are permitted.
 
 ### 3.1 Weighted Formula
-Each normalized sub-score $G, C, S, A, D \in [0.0, 100.0]$ is clamped to `[0.0, 100.0]` and combined as:
+Each normalized sub-score $G, C, S, A, D \in [0.0, 100.0]$ is validated in `[0.0, 100.0]` and combined as:
 
 $$\text{Momentum} = 0.30 \cdot G + 0.25 \cdot C + 0.20 \cdot S + 0.15 \cdot A + 0.10 \cdot D$$
 
-Resulting `momentum_score` is rounded to 2 decimal places (`round(score, 2)`) before tier evaluation.
+Resulting `momentum_score` (`composite_score` alias in API/CLI) is rounded to 2 decimal places (`round(score, 2)`) before tier evaluation.
 
 | Symbol | Component | Weight | Normalization Definition |
 | :--- | :--- | :---: | :--- |
-| **G** | **Hiring Growth Velocity** | **0.30** | 3-year annualized demand index growth (CAGR) scaled against `[-15%, +35%]` annual growth bounds (`0` at `-15%` or worse, `100` at `+35%` or better). |
-| **C** | **Supply / Competition Balance** | **0.25** | Inverse competition pressure combining AICTE/graduating supply growth vs. entry-level job volume. `100` = low saturation / favorable openings-to-applicants ratio; `0` = severe oversupply. |
-| **S** | **Entry Salary Trajectory** | **0.20** | Real INR entry-level median CTC level and 3-year trajectory benchmarked against verified STEM baseline (`3.0 LPA` to `12.0+ LPA` band + positive YoY slope). |
-| **A** | **Automation & Tooling Resilience** | **0.15** | Resistance to routine task displacement and positive complementarity with AI/modern tooling (derived from WEF Future of Jobs task-exposure benchmarks). |
-| **D** | **Data Confidence & Freshness** | **0.10** | Composite of independent source count (`>= 3` sources = full credit), historical sample length, and freshness penalty (`-15` pts per 6 months past `collected_at`). |
+| **G** | **Hiring Growth Velocity** | **0.30** | 3-year annualized demand index growth (CAGR) linearly normalized and clipped against `[-10%, +25%]` annual growth bounds (`0.0` at `-10%` or worse, `100.0` at `+25%` or better). |
+| **C** | **Supply / Competition Balance** | **0.25** | Inverse competition pressure combining demand-to-supply ratio (`[0.50, 1.50]`) and relative 3-year demand-minus-supply CAGR spread (`[-25%, +25%]`). `100` = favorable openings-to-applicants ratio; `0` = severe oversupply. |
+| **S** | **Entry Salary Trajectory** | **0.20** | Real INR entry-level median CTC level (`3.0 LPA` to `12.0+ LPA` band, 60%) and 3-year salary CAGR (`[-5%, +15%]`, 40%). |
+| **A** | **Automation & Tooling Resilience** | **0.15** | Resistance to routine task displacement and positive complementarity with AI/modern tooling (`automation_resilience_pct` in `[0.0, 100.0]`, derived from WEF Future of Jobs task-exposure benchmarks). |
+| **D** | **Data Confidence & Freshness** | **0.10** | Composite of independent source count (`>= 3` sources = 60 pts), historical sample length (`>= 6` years = 40 pts), and freshness penalty (`-15` pts per 6 months past `collected_at`). |
 
 ### 3.2 Deterministic Tier Thresholds
 
-| Tier | Badge Label | Condition (evaluated on rounded `momentum_score`) | Required UI & Data Behavior |
+| Tier | Badge Label | Condition (evaluated on rounded `momentum_score` & `G`) | Required UI & Data Behavior |
 | :--- | :--- | :--- | :--- |
-| **`green`** | **High Growth & Resilient** | `momentum_score >= 65.0` | Display positive momentum badge and sub-score breakdown. |
-| **`orange`** | **Volatile / Skill-Dependent** | `40.0 <= momentum_score < 65.0` | Highlight specialization/portfolio requirement in drawer. |
-| **`red`** | **Contracting / Pivot Recommended** | `momentum_score < 40.0` | Never label as "dead"; `pivot_node_ids` MUST list at least 1 adjacent `green` or `orange` transition node. |
+| **`green`** | **High Growth & Resilient** | `momentum_score >= 70.0` **AND** `growth_score >= 55.0` | Display positive momentum badge and sub-score breakdown. |
+| **`orange`** | **Volatile / Skill-Dependent** | `45.0 <= momentum_score < 70.0` **OR** (`momentum_score >= 70.0` **AND** `growth_score < 55.0`) | Highlight specialization/portfolio requirement (and growth guardrail note when triggered) in drawer. |
+| **`red`** | **Contracting / Pivot Recommended** | `momentum_score < 45.0` | Never label as "dead"; `pivot_node_ids` MUST list at least 1 adjacent `green` or `orange` transition node. |
 
 **Low-Confidence Guardrail:** If `confidence_score < 40.0`, the API and UI attach a `"Limited Data Coverage"` note inside the Explainability Modal regardless of tier.
+
+**DB Schema Alignment:** `MarketScoreRecord` emits all 15 insertable columns of `market_scores` (`node_id`, `formula_version`, `growth_score`, `competition_score`, `salary_score`, `resilience_score`, `confidence_score`, `momentum_score`, `tier`, `pivot_node_ids`, `raw_inputs` storing the full glass-box `explanation_json` payload, `computed_at`, `source_url`, `collected_at`, `is_mock`) plus computed properties `composite_score`, `tier_label`, and `explanation_json`.
 
 ---
 
