@@ -1,6 +1,8 @@
 @import "tailwindcss";
+@import "@xyflow/react/dist/style.css";
 
 :root {
+  color-scheme: light;
   --background: #f8fafc;
   --foreground: #0f172a;
 }
@@ -16,4 +18,24 @@ body {
   background: var(--background);
   color: var(--foreground);
   font-family: var(--font-sans);
+}
+
+.react-flow {
+  color-scheme: light;
+  --xy-background-color: #f8fafc;
+  --xy-background-pattern-dots-color: #cbd5e1;
+  --xy-edge-label-background-color: #ffffff;
+  --xy-edge-label-color: #0f172a;
+  --xy-minimap-background-color: #ffffff;
+  --xy-minimap-mask-background-color: rgba(248, 250, 252, 0.72);
+  --xy-controls-button-background-color: #ffffff;
+  --xy-controls-button-background-color-hover: #f1f5f9;
+  --xy-controls-button-color: #0f172a;
+  --xy-controls-button-color-hover: #0f172a;
+  --xy-controls-button-border-color: #cbd5e1;
+}
+
+.react-flow__controls-button {
+  min-width: 36px;
+  min-height: 36px;
 }

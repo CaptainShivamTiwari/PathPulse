@@ -1,6 +1,22 @@
 export type AudienceMode = "student" | "graduate";
 
+export type NodeType =
+  | "stage"
+  | "exam"
+  | "degree"
+  | "specialization"
+  | "role"
+  | "skill"
+  | "tool"
+  | "project";
+
+export type EdgeType = "pathway" | "requires" | "builds_to" | "pivot";
+
 export type MomentumTier = "green" | "orange" | "red";
+
+export type RoiTierKey = "govt" | "private" | "self_paced";
+
+export type FactorKey = "G" | "C" | "S" | "A" | "D";
 
 export interface HealthResponse {
   status: "ok" | "degraded";
@@ -10,10 +26,131 @@ export interface HealthResponse {
   has_mock_data?: boolean;
 }
 
-export interface MomentumPreviewItem {
+export interface RoadmapMomentumSummary {
+  momentum_score: number;
   tier: MomentumTier;
-  sampleTitle: string;
-  sampleScore: number;
+  formula_version: string;
+  low_confidence_warning: boolean;
+}
+
+export interface RoadmapNodeItem {
+  node_id: string;
+  slug: string;
+  title: string;
+  mode: AudienceMode;
+  node_type: NodeType;
   summary: string;
-  pivotSuggestions?: readonly string[];
+  last_verified: string;
+  source_url: string;
+  collected_at: string;
+  is_mock: boolean;
+  momentum: RoadmapMomentumSummary | null;
+}
+
+export interface RoadmapEdgeItem {
+  edge_id: string;
+  source_node_id: string;
+  target_node_id: string;
+  edge_type: EdgeType;
+  weight: number;
+  condition_label: string | null;
+  is_mock: boolean;
+}
+
+export interface RoadmapResponse {
+  mode: AudienceMode;
+  root_id: string | null;
+  has_mock_data: boolean;
+  nodes: RoadmapNodeItem[];
+  edges: RoadmapEdgeItem[];
+}
+
+export interface MarketScoreFactor {
+  name: string;
+  weight: number;
+  score: number;
+  rationale: string;
+}
+
+export interface MarketScoreExplanation {
+  formula_version?: string;
+  formula?: string;
+  composite_score?: number;
+  tier?: MomentumTier;
+  tier_label?: string;
+  low_confidence_warning?: boolean;
+  weights?: Partial<Record<FactorKey, number>>;
+  factors?: Partial<Record<FactorKey, MarketScoreFactor>>;
+  raw_inputs?: Record<string, unknown>;
+}
+
+export interface MarketScoreBreakdown {
+  formula_version: string;
+  momentum_score: number;
+  tier: MomentumTier;
+  growth_score: number;
+  competition_score: number;
+  salary_score: number;
+  resilience_score: number;
+  confidence_score: number;
+  low_confidence_warning: boolean;
+  pivot_node_ids: string[];
+  raw_inputs: Record<string, unknown>;
+  explanation_json: MarketScoreExplanation & Record<string, unknown>;
+  computed_at: string;
+  source_url: string;
+  collected_at: string;
+  is_mock: boolean;
+}
+
+export interface RoiProfileItem {
+  tier_key: RoiTierKey;
+  tier_label: string;
+  tuition_min_inr: number;
+  tuition_max_inr: number;
+  duration_months: number;
+  entry_salary_p25_inr: number;
+  entry_salary_median_inr: number;
+  entry_salary_p75_inr: number;
+  hub_cities: string[];
+  source_url: string;
+  collected_at: string;
+  is_mock: boolean;
+}
+
+export interface PivotSuggestionItem {
+  node_id: string;
+  slug: string;
+  title: string;
+  mode: AudienceMode;
+  node_type: NodeType;
+  tier: MomentumTier | null;
+  momentum_score: number | null;
+  condition_label: string | null;
+}
+
+export interface StarterProjectItem {
+  node_id: string | null;
+  title: string;
+  summary: string | null;
+  source_url: string | null;
+}
+
+export interface NodeDetailResponse {
+  node_id: string;
+  slug: string;
+  title: string;
+  mode: AudienceMode;
+  node_type: NodeType;
+  summary: string;
+  metadata: Record<string, unknown>;
+  last_verified: string;
+  source_url: string;
+  collected_at: string;
+  is_mock: boolean;
+  has_mock_data: boolean;
+  market_score: MarketScoreBreakdown | null;
+  roi_profiles: RoiProfileItem[];
+  pivot_suggestions: PivotSuggestionItem[];
+  starter_projects: StarterProjectItem[];
 }
