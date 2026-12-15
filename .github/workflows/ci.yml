@@ -46,6 +46,9 @@ jobs:
       - name: Validate raw pipeline datasets
         run: python -m pipeline.scripts.validate
 
+      - name: Run offline 20-question RAG evaluation gate
+        run: python -m pipeline.scripts.eval_rag --offline
+
       - name: Run Pytest with coverage gate
         run: pytest backend/tests pipeline/tests --cov=backend/app --cov=pipeline/scripts --cov-fail-under=80
 
