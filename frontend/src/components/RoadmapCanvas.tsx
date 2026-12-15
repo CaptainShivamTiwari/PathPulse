@@ -18,9 +18,15 @@ import { RoadmapNodeCard } from "@/components/RoadmapNodeCard";
 import {
   buildRoadmapFlowGraph,
   EDGE_VISUAL_STYLES,
+  resolveSkillGapOverlayState,
 } from "@/lib/roadmapLayout";
 import type { RoadmapFlowNode } from "@/lib/roadmapLayout";
-import type { AudienceMode, EdgeType, RoadmapResponse } from "@/types/api";
+import type {
+  AudienceMode,
+  EdgeType,
+  RoadmapResponse,
+  SkillGapSimulateResponse,
+} from "@/types/api";
 
 const NODE_TYPES = {
   roadmapNode: RoadmapNodeCard,
@@ -35,23 +41,30 @@ const EDGE_LEGEND_ORDER: readonly EdgeType[] = [
 
 function getMiniMapNodeColor(node: Node): string {
   const rawData = node.data;
-  if (
-    typeof rawData === "object" &&
-    rawData !== null &&
-    "item" in rawData &&
-    typeof rawData.item === "object" &&
-    rawData.item !== null &&
-    "momentum" in rawData.item
-  ) {
-    const momentum = rawData.item.momentum;
+  if (typeof rawData === "object" && rawData !== null) {
+    if ("overlayState" in rawData && typeof rawData.overlayState === "string") {
+      if (rawData.overlayState === "target") return "#0F172A";
+      if (rawData.overlayState === "completed") return "#059669";
+      if (rawData.overlayState === "missing") return "#D97706";
+      if (rawData.overlayState === "project") return "#4F46E5";
+      if (rawData.overlayState === "unrelated") return "#CBD5E1";
+    }
     if (
-      typeof momentum === "object" &&
-      momentum !== null &&
-      "tier" in momentum
+      "item" in rawData &&
+      typeof rawData.item === "object" &&
+      rawData.item !== null &&
+      "momentum" in rawData.item
     ) {
-      if (momentum.tier === "green") return "#059669";
-      if (momentum.tier === "orange") return "#D97706";
-      if (momentum.tier === "red") return "#DC2626";
+      const momentum = rawData.item.momentum;
+      if (
+        typeof momentum === "object" &&
+        momentum !== null &&
+        "tier" in momentum
+      ) {
+        if (momentum.tier === "green") return "#059669";
+        if (momentum.tier === "orange") return "#D97706";
+        if (momentum.tier === "red") return "#DC2626";
+      }
     }
   }
   return "#64748B";
@@ -63,6 +76,7 @@ export interface RoadmapCanvasProps {
   loading: boolean;
   error: string | null;
   selectedNodeId: string | null;
+  skillGapResult: SkillGapSimulateResponse | null;
   onSelectNode: (nodeId: string) => void;
   onInspectMomentum: (nodeId: string) => void;
   onRetry: () => void;
@@ -91,6 +105,7 @@ function RoadmapCanvasInner({
   loading,
   error,
   selectedNodeId,
+  skillGapResult,
   onSelectNode,
   onInspectMomentum,
   onRetry,
@@ -104,9 +119,10 @@ function RoadmapCanvasInner({
       roadmap.edges,
       selectedNodeId,
       onSelectNode,
-      onInspectMomentum
+      onInspectMomentum,
+      skillGapResult
     );
-    // Selection styling updates in the effect below to avoid resetting dragged positions.
+    // Selection and overlay states update in-place below to preserve dragged positions.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [roadmap, onSelectNode, onInspectMomentum]);
 
@@ -128,10 +144,11 @@ function RoadmapCanvasInner({
         data: {
           ...node.data,
           isSelected: node.id === selectedNodeId,
+          overlayState: resolveSkillGapOverlayState(node.id, skillGapResult),
         },
       }))
     );
-  }, [selectedNodeId, setNodes]);
+  }, [selectedNodeId, skillGapResult, setNodes]);
 
   const graphKey = roadmap
     ? `${roadmap.mode}:${roadmap.nodes.length}:${roadmap.edges.length}`

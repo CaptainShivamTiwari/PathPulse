@@ -231,3 +231,26 @@ export interface RoiCalculateResponse {
   is_mock: boolean;
   has_mock_data: boolean;
 }
+
+export interface SkillGapSimulateRequest {
+  current_background: string;
+  known_skill_ids: string[];
+  target_role_id: string;
+}
+
+export interface SkillGapSimulateResponse {
+  target_role_id: string;
+  readiness_pct: number;
+  completed_skill_ids: string[];
+  missing_bridge_skill_ids: string[];
+  recommended_project_ids: string[];
+  estimated_prep_weeks: number;
+  has_mock_data: boolean;
+}
+
+export type SkillGapOverlayState =
+  | "target"
+  | "completed"
+  | "missing"
+  | "project"
+  | "unrelated";

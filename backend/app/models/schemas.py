@@ -273,3 +273,41 @@ class RoiCalculateResponse(StrictSchema):
     collected_at: date
     is_mock: bool
     has_mock_data: bool
+
+
+class SkillGapSimulateRequest(StrictSchema):
+    """Request payload for `POST /api/v1/simulator/skill-gap`."""
+
+    current_background: str = Field(min_length=1, max_length=128)
+    known_skill_ids: list[str] = Field(default_factory=list, max_length=100)
+    target_role_id: str = Field(min_length=1, max_length=128)
+
+    @field_validator("current_background", "target_role_id")
+    @classmethod
+    def _validate_non_blank_text(cls, value: str) -> str:
+        stripped = value.strip()
+        if not stripped:
+            raise ValueError("Field must be a non-empty string.")
+        return stripped
+
+    @field_validator("known_skill_ids")
+    @classmethod
+    def _normalize_known_skill_ids(cls, values: list[str]) -> list[str]:
+        deduped: dict[str, None] = {}
+        for item in values:
+            stripped = item.strip()
+            if stripped:
+                deduped[stripped] = None
+        return list(deduped.keys())
+
+
+class SkillGapSimulateResponse(StrictSchema):
+    """Response contract for `POST /api/v1/simulator/skill-gap`."""
+
+    target_role_id: str
+    readiness_pct: float = Field(ge=0.0, le=100.0)
+    completed_skill_ids: list[str]
+    missing_bridge_skill_ids: list[str]
+    recommended_project_ids: list[str]
+    estimated_prep_weeks: int = Field(ge=0)
+    has_mock_data: bool

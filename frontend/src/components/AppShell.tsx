@@ -8,6 +8,7 @@ import {
   GraduationCap,
   Search,
   Sparkles,
+  Target,
   X,
 } from "lucide-react";
 import { BackendStatus } from "@/components/BackendStatus";
@@ -15,17 +16,22 @@ import { DemoDataBanner } from "@/components/DemoDataBanner";
 import { NodeInspectorDrawer } from "@/components/NodeInspectorDrawer";
 import { RoadmapCanvas } from "@/components/RoadmapCanvas";
 import { ScoreBreakdownModal } from "@/components/ScoreBreakdownModal";
+import { SkillGapSimulatorModal } from "@/components/SkillGapSimulatorModal";
+import { SkillGapSummaryBar } from "@/components/SkillGapSummaryBar";
 import {
   ApiClientError,
   fetchNodeDetail,
   fetchNodeForecast,
   fetchRoadmap,
+  simulateSkillGap,
 } from "@/lib/api";
 import type {
   AudienceMode,
   NodeDetailResponse,
   NodeForecastResponse,
   RoadmapResponse,
+  SkillGapSimulateRequest,
+  SkillGapSimulateResponse,
 } from "@/types/api";
 
 interface ModeDescriptor {
@@ -76,6 +82,18 @@ export function AppShell() {
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
   const [modalNodeId, setModalNodeId] = useState<string | null>(null);
   const [roiResultHasMock, setRoiResultHasMock] = useState<boolean>(false);
+
+  const [skillGapOpen, setSkillGapOpen] = useState<boolean>(false);
+  const [skillGapBackground, setSkillGapBackground] =
+    useState<string>("B.E. ECE");
+  const [skillGapTargetRoleId, setSkillGapTargetRoleId] = useState<string>("");
+  const [skillGapKnownSkillIds, setSkillGapKnownSkillIds] = useState<string[]>(
+    []
+  );
+  const [skillGapResult, setSkillGapResult] =
+    useState<SkillGapSimulateResponse | null>(null);
+  const [skillGapSubmitting, setSkillGapSubmitting] = useState<boolean>(false);
+  const [skillGapError, setSkillGapError] = useState<string | null>(null);
   const [nodeDetailsById, setNodeDetailsById] = useState<
     Record<string, NodeDetailResponse>
   >({});
@@ -202,6 +220,9 @@ export function AppShell() {
     setSelectedNodeId(null);
     setModalNodeId(null);
     setRoiResultHasMock(false);
+    setSkillGapOpen(false);
+    setSkillGapResult(null);
+    setSkillGapError(null);
     setRoadmapLoading(true);
     setRoadmapError(null);
   }, []);
@@ -232,6 +253,33 @@ export function AppShell() {
     [loadNodeDetail, loadNodeForecast]
   );
 
+  const handleRunSkillGap = useCallback(
+    (payload: SkillGapSimulateRequest) => {
+      setSkillGapSubmitting(true);
+      setSkillGapError(null);
+      setSkillGapBackground(payload.current_background);
+      setSkillGapTargetRoleId(payload.target_role_id);
+      setSkillGapKnownSkillIds(payload.known_skill_ids);
+
+      void simulateSkillGap(payload)
+        .then((response) => {
+          setSkillGapResult(response);
+          setSkillGapOpen(false);
+          setSkillGapSubmitting(false);
+        })
+        .catch((error: unknown) => {
+          setSkillGapError(formatApiErrorMessage(error));
+          setSkillGapSubmitting(false);
+        });
+    },
+    []
+  );
+
+  const handleResetSkillGap = useCallback(() => {
+    setSkillGapResult(null);
+    setSkillGapError(null);
+  }, []);
+
   useEffect(() => {
     const handleGlobalKeyDown = (event: globalThis.KeyboardEvent) => {
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
@@ -244,7 +292,8 @@ export function AppShell() {
         event.key === "Escape" &&
         advisorOpen &&
         !modalNodeId &&
-        !selectedNodeId
+        !selectedNodeId &&
+        !skillGapOpen
       ) {
         event.preventDefault();
         setAdvisorOpen(false);
@@ -254,7 +303,7 @@ export function AppShell() {
 
     window.addEventListener("keydown", handleGlobalKeyDown);
     return () => window.removeEventListener("keydown", handleGlobalKeyDown);
-  }, [advisorOpen, modalNodeId, selectedNodeId]);
+  }, [advisorOpen, modalNodeId, selectedNodeId, skillGapOpen]);
 
   const handleModeKeyDown = (
     event: KeyboardEvent<HTMLButtonElement>,
@@ -297,12 +346,53 @@ export function AppShell() {
     return roadmap.nodes.find((node) => node.node_id === modalNodeId) ?? null;
   }, [roadmap, modalNodeId]);
 
+  const graduateRoles = useMemo(() => {
+    if (!roadmap || roadmap.mode !== "graduate") {
+      return [];
+    }
+    return roadmap.nodes.filter(
+      (node) =>
+        node.node_type === "role" || node.node_type === "specialization"
+    );
+  }, [roadmap]);
+
+  const graduateSkills = useMemo(() => {
+    if (!roadmap || roadmap.mode !== "graduate") {
+      return [];
+    }
+    return roadmap.nodes.filter(
+      (node) => node.node_type === "skill" || node.node_type === "tool"
+    );
+  }, [roadmap]);
+
+  const resolvedTargetRoleId = useMemo(() => {
+    if (
+      skillGapTargetRoleId &&
+      graduateRoles.some((role) => role.node_id === skillGapTargetRoleId)
+    ) {
+      return skillGapTargetRoleId;
+    }
+    return graduateRoles[0]?.node_id ?? "";
+  }, [graduateRoles, skillGapTargetRoleId]);
+
+  const targetRoleTitle = useMemo(() => {
+    if (!skillGapResult) {
+      return "";
+    }
+    return (
+      graduateRoles.find(
+        (role) => role.node_id === skillGapResult.target_role_id
+      )?.title ?? skillGapResult.target_role_id
+    );
+  }, [graduateRoles, skillGapResult]);
+
   const { hasMockData, provisionalFields } = useMemo(() => {
     const fields: string[] = [];
     const roadmapHasMock = roadmap?.has_mock_data ?? false;
     const activeDetailHasMock = activeDetail?.has_mock_data ?? false;
     const activeForecastHasMock = activeForecast?.has_mock_data ?? false;
     const modalDetailHasMock = modalDetail?.has_mock_data ?? false;
+    const skillGapHasMock = skillGapResult?.has_mock_data ?? false;
 
     if (roadmap?.nodes.some((n) => n.is_mock)) {
       fields.push("Roadmap Nodes");
@@ -331,19 +421,30 @@ export function AppShell() {
     if (activeForecastHasMock) {
       fields.push("Demand Time-Series & Forecast");
     }
+    if (skillGapHasMock) {
+      fields.push("Skill-Gap Simulator Nodes");
+    }
 
     const anyMock =
       roadmapHasMock ||
       activeDetailHasMock ||
       activeForecastHasMock ||
       modalDetailHasMock ||
-      roiResultHasMock;
+      roiResultHasMock ||
+      skillGapHasMock;
     if (anyMock && fields.length === 0) {
       fields.push("Provisional Dataset Records");
     }
 
     return { hasMockData: anyMock, provisionalFields: fields };
-  }, [roadmap, activeDetail, activeForecast, modalDetail, roiResultHasMock]);
+  }, [
+    roadmap,
+    activeDetail,
+    activeForecast,
+    modalDetail,
+    roiResultHasMock,
+    skillGapResult,
+  ]);
 
   return (
     <div className="min-h-screen bg-[#F8FAFC] text-[#0F172A]">
@@ -462,6 +563,22 @@ export function AppShell() {
                 Ctrl+K
               </kbd>
             </div>
+
+            {mode === "graduate" && (
+              <button
+                type="button"
+                data-testid="skill-gap-trigger-button"
+                onClick={() => {
+                  setSkillGapError(null);
+                  setSkillGapOpen(true);
+                }}
+                disabled={graduateRoles.length === 0}
+                className="inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-xl border border-slate-300 bg-white px-3.5 text-sm font-semibold text-slate-900 transition hover:border-slate-900 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                <Target className="h-4 w-4 text-emerald-700" aria-hidden="true" />
+                <span>Skill-Gap Simulator</span>
+              </button>
+            )}
 
             <button
               ref={advisorTriggerRef}
@@ -586,6 +703,20 @@ export function AppShell() {
           </div>
         </section>
 
+        {/* Sticky Skill-Gap Simulator Summary Bar */}
+        {mode === "graduate" && skillGapResult && (
+          <SkillGapSummaryBar
+            result={skillGapResult}
+            targetRoleTitle={targetRoleTitle}
+            currentBackground={skillGapBackground}
+            onEdit={() => {
+              setSkillGapError(null);
+              setSkillGapOpen(true);
+            }}
+            onReset={handleResetSkillGap}
+          />
+        )}
+
         {/* Side-by-Side React Flow Canvas + Node Intelligence Drawer */}
         <div className="flex flex-col gap-5 lg:flex-row lg:items-start">
           <RoadmapCanvas
@@ -594,6 +725,7 @@ export function AppShell() {
             loading={roadmapLoading}
             error={roadmapError}
             selectedNodeId={selectedNodeId}
+            skillGapResult={mode === "graduate" ? skillGapResult : null}
             onSelectNode={handleSelectNode}
             onInspectMomentum={handleInspectMomentum}
             onRetry={handleRetryRoadmap}
@@ -650,6 +782,22 @@ export function AppShell() {
         }}
         onSelectPivotNode={handleSelectNode}
       />
+
+      {/* Interactive Skill-Gap Simulator Modal */}
+      {skillGapOpen && (
+        <SkillGapSimulatorModal
+          isOpen={skillGapOpen}
+          roles={graduateRoles}
+          skills={graduateSkills}
+          initialBackground={skillGapBackground}
+          initialTargetRoleId={resolvedTargetRoleId}
+          initialKnownSkillIds={skillGapKnownSkillIds}
+          submitting={skillGapSubmitting}
+          error={skillGapError}
+          onClose={() => setSkillGapOpen(false)}
+          onSubmit={handleRunSkillGap}
+        />
+      )}
     </div>
   );
 }

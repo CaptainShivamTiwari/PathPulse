@@ -173,5 +173,64 @@ test.describe("Vertical Slice #1 — Data Analyst End-to-End", () => {
     await expect(drawer.getByTestId("roi-empty-state")).toBeVisible();
     await expect(drawer.getByTestId("roi-calculation-result")).toHaveCount(0);
     expect(apiRecorder.roiCalculations.length).toBe(roiCountBeforeSkill);
+
+    // Close inspector drawer before launching Skill-Gap Simulator
+    await page.keyboard.press("Escape");
+    await expect(drawer).toBeHidden();
+
+    // 9. Skill-Gap Simulator: open modal, select Python as known, apply overlay, assert node states & reset
+    await page.getByTestId("skill-gap-trigger-button").click();
+    const skillGapModal = page.getByTestId("skill-gap-modal");
+    await expect(skillGapModal).toBeVisible();
+
+    await skillGapModal
+      .getByTestId("skill-option-skill_python_analytics")
+      .click();
+    await skillGapModal.getByTestId("skill-gap-submit-button").click();
+    await expect(skillGapModal).toBeHidden();
+
+    const summaryBar = page.getByTestId("skill-gap-summary-bar");
+    await expect(summaryBar).toBeVisible();
+    await expect(summaryBar.getByTestId("skill-gap-readiness")).toHaveText(
+      "33.33%"
+    );
+    await expect(
+      summaryBar.getByTestId("skill-gap-completed-count")
+    ).toHaveText("1");
+    await expect(summaryBar.getByTestId("skill-gap-missing-count")).toHaveText(
+      "2"
+    );
+    await expect(summaryBar.getByTestId("skill-gap-prep-weeks")).toHaveText(
+      "6 weeks"
+    );
+
+    await expect(dataAnalystNode).toHaveAttribute(
+      "data-overlay-state",
+      "target"
+    );
+    await expect(
+      page.getByTestId("roadmap-node-skill_python_analytics")
+    ).toHaveAttribute("data-overlay-state", "completed");
+    await expect(
+      page.getByTestId("roadmap-node-skill_sql")
+    ).toHaveAttribute("data-overlay-state", "missing");
+    await expect(
+      page.getByTestId("roadmap-node-tool_power_bi")
+    ).toHaveAttribute("data-overlay-state", "missing");
+    await expect(
+      page.getByTestId("roadmap-node-proj_upi_cohort_dashboard")
+    ).toHaveAttribute("data-overlay-state", "project");
+
+    expect(apiRecorder.skillGapSimulations).toEqual([
+      {
+        current_background: "B.E. ECE",
+        known_skill_ids: ["skill_python_analytics"],
+        target_role_id: "role_data_analyst",
+      },
+    ]);
+
+    await summaryBar.getByTestId("skill-gap-reset-button").click();
+    await expect(summaryBar).toBeHidden();
+    await expect(dataAnalystNode).not.toHaveAttribute("data-overlay-state");
   });
 });

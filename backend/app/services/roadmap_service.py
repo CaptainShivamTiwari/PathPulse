@@ -32,10 +32,13 @@ from app.models.schemas import (
     RoiCalculateResponse,
     RoiProfileItem,
     RoiTierKey,
+    SkillGapSimulateRequest,
+    SkillGapSimulateResponse,
     StarterProjectItem,
 )
 
 LOW_CONFIDENCE_THRESHOLD = 40.0
+DEFAULT_SKILL_PREP_WEEKS = 3
 RowRecord = RowMapping | Mapping[str, Any]
 
 FETCH_NODE_EXISTS_SQL = text("""
@@ -153,6 +156,28 @@ FETCH_LINKED_PROJECTS_SQL = text("""
     JOIN nodes AS n ON n.node_id = e.target_node_id
     WHERE e.source_node_id = :node_id AND n.node_type = 'project'
     ORDER BY n.node_id ASC
+""")
+
+FETCH_ROLE_REQUIRED_SKILLS_SQL = text("""
+    SELECT
+        n.node_id, n.node_type, n.metadata, n.is_mock, e.is_mock AS edge_is_mock
+    FROM edges AS e
+    JOIN nodes AS n ON n.node_id = e.target_node_id
+    WHERE e.source_node_id = :target_role_id
+      AND e.edge_type = 'requires'
+      AND n.node_type IN ('skill', 'tool')
+    ORDER BY e.weight DESC, n.node_id ASC
+""")
+
+FETCH_ROLE_RECOMMENDED_PROJECTS_SQL = text("""
+    SELECT
+        n.node_id, n.is_mock, e.is_mock AS edge_is_mock
+    FROM edges AS e
+    JOIN nodes AS n ON n.node_id = e.target_node_id
+    WHERE e.source_node_id = :target_role_id
+      AND e.edge_type IN ('builds_to', 'requires')
+      AND n.node_type = 'project'
+    ORDER BY e.weight DESC, n.node_id ASC
 """)
 
 FETCH_DEMAND_TIMESERIES_SQL = text("""
@@ -650,4 +675,95 @@ def calculate_node_roi(
         collected_at=cast(date, row["collected_at"]),
         is_mock=row_is_mock,
         has_mock_data=row_is_mock,
+    )
+
+
+def _extract_skill_prep_weeks(metadata: object) -> int:
+    if isinstance(metadata, Mapping):
+        raw_weeks = metadata.get("estimated_weeks")
+        if isinstance(raw_weeks, int | float) and not isinstance(raw_weeks, bool) and raw_weeks > 0:
+            return math.ceil(float(raw_weeks))
+    return DEFAULT_SKILL_PREP_WEEKS
+
+
+def simulate_skill_gap(
+    conn: Connection,
+    payload: SkillGapSimulateRequest,
+) -> SkillGapSimulateResponse:
+    """Compute completed vs. missing bridge skills, starter projects, and prep weeks."""
+    target_row = (
+        conn.execute(FETCH_NODE_DETAIL_SQL, {"node_id": payload.target_role_id}).mappings().first()
+    )
+    if target_row is None:
+        raise EntityNotFoundError(f"Target role '{payload.target_role_id}' was not found.")
+
+    target_type = str(target_row["node_type"])
+    if target_type not in {"role", "specialization"}:
+        raise ValueError(
+            f"Node '{payload.target_role_id}' has type '{target_type}'; "
+            "skill-gap simulation requires a 'role' or 'specialization' target."
+        )
+
+    skill_rows = (
+        conn.execute(
+            FETCH_ROLE_REQUIRED_SKILLS_SQL,
+            {"target_role_id": payload.target_role_id},
+        )
+        .mappings()
+        .all()
+    )
+    project_rows = (
+        conn.execute(
+            FETCH_ROLE_RECOMMENDED_PROJECTS_SQL,
+            {"target_role_id": payload.target_role_id},
+        )
+        .mappings()
+        .all()
+    )
+
+    known_set = set(payload.known_skill_ids)
+    completed_skill_ids: list[str] = []
+    missing_bridge_skill_ids: list[str] = []
+    seen_skill_ids: set[str] = set()
+    prep_weeks = 0
+
+    for row in skill_rows:
+        skill_id = str(row["node_id"])
+        if skill_id in seen_skill_ids:
+            continue
+        seen_skill_ids.add(skill_id)
+        if skill_id in known_set:
+            completed_skill_ids.append(skill_id)
+        else:
+            missing_bridge_skill_ids.append(skill_id)
+            prep_weeks += _extract_skill_prep_weeks(row["metadata"])
+
+    recommended_project_ids: list[str] = []
+    seen_project_ids: set[str] = set()
+    for row in project_rows:
+        project_id = str(row["node_id"])
+        if project_id not in seen_project_ids:
+            seen_project_ids.add(project_id)
+            recommended_project_ids.append(project_id)
+
+    total_required = len(completed_skill_ids) + len(missing_bridge_skill_ids)
+    readiness_pct = (
+        round((len(completed_skill_ids) / total_required) * 100.0, 2) if total_required > 0 else 0.0
+    )
+    estimated_prep_weeks = prep_weeks if missing_bridge_skill_ids else 0
+
+    has_mock = (
+        bool(target_row["is_mock"])
+        or any(bool(row["is_mock"]) or bool(row["edge_is_mock"]) for row in skill_rows)
+        or any(bool(row["is_mock"]) or bool(row["edge_is_mock"]) for row in project_rows)
+    )
+
+    return SkillGapSimulateResponse(
+        target_role_id=payload.target_role_id,
+        readiness_pct=readiness_pct,
+        completed_skill_ids=completed_skill_ids,
+        missing_bridge_skill_ids=missing_bridge_skill_ids,
+        recommended_project_ids=recommended_project_ids,
+        estimated_prep_weeks=estimated_prep_weeks,
+        has_mock_data=has_mock,
     )

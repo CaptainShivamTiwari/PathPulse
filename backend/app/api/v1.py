@@ -18,6 +18,8 @@ from app.models.schemas import (
     RoadmapResponse,
     RoiCalculateRequest,
     RoiCalculateResponse,
+    SkillGapSimulateRequest,
+    SkillGapSimulateResponse,
 )
 from app.services.roadmap_service import (
     EntityNotFoundError,
@@ -26,6 +28,7 @@ from app.services.roadmap_service import (
     get_node_detail,
     get_node_forecast,
     get_roadmap,
+    simulate_skill_gap,
 )
 
 router = APIRouter(prefix="/api/v1", tags=["v1"])
@@ -112,6 +115,20 @@ def compute_roi_payback(
     """Compute deterministic INR outlay and payback months for a node ROI tier."""
     try:
         return calculate_node_roi(conn, payload=payload)
+    except EntityNotFoundError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@router.post("/simulator/skill-gap", response_model=SkillGapSimulateResponse)
+def compute_skill_gap(
+    payload: SkillGapSimulateRequest,
+    conn: Annotated[Connection, Depends(get_db)],
+) -> SkillGapSimulateResponse:
+    """Compute completed vs. missing bridge skills, projects, and prep window for a role."""
+    try:
+        return simulate_skill_gap(conn, payload=payload)
     except EntityNotFoundError as exc:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
     except ValueError as exc:

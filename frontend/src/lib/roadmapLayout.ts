@@ -5,6 +5,8 @@ import type {
   EdgeType,
   RoadmapEdgeItem,
   RoadmapNodeItem,
+  SkillGapOverlayState,
+  SkillGapSimulateResponse,
 } from "@/types/api";
 
 export const ROADMAP_NODE_WIDTH = 272;
@@ -13,8 +15,31 @@ export const ROADMAP_NODE_HEIGHT = 148;
 export interface RoadmapFlowNodeData extends Record<string, unknown> {
   item: RoadmapNodeItem;
   isSelected: boolean;
+  overlayState: SkillGapOverlayState | null;
   onSelectNode: (nodeId: string) => void;
   onInspectMomentum: (nodeId: string) => void;
+}
+
+export function resolveSkillGapOverlayState(
+  nodeId: string,
+  result: SkillGapSimulateResponse | null
+): SkillGapOverlayState | null {
+  if (!result) {
+    return null;
+  }
+  if (nodeId === result.target_role_id) {
+    return "target";
+  }
+  if (result.completed_skill_ids.includes(nodeId)) {
+    return "completed";
+  }
+  if (result.missing_bridge_skill_ids.includes(nodeId)) {
+    return "missing";
+  }
+  if (result.recommended_project_ids.includes(nodeId)) {
+    return "project";
+  }
+  return "unrelated";
 }
 
 export type RoadmapFlowNode = Node<RoadmapFlowNodeData, "roadmapNode">;
@@ -53,7 +78,8 @@ export function buildRoadmapFlowGraph(
   apiEdges: readonly RoadmapEdgeItem[],
   selectedNodeId: string | null,
   onSelectNode: (nodeId: string) => void,
-  onInspectMomentum: (nodeId: string) => void
+  onInspectMomentum: (nodeId: string) => void,
+  skillGapResult: SkillGapSimulateResponse | null = null
 ): { nodes: RoadmapFlowNode[]; edges: Edge[] } {
   const graph = new dagre.graphlib.Graph();
   graph.setDefaultEdgeLabel(() => ({}));
@@ -102,6 +128,7 @@ export function buildRoadmapFlowGraph(
       data: {
         item,
         isSelected: item.node_id === selectedNodeId,
+        overlayState: resolveSkillGapOverlayState(item.node_id, skillGapResult),
         onSelectNode,
         onInspectMomentum,
       },

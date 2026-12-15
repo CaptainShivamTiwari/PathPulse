@@ -7,6 +7,8 @@ import type {
   RoadmapResponse,
   RoiCalculateRequest,
   RoiCalculateResponse,
+  SkillGapSimulateRequest,
+  SkillGapSimulateResponse,
 } from "@/types/api";
 
 export type ApiErrorKind = "http" | "network" | "timeout" | "invalid_payload";
@@ -93,6 +95,29 @@ function isContentFlagCreateResponse(
       value.status === "resolved" ||
       value.status === "dismissed") &&
     typeof value.created_at === "string"
+  );
+}
+
+function isStringArray(value: unknown): value is string[] {
+  return (
+    Array.isArray(value) && value.every((entry) => typeof entry === "string")
+  );
+}
+
+function isSkillGapSimulateResponse(
+  value: unknown
+): value is SkillGapSimulateResponse {
+  if (!isRecord(value)) {
+    return false;
+  }
+  return (
+    typeof value.target_role_id === "string" &&
+    typeof value.readiness_pct === "number" &&
+    isStringArray(value.completed_skill_ids) &&
+    isStringArray(value.missing_bridge_skill_ids) &&
+    isStringArray(value.recommended_project_ids) &&
+    typeof value.estimated_prep_weeks === "number" &&
+    typeof value.has_mock_data === "boolean"
   );
 }
 
@@ -282,6 +307,22 @@ export async function calculateNodeRoi(
   return requestJsonWithTimeout(
     `${baseUrl}/api/v1/roi/calculate`,
     isRoiCalculateResponse,
+    {
+      method: "POST",
+      body: JSON.stringify(payload),
+      signal,
+    }
+  );
+}
+
+export async function simulateSkillGap(
+  payload: SkillGapSimulateRequest,
+  signal?: AbortSignal
+): Promise<SkillGapSimulateResponse> {
+  const baseUrl = resolveApiBaseUrl();
+  return requestJsonWithTimeout(
+    `${baseUrl}/api/v1/simulator/skill-gap`,
+    isSkillGapSimulateResponse,
     {
       method: "POST",
       body: JSON.stringify(payload),

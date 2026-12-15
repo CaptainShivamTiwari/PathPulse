@@ -8,6 +8,8 @@ import type {
   RoadmapResponse,
   RoiCalculateRequest,
   RoiCalculateResponse,
+  SkillGapSimulateRequest,
+  SkillGapSimulateResponse,
 } from "@/types/api";
 
 const CORS_HEADERS: Record<string, string> = {
@@ -483,6 +485,78 @@ async function fulfillJson(
 export interface MockApiRecorder {
   submittedFlags: ContentFlagCreateRequest[];
   roiCalculations: RoiCalculateRequest[];
+  skillGapSimulations: SkillGapSimulateRequest[];
+}
+
+function computeMockSkillGap(
+  payload: SkillGapSimulateRequest
+): { status: number; body: unknown } {
+  if (
+    typeof payload.current_background !== "string" ||
+    payload.current_background.trim().length === 0 ||
+    typeof payload.target_role_id !== "string" ||
+    payload.target_role_id.trim().length === 0 ||
+    !Array.isArray(payload.known_skill_ids)
+  ) {
+    return { status: 422, body: { detail: "Invalid Skill-Gap request payload." } };
+  }
+
+  const targetNode = GRADUATE_ROADMAP_FIXTURE.nodes.find(
+    (node) => node.node_id === payload.target_role_id
+  );
+  if (!targetNode) {
+    return {
+      status: 404,
+      body: { detail: `Target role '${payload.target_role_id}' was not found.` },
+    };
+  }
+  if (targetNode.node_type !== "role" && targetNode.node_type !== "specialization") {
+    return {
+      status: 422,
+      body: { detail: "Target node must be a role or specialization." },
+    };
+  }
+
+  const requiredSkillIds = GRADUATE_ROADMAP_FIXTURE.edges
+    .filter(
+      (edge) =>
+        edge.source_node_id === payload.target_role_id &&
+        edge.edge_type === "requires"
+    )
+    .map((edge) => edge.target_node_id)
+    .sort();
+
+  const knownSet = new Set(
+    payload.known_skill_ids.map((id) => id.trim()).filter(Boolean)
+  );
+  const completedSkillIds = requiredSkillIds.filter((id) => knownSet.has(id));
+  const missingBridgeSkillIds = requiredSkillIds.filter(
+    (id) => !knownSet.has(id)
+  );
+  const recommendedProjectIds = GRADUATE_ROADMAP_FIXTURE.nodes
+    .filter((node) => node.node_type === "project")
+    .map((node) => node.node_id)
+    .sort();
+
+  const readinessPct =
+    requiredSkillIds.length > 0
+      ? Number(
+          ((completedSkillIds.length / requiredSkillIds.length) * 100).toFixed(
+            2
+          )
+        )
+      : 0;
+
+  const response: SkillGapSimulateResponse = {
+    target_role_id: payload.target_role_id,
+    readiness_pct: readinessPct,
+    completed_skill_ids: completedSkillIds,
+    missing_bridge_skill_ids: missingBridgeSkillIds,
+    recommended_project_ids: recommendedProjectIds,
+    estimated_prep_weeks: missingBridgeSkillIds.length * 3,
+    has_mock_data: false,
+  };
+  return { status: 200, body: response };
 }
 
 function computeMockRoi(
@@ -566,6 +640,7 @@ export async function mockPathPulseApi(page: Page): Promise<MockApiRecorder> {
   const recorder: MockApiRecorder = {
     submittedFlags: [],
     roiCalculations: [],
+    skillGapSimulations: [],
   };
 
   const handleApiRoute = async (route: Route) => {
@@ -635,6 +710,30 @@ export async function mockPathPulseApi(page: Page): Promise<MockApiRecorder> {
         return;
       }
       await fulfillJson(route, 422, { detail: "Invalid ROI request payload." });
+      return;
+    }
+
+    if (
+      pathname === "/api/v1/simulator/skill-gap" &&
+      request.method() === "POST"
+    ) {
+      const parsed: unknown = request.postDataJSON();
+      if (
+        typeof parsed === "object" &&
+        parsed !== null &&
+        "current_background" in parsed &&
+        "known_skill_ids" in parsed &&
+        "target_role_id" in parsed
+      ) {
+        const simPayload = parsed as SkillGapSimulateRequest;
+        recorder.skillGapSimulations.push(simPayload);
+        const computed = computeMockSkillGap(simPayload);
+        await fulfillJson(route, computed.status, computed.body);
+        return;
+      }
+      await fulfillJson(route, 422, {
+        detail: "Invalid Skill-Gap request payload.",
+      });
       return;
     }
 

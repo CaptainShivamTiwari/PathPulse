@@ -192,6 +192,53 @@ class FakeConnection:
                 )
             return FakeExecuteResult(rows)
 
+        if "e.edge_type = 'requires'" in sql and "n.node_type IN ('skill', 'tool')" in sql:
+            target_role_id = bound["target_role_id"]
+            matched: list[tuple[Decimal, str, dict[str, Any]]] = []
+            for edge in self.edges:
+                if edge["source_node_id"] == target_role_id and edge["edge_type"] == "requires":
+                    target = self.nodes.get(edge["target_node_id"])
+                    if target is not None and target["node_type"] in {"skill", "tool"}:
+                        matched.append(
+                            (
+                                Decimal(str(edge["weight"])),
+                                str(target["node_id"]),
+                                {
+                                    "node_id": target["node_id"],
+                                    "node_type": target["node_type"],
+                                    "metadata": target["metadata"],
+                                    "is_mock": target["is_mock"],
+                                    "edge_is_mock": edge["is_mock"],
+                                },
+                            )
+                        )
+            matched.sort(key=lambda item: (-item[0], item[1]))
+            return FakeExecuteResult([item[2] for item in matched])
+
+        if "e.edge_type IN ('builds_to', 'requires')" in sql and "n.node_type = 'project'" in sql:
+            target_role_id = bound["target_role_id"]
+            matched_projects: list[tuple[Decimal, str, dict[str, Any]]] = []
+            for edge in self.edges:
+                if edge["source_node_id"] == target_role_id and edge["edge_type"] in {
+                    "builds_to",
+                    "requires",
+                }:
+                    target = self.nodes.get(edge["target_node_id"])
+                    if target is not None and target["node_type"] == "project":
+                        matched_projects.append(
+                            (
+                                Decimal(str(edge["weight"])),
+                                str(target["node_id"]),
+                                {
+                                    "node_id": target["node_id"],
+                                    "is_mock": target["is_mock"],
+                                    "edge_is_mock": edge["is_mock"],
+                                },
+                            )
+                        )
+            matched_projects.sort(key=lambda item: (-item[0], item[1]))
+            return FakeExecuteResult([item[2] for item in matched_projects])
+
         if "n.node_type = 'project'" in sql:
             node_id = bound["node_id"]
             rows = []
@@ -905,3 +952,216 @@ def test_calculate_roi_payback_success_zero_tuition_and_guards() -> None:
         json={"node_id": "skill_sql", "tier_key": "self_paced"},
     )
     assert zero_salary_resp.status_code == 422
+
+
+def test_simulate_skill_gap_matching_dedup_and_guards() -> None:
+    """Verify Skill-Gap deduplication, 0-skill safety, prep weeks, mock propagation, and errors."""
+    fake_conn = _sample_dataset()
+    verified_date = date(2026, 2, 1)
+    # Add additional skills/tools & project to exercise multi-skill readiness & weight ordering.
+    fake_conn.nodes["skill_python"] = {
+        "node_id": "skill_python",
+        "slug": "python",
+        "title": "Python",
+        "mode": "graduate",
+        "node_type": "skill",
+        "summary": "Python for data analysis.",
+        "metadata": {"estimated_weeks": 4},
+        "last_verified": verified_date,
+        "source_url": "https://docs.python.org/3/",
+        "collected_at": verified_date,
+        "is_mock": False,
+    }
+    fake_conn.nodes["skill_power_bi"] = {
+        "node_id": "skill_power_bi",
+        "slug": "power-bi",
+        "title": "Power BI",
+        "mode": "graduate",
+        "node_type": "tool",
+        "summary": "BI dashboards.",
+        "metadata": {"estimated_weeks": 3},
+        "last_verified": verified_date,
+        "source_url": "https://learn.microsoft.com/en-us/power-bi/",
+        "collected_at": verified_date,
+        "is_mock": False,
+    }
+    fake_conn.nodes["skill_statistics_excel"] = {
+        "node_id": "skill_statistics_excel",
+        "slug": "statistics-and-excel",
+        "title": "Statistics & Excel",
+        "mode": "graduate",
+        "node_type": "skill",
+        "summary": "Hypothesis testing & Excel.",
+        "metadata": {},  # exercises fallback DEFAULT_SKILL_PREP_WEEKS = 3
+        "last_verified": verified_date,
+        "source_url": "https://survey.stackoverflow.co/2024/",
+        "collected_at": verified_date,
+        "is_mock": False,
+    }
+    fake_conn.edges.extend(
+        [
+            {
+                "edge_id": "e_da_python",
+                "source_node_id": "role_data_analyst",
+                "target_node_id": "skill_python",
+                "edge_type": "requires",
+                "weight": Decimal("1.00"),
+                "condition_label": "Core",
+                "is_mock": False,
+            },
+            {
+                "edge_id": "e_da_power_bi",
+                "source_node_id": "role_data_analyst",
+                "target_node_id": "skill_power_bi",
+                "edge_type": "requires",
+                "weight": Decimal("0.95"),
+                "condition_label": "Core",
+                "is_mock": False,
+            },
+            {
+                "edge_id": "e_da_stats",
+                "source_node_id": "role_data_analyst",
+                "target_node_id": "skill_statistics_excel",
+                "edge_type": "requires",
+                "weight": Decimal("0.90"),
+                "condition_label": "Core",
+                "is_mock": False,
+            },
+        ]
+    )
+    # Give skill_sql explicit estimated_weeks=3 so missing math is exact
+    fake_conn.nodes["skill_sql"]["metadata"] = {"estimated_weeks": 3}
+
+    app.dependency_overrides[get_db] = lambda: fake_conn
+    client = TestClient(app)
+
+    # 1. Partial match with duplicate + irrelevant skill IDs -> never > 100%, deterministic order
+    partial_resp = client.post(
+        "/api/v1/simulator/skill-gap",
+        json={
+            "current_background": "  B.E. ECE  ",
+            "known_skill_ids": [
+                "skill_python",
+                "skill_python",
+                "  skill_git_unrelated  ",
+                "   ",
+            ],
+            "target_role_id": "role_data_analyst",
+        },
+    )
+    assert partial_resp.status_code == 200
+    partial = partial_resp.json()
+    assert partial == {
+        "target_role_id": "role_data_analyst",
+        "readiness_pct": 25.0,
+        "completed_skill_ids": ["skill_python"],
+        "missing_bridge_skill_ids": [
+            "skill_sql",
+            "skill_power_bi",
+            "skill_statistics_excel",
+        ],
+        "recommended_project_ids": ["proj_upi_cohort_dashboard"],
+        "estimated_prep_weeks": 9,
+        "has_mock_data": False,
+    }
+
+    # 2. Empty known_skill_ids -> 0% readiness
+    empty_resp = client.post(
+        "/api/v1/simulator/skill-gap",
+        json={
+            "current_background": "B.Sc Physics",
+            "known_skill_ids": [],
+            "target_role_id": "role_data_analyst",
+        },
+    )
+    assert empty_resp.status_code == 200
+    empty_data = empty_resp.json()
+    assert empty_data["readiness_pct"] == 0.0
+    assert empty_data["completed_skill_ids"] == []
+    assert len(empty_data["missing_bridge_skill_ids"]) == 4
+    assert empty_data["estimated_prep_weeks"] == 13
+
+    # 3. Full match -> 100% readiness and estimated_prep_weeks = 0
+    full_resp = client.post(
+        "/api/v1/simulator/skill-gap",
+        json={
+            "current_background": "B.Tech CSE",
+            "known_skill_ids": [
+                "skill_sql",
+                "skill_python",
+                "skill_power_bi",
+                "skill_statistics_excel",
+                "skill_extra_ignored",
+            ],
+            "target_role_id": "role_data_analyst",
+        },
+    )
+    assert full_resp.status_code == 200
+    full_data = full_resp.json()
+    assert full_data["readiness_pct"] == 100.0
+    assert full_data["missing_bridge_skill_ids"] == []
+    assert full_data["estimated_prep_weeks"] == 0
+
+    # 4. Role with 0 required skills -> safe 0.0 readiness, 0 prep weeks (no divide-by-zero)
+    zero_req_resp = client.post(
+        "/api/v1/simulator/skill-gap",
+        json={
+            "current_background": "B.E. ECE",
+            "known_skill_ids": ["skill_python"],
+            "target_role_id": "role_bi_engineer",
+        },
+    )
+    assert zero_req_resp.status_code == 200
+    assert zero_req_resp.json() == {
+        "target_role_id": "role_bi_engineer",
+        "readiness_pct": 0.0,
+        "completed_skill_ids": [],
+        "missing_bridge_skill_ids": [],
+        "recommended_project_ids": [],
+        "estimated_prep_weeks": 0,
+        "has_mock_data": False,
+    }
+
+    # 5. Mock provenance propagation from linked skill/edge
+    fake_conn.nodes["skill_power_bi"]["is_mock"] = True
+    mock_resp = client.post(
+        "/api/v1/simulator/skill-gap",
+        json={
+            "current_background": "B.E. ECE",
+            "known_skill_ids": [],
+            "target_role_id": "role_data_analyst",
+        },
+    )
+    assert mock_resp.status_code == 200
+    assert mock_resp.json()["has_mock_data"] is True
+
+    # 6. 404 unknown target_role_id, 422 non-role target or blank inputs
+    missing_role = client.post(
+        "/api/v1/simulator/skill-gap",
+        json={
+            "current_background": "B.E. ECE",
+            "known_skill_ids": [],
+            "target_role_id": "role_unknown",
+        },
+    )
+    assert missing_role.status_code == 404
+
+    non_role = client.post(
+        "/api/v1/simulator/skill-gap",
+        json={
+            "current_background": "B.E. ECE",
+            "known_skill_ids": [],
+            "target_role_id": "skill_sql",
+        },
+    )
+    assert non_role.status_code == 422
+
+    blank_bg = client.post(
+        "/api/v1/simulator/skill-gap",
+        json={
+            "current_background": "   ",
+            "known_skill_ids": [],
+            "target_role_id": "role_data_analyst",
+        },
+    )
+    assert blank_bg.status_code == 422
