@@ -3,8 +3,8 @@
 > **Rule:** Update this file at the end of every completed milestone or architectural decision so fresh agent sessions never lose context.
 
 ## Current Project State
-- **Active SDLC Stage:** Phase 0 — Environment, Database & CI Skeleton
-- **Active Ticket:** **T-03 (`frontend-dev`)** — Initialize Next.js (App Router, strict TypeScript, Tailwind CSS) inside `frontend/` with PWA config and base layout shell. *(Note: `T-02` is complete; `T-01` SQL migration check remains open in `docs/tasks.md`.)*
+- **Active SDLC Stage:** Phase 0 Complete -> Entering Phase 1: Vertical Slice #1 — `Data Analyst` End-to-End
+- **Active Ticket:** **T-05 (`data-engineer`)** — Build `pipeline/raw/sources_manifest.json` + verified seed CSV/JSON for the **Data Analyst** pathway (Class 12 PCM -> B.Tech/B.Sc -> Data Analyst -> SQL/Python/Power BI/Stats + 2 starter projects) with real `source_url`, `collected_at`, and Pandera schema validator (`pipeline/scripts/validate.py`). *(Note: `T-02`, `T-03`, and `T-04` are complete; `T-01` SQL migration check remains open in `docs/tasks.md`.)*
 - **Python Tooling Setup:** Root `pyproject.toml` (`requires-python = ">=3.11"`) with `.venv` managed via `uv` (CPython 3.13.12 locally), `ruff` (lint + format with `src = ["backend"]`), strict `mypy` (`mypy_path = "backend"`, `pydantic.mypy` plugin), and `pytest` (`pythonpath = ["backend"]`, `pytest-cov`).
 - **Completed Artifacts:**
   - [x] `docs/prd.md`
@@ -19,6 +19,8 @@
   - [x] `.env.example` (Root placeholder template for DB, LLM, environment, and frontend API URL)
   - [x] `pyproject.toml` (Python 3.11+ config, FastAPI/SQLAlchemy/psycopg3 dependencies, `ruff`, strict `mypy` for `backend/app`, and `pytest` config)
   - [x] `backend/app/` skeleton (`core/config.py` with `postgresql+psycopg://` Neon normalization, `core/db.py`, `main.py` with `GET /health` & `GET /api/v1/health`, CORS for `http://localhost:3000`, `backend/tests/test_health.py` — verified offline via `ruff`/`mypy`/`pytest` and live against Neon with `"database": "connected"`)
+  - [x] `frontend/` Next.js 16 App Router PWA shell (`strict: true`, Tailwind CSS v4, ESLint, `lucide-react`, `turbopack.root` configured in `next.config.ts`, system font stack for offline/CI-safe builds, `public/manifest.json` + SVG/PNG PWA icons, `src/app/layout.tsx` metadata & viewport, `AppShell` with accessible Student/Graduate tabs, `Ctrl+K` search placeholder, `AI Advisor` button placeholder, `MomentumBadge` 3-tier WCAG AA preview, `BackendStatus` non-blocking `/health` indicator, `.env.local.example` — verified via `npm run lint`, `npx tsc --noEmit`, `npm run build`, and live at `http://localhost:3000` connected to FastAPI `/health`)
+  - [x] `.github/workflows/ci.yml` (GitHub Actions CI workflow on `push` to `main` and all `pull_request` events with parallel `python-qa` [`ruff check .`, `ruff format --check .`, `mypy backend/app`, offline `pytest backend/tests --cov=backend/app --cov-fail-under=80` with pip cache] and `frontend-qa` [Node 20 with npm cache on `frontend/package-lock.json`, `npm ci`, `npm run lint`, `npx tsc --noEmit`, `npm run build`] — verified locally with zero secrets)
 
 ---
 

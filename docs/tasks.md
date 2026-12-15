@@ -5,8 +5,8 @@
 ## Phase 0: Environment, Database & CI Skeleton
 - [ ] **T-01 (`architect`)** — Create `backend/migrations/001_init_schema.sql` from `docs/architecture.md`, create `.env.example`, and verify schema applies cleanly to Supabase/Neon PostgreSQL (`pgvector` enabled).
 - [x] **T-02 (`backend-dev`)** — Initialize Python environment (`pyproject.toml` or `requirements.txt` for `pipeline/` and `backend/`), configure `ruff`, `mypy`, `pytest`, and create FastAPI skeleton with `GET /health`.
-- [ ] **T-03 (`frontend-dev`)** — Initialize Next.js (App Router, TypeScript strict, Tailwind CSS) inside `frontend/` with `manifest.json` PWA config and base layout shell (Student | Graduate toggle + Search header).
-- [ ] **T-04 (`qa-reviewer`)** — Add `.github/workflows/ci.yml` running Python (`ruff`, `mypy`, `pytest`) and Frontend (`eslint`, `tsc --noEmit`) on every push/PR.
+- [x] **T-03 (`frontend-dev`)** — Initialize Next.js (App Router, TypeScript strict, Tailwind CSS) inside `frontend/` with `manifest.json` PWA config and base layout shell (Student | Graduate toggle + Search header).
+- [x] **T-04 (`qa-reviewer`)** — Add `.github/workflows/ci.yml` running Python (`ruff`, `mypy`, `pytest`) and Frontend (`eslint`, `tsc --noEmit`) on every push/PR.
 
 ## Phase 1: Vertical Slice #1 — `Data Analyst` End-to-End
 - [ ] **T-05 (`data-engineer`)** — Build `pipeline/raw/sources_manifest.json` + verified seed CSV/JSON for the **Data Analyst** pathway (Class 12 PCM -> B.Tech/B.Sc -> Data Analyst -> SQL/Python/Power BI/Stats + 2 starter projects) with real `source_url`, `collected_at`, and Pandera schema validator (`pipeline/scripts/validate.py`).
