@@ -55,13 +55,8 @@ router = APIRouter(prefix="/api/v1", tags=["v1"])
 
 
 def _hash_client_ip(request: Request) -> str | None:
-    forwarded_for = request.headers.get("x-forwarded-for")
-    raw_ip = (
-        forwarded_for.split(",")[0].strip()
-        if forwarded_for
-        else (request.client.host if request.client is not None else "")
-    )
-    if not raw_ip:
+    raw_ip = extract_client_ip(request)
+    if raw_ip == "unknown":
         return None
     return hashlib.sha256(raw_ip.encode("utf-8")).hexdigest()
 

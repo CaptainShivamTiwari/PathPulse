@@ -8,9 +8,9 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy.exc import OperationalError
 
-from app.core.config import Settings, normalize_database_url
+from app.core.config import Settings, get_settings, normalize_database_url, parse_cors_origins
 from app.core.db import DbHealthStatus, check_db_health, get_db_health, get_engine
-from app.main import app
+from app.main import app, create_app
 
 
 @pytest.fixture(autouse=True)
@@ -157,3 +157,63 @@ def test_check_db_health_missing_url_and_missing_table(monkeypatch: pytest.Monke
     status = check_db_health(engine=mock_engine)
     assert status.connected is True
     assert status.last_etl_update is None
+
+
+def test_cors_origins_env_and_kwargs_parsing(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Support comma-separated HTTPS origins, JSON lists, and reject wildcard '*'."""
+    monkeypatch.setenv(
+        "CORS_ORIGINS",
+        "https://pathpulse.vercel.app/, http://localhost:3000, https://pathpulse.vercel.app",
+    )
+    env_settings = Settings(_env_file=None)
+    assert env_settings.cors_origins == [
+        "https://pathpulse.vercel.app",
+        "http://localhost:3000",
+    ]
+
+    kwarg_settings = Settings(
+        _env_file=None,
+        cors_origins=["https://preview-pathpulse.vercel.app/"],
+    )
+    assert kwarg_settings.cors_origins == ["https://preview-pathpulse.vercel.app"]
+
+    assert parse_cors_origins('["https://app.vercel.app/", "http://localhost:3000"]') == [
+        "https://app.vercel.app",
+        "http://localhost:3000",
+    ]
+    assert parse_cors_origins("   ") == ["http://localhost:3000"]
+
+    with pytest.raises(ValueError, match="Wildcard '\\*'"):
+        parse_cors_origins("https://app.vercel.app, *")
+
+
+def test_cors_middleware_allows_comma_separated_production_https_origin(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Verify CORSMiddleware returns exact HTTPS origin without wildcarding credentials."""
+    monkeypatch.setenv(
+        "CORS_ORIGINS",
+        "https://pathpulse.vercel.app, https://pathpulse-preview.vercel.app",
+    )
+    get_settings.cache_clear()
+    try:
+        prod_app = create_app()
+        prod_app.dependency_overrides[get_db_health] = lambda: DbHealthStatus(connected=True)
+        client = TestClient(prod_app)
+
+        allowed = client.get(
+            "/health",
+            headers={"Origin": "https://pathpulse.vercel.app"},
+        )
+        assert allowed.status_code == 200
+        assert allowed.headers.get("access-control-allow-origin") == "https://pathpulse.vercel.app"
+        assert allowed.headers.get("access-control-allow-credentials") == "true"
+
+        disallowed = client.get(
+            "/health",
+            headers={"Origin": "https://untrusted.example.com"},
+        )
+        assert disallowed.status_code == 200
+        assert disallowed.headers.get("access-control-allow-origin") is None
+    finally:
+        get_settings.cache_clear()

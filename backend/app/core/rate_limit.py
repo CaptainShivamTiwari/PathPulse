@@ -28,11 +28,14 @@ def extract_client_ip(request: Request) -> str:
     """Safely extract client IP from `X-Forwarded-For` or `request.client`."""
     forwarded_for = request.headers.get("x-forwarded-for")
     if forwarded_for:
-        first_ip = forwarded_for.split(",")[0].strip()
-        if first_ip:
-            return first_ip
+        for segment in forwarded_for.split(","):
+            candidate = segment.strip()
+            if candidate:
+                return candidate
     if request.client is not None and request.client.host:
-        return request.client.host.strip()
+        client_host = request.client.host.strip()
+        if client_host:
+            return client_host
     return "unknown"
 
 

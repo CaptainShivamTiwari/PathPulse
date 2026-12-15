@@ -3,7 +3,7 @@
 > **Rule:** Complete **Phase 0** and **Phase 1 (Vertical Slice #1: Data Analyst End-to-End)** completely before scaling to 15–20 roles. Each ticket is scoped to < 2 hours.
 
 ## Phase 0: Environment, Database & CI Skeleton
-- [ ] **T-01 (`architect`)** — Create `backend/migrations/001_init_schema.sql` from `docs/architecture.md`, create `.env.example`, and verify schema applies cleanly to Supabase/Neon PostgreSQL (`pgvector` enabled).
+- [x] **T-01 (`architect`)** — Create `backend/migrations/001_init_schema.sql` from `docs/architecture.md`, create `.env.example`, and verify schema applies cleanly to Supabase/Neon PostgreSQL (`pgvector` enabled).
 - [x] **T-02 (`backend-dev`)** — Initialize Python environment (`pyproject.toml` or `requirements.txt` for `pipeline/` and `backend/`), configure `ruff`, `mypy`, `pytest`, and create FastAPI skeleton with `GET /health`.
 - [x] **T-03 (`frontend-dev`)** — Initialize Next.js (App Router, TypeScript strict, Tailwind CSS) inside `frontend/` with `manifest.json` PWA config and base layout shell (Student | Graduate toggle + Search header).
 - [x] **T-04 (`qa-reviewer`)** — Add `.github/workflows/ci.yml` running Python (`ruff`, `mypy`, `pytest`) and Frontend (`eslint`, `tsc --noEmit`) on every push/PR.

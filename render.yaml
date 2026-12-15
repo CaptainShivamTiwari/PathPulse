@@ -1,0 +1,23 @@
+services:
+  - type: web
+    name: pathpulse-api
+    runtime: python
+    plan: free
+    buildCommand: pip install --upgrade pip && pip install --no-cache-dir .
+    startCommand: uvicorn backend.app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.11.11
+      - key: ENVIRONMENT
+        value: production
+      - key: DATABASE_URL
+        sync: false
+      - key: LLM_API_KEY
+        sync: false
+      - key: CORS_ORIGINS
+        sync: false
+      - key: LLM_MODEL
+        value: gemini-2.0-flash
+      - key: LLM_EMBEDDING_MODEL
+        value: text-embedding-004
