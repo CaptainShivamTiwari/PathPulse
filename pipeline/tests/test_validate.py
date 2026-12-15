@@ -34,13 +34,36 @@ def _mutate_json(path: Path, mutator: Any) -> None:
 
 
 def test_real_raw_datasets_pass_validation(capsys: pytest.CaptureFixture[str]) -> None:
-    """The real curated pipeline/raw/ files must pass all Pandera and FK checks."""
+    """The real curated pipeline/raw/ files must pass all Pandera, scale, and provenance checks."""
     summary = validate_raw_directory(DEFAULT_RAW_DIR)
-    assert summary.sources_count == 12
-    assert summary.nodes_count == 12
-    assert summary.edges_count == 15
-    assert summary.roi_profiles_count == 7
-    assert summary.demand_rows_count == 6
+    assert summary.sources_count >= 30
+    assert summary.nodes_count >= 60
+    assert summary.edges_count >= 120
+    assert summary.roi_profiles_count >= 30
+    assert summary.demand_rows_count >= 90
+
+    nodes = json.loads((DEFAULT_RAW_DIR / "nodes.json").read_text(encoding="utf-8"))
+    edges = json.loads((DEFAULT_RAW_DIR / "edges.json").read_text(encoding="utf-8"))
+    rois = json.loads((DEFAULT_RAW_DIR / "roi_profiles.json").read_text(encoding="utf-8"))
+    demand_df = pd.read_csv(DEFAULT_RAW_DIR / "demand_history.csv")
+
+    assert all(row["is_mock"] is False for row in nodes)
+    assert all(row["is_mock"] is False for row in edges)
+    assert all(row["is_mock"] is False for row in rois)
+    assert bool((~demand_df["is_mock"].astype(bool)).all())
+
+    role_ids = [row["node_id"] for row in nodes if row["node_type"] == "role"]
+    degree_ids = [row["node_id"] for row in nodes if row["node_type"] == "degree"]
+    exam_ids = [row["node_id"] for row in nodes if row["node_type"] == "exam"]
+    assert 15 <= len(role_ids) <= 20
+    assert len(degree_ids) >= 4
+    assert {
+        "exam_jee_main",
+        "exam_jee_advanced",
+        "exam_cuet_ug",
+        "exam_state_cets",
+        "exam_gate",
+    }.issubset(set(exam_ids))
 
     exit_code = main(["--raw-dir", str(DEFAULT_RAW_DIR)])
     captured = capsys.readouterr()

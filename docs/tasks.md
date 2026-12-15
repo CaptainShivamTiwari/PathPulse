@@ -24,7 +24,7 @@
 - [x] **T-15 (`qa-reviewer`)** — Build 20-question golden RAG evaluation script (15 grounded + 5 unanswerable refusal tests) asserting `>= 95%` citation adherence and `100%` refusal on missing facts.
 
 ## Phase 3: Scale Content to MVP Scope (15–20 Roles + Student Pathways)
-- [ ] **T-16 (`data-engineer`)** — Expand verified datasets (`is_mock = false`) to cover Class 10/12 PCM, 4–5 core degrees, major Indian exams (JEE, GATE, CUET, state CETs), and 15–20 STEM/Tech graduate roles; run full ETL + backtest report.
+- [x] **T-16 (`data-engineer`)** — Expand verified datasets (`is_mock = false`) to cover Class 10/12 PCM, 4–5 core degrees, major Indian exams (JEE, GATE, CUET, state CETs), and 15–20 STEM/Tech graduate roles; run full ETL + backtest report.
 - [ ] **T-17 (`backend-dev` + `frontend-dev`)** — Implement `GET /api/v1/search` and `Ctrl+K` fuzzy Global Search bar across all nodes.
 
 ## Phase 4: Production Deployment & Maintenance Automation

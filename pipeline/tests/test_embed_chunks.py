@@ -107,6 +107,7 @@ def test_build_chunks_dry_run_and_upsert_with_cache_purge(
     assert any(chunk.chunk_id == "chunk_role_data_analyst_overview" for chunk in chunks)
     assert any(chunk.chunk_id == "chunk_role_data_analyst_momentum" for chunk in chunks)
     assert all(chunk.source_url.startswith("https://") for chunk in chunks)
+    assert all(chunk.is_mock is False for chunk in chunks)
     assert all(len(chunk.embedding) == EMBEDDING_DIMENSION for chunk in chunks)
 
     create_engine_mock = MagicMock()

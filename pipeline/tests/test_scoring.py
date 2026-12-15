@@ -310,20 +310,28 @@ def test_end_to_end_real_raw_data_and_cli(
     tmp_path: Path,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    """End-to-end scoring on pipeline/raw/ computes Data Analyst score and runs via CLI."""
-    records = score_raw_directory(DEFAULT_RAW_DIR, reference_date=date(2026, 2, 1))
-    assert len(records) == 1
-    da = records[0]
-    assert da.node_id == "role_data_analyst"
+    """End-to-end scoring on pipeline/raw/ computes verified roles across all tiers."""
+    records = score_raw_directory(DEFAULT_RAW_DIR, reference_date=date(2026, 12, 15))
+    assert 15 <= len(records) <= 20
+    assert all(rec.is_mock is False for rec in records)
+
+    by_id = {rec.node_id: rec for rec in records}
+    da = by_id["role_data_analyst"]
     assert da.formula_version == "v1.0"
-    assert da.is_mock is True
     assert da.growth_score == 41.39
     assert da.resilience_score == 78.5
-    assert da.confidence_score == 100.0
-    assert da.composite_score == 53.01
+    assert da.confidence_score == 85.0
+    assert da.composite_score == 51.51
     assert da.tier == "orange"
     assert da.tier_label == "Volatile / Skill-Dependent"
     assert set(da.to_db_dict().keys()) == EXPECTED_DB_COLUMNS
+
+    tiers = {rec.tier for rec in records}
+    assert {"green", "orange", "red"}.issubset(tiers)
+    for rec in records:
+        if rec.tier == "red":
+            assert len(rec.pivot_node_ids) >= 1
+            assert all(by_id[pid].tier in {"green", "orange"} for pid in rec.pivot_node_ids)
 
     exit_ok = main(["--raw-dir", str(DEFAULT_RAW_DIR)])
     captured_ok = capsys.readouterr()
@@ -350,8 +358,10 @@ def test_end_to_end_real_raw_data_and_cli(
         }
     )
     edges_path.write_text(json.dumps(edges, indent=2), encoding="utf-8")
-    pivot_records = score_raw_directory(raw_copy, reference_date=date(2026, 2, 1))
-    assert pivot_records[0].pivot_node_ids == ["skill_sql"]
+    pivot_records = {
+        rec.node_id: rec for rec in score_raw_directory(raw_copy, reference_date=date(2026, 12, 15))
+    }
+    assert pivot_records["role_data_analyst"].pivot_node_ids == ["skill_sql"]
 
     # Missing raw file causes CLI to exit 1
     (raw_copy / "demand_history.csv").unlink()

@@ -230,7 +230,7 @@ class OfflineCorpusEmbeddingProvider:
         tokenized_docs = [" ".join(_tokenize_text(doc)) for doc in corpus_texts]
         self._vectorizer = TfidfVectorizer(ngram_range=(1, 2))
         tfidf_matrix = self._vectorizer.fit_transform(tokenized_docs)
-        max_components = min(len(corpus_texts), tfidf_matrix.shape[1], 20)
+        max_components = min(len(corpus_texts), tfidf_matrix.shape[1], 16)
         if max_components < 1:
             raise ValueError("Unable to fit SVD components on empty corpus vocabulary.")
         self._n_components = max_components

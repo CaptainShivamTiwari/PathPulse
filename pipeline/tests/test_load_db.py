@@ -62,20 +62,25 @@ def test_build_upsert_bundle_shapes() -> None:
     bundle, forecasts = build_upsert_bundle(raw_dir=DEFAULT_RAW_DIR)
 
     assert isinstance(bundle, UpsertBundle)
-    assert bundle.counts["nodes"] == 12
-    assert bundle.counts["edges"] == 15
-    assert bundle.counts["roi_profiles"] == 7
-    assert bundle.counts["market_scores"] == 1
-    assert bundle.counts["demand_timeseries"] == 9  # 6 historical + 3 forecast
-    assert len(forecasts) == 1
+    assert bundle.counts["nodes"] >= 60
+    assert bundle.counts["edges"] >= 120
+    assert bundle.counts["roi_profiles"] >= 30
+    assert 15 <= bundle.counts["market_scores"] <= 20
+    assert len(forecasts) == bundle.counts["market_scores"]
+    assert bundle.counts["demand_timeseries"] == len(forecasts) * 9  # 6 historical + 3 forecast
+    assert all(row["is_mock"] is False for row in bundle.nodes)
+    assert all(row["is_mock"] is False for row in bundle.edges)
+    assert all(row["is_mock"] is False for row in bundle.roi_profiles)
+    assert all(row["is_mock"] is False for row in bundle.market_scores)
+    assert all(row["is_mock"] is False for row in bundle.demand_timeseries)
 
     node_sample = bundle.nodes[0]
     assert isinstance(json.loads(node_sample["metadata"]), dict)
     assert node_sample["source_url"].startswith("https://")
 
-    score_sample = bundle.market_scores[0]
-    assert score_sample["node_id"] == "role_data_analyst"
-    assert isinstance(json.loads(score_sample["raw_inputs"]), dict)
+    score_by_id = {row["node_id"]: row for row in bundle.market_scores}
+    assert "role_data_analyst" in score_by_id
+    assert isinstance(json.loads(score_by_id["role_data_analyst"]["raw_inputs"]), dict)
 
     roi_sample = bundle.roi_profiles[0]
     assert isinstance(roi_sample["hub_cities"], list)
@@ -91,7 +96,7 @@ def test_dry_run_skips_database_connection(
 
     summary = run_etl(raw_dir=DEFAULT_RAW_DIR, dry_run=True)
     assert summary.dry_run is True
-    assert summary.counts["demand_timeseries"] == 9
+    assert summary.counts["demand_timeseries"] == len(summary.forecast_results) * 9
     create_engine_mock.assert_not_called()
 
     exit_code = main(["--raw-dir", str(DEFAULT_RAW_DIR), "--dry-run"])
@@ -131,8 +136,8 @@ def test_apply_upsert_bundle_executes_parameterized_statements_in_fk_order() -> 
         and "ON CONFLICT (node_id, period_year, is_forecast)" in sql_texts[4]
     )
 
-    assert len(executed[0][1]) == 12
-    assert len(executed[4][1]) == 9
+    assert len(executed[0][1]) == bundle.counts["nodes"]
+    assert len(executed[4][1]) == bundle.counts["demand_timeseries"]
 
 
 def test_run_etl_uses_normalized_engine_and_disposes(
