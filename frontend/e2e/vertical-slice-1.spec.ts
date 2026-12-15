@@ -232,5 +232,53 @@ test.describe("Vertical Slice #1 — Data Analyst End-to-End", () => {
     await summaryBar.getByTestId("skill-gap-reset-button").click();
     await expect(summaryBar).toBeHidden();
     await expect(dataAnalystNode).not.toHaveAttribute("data-overlay-state");
+
+    // 10. Global Fuzzy Search (Ctrl+K), mode/tier filtering, Escape close, and cross-mode jump + focus
+    const searchInput = page.getByTestId("global-search-input");
+    await page.keyboard.press("Control+k");
+    await expect(searchInput).toBeFocused();
+
+    // Fuzzy query with Graduate + Green tier filter
+    await searchInput.fill("Analist");
+    const searchDropdown = page.getByTestId("global-search-dropdown");
+    await expect(searchDropdown).toBeVisible();
+    await searchDropdown.getByTestId("search-filter-mode-graduate").click();
+    await searchDropdown.getByTestId("search-filter-tier-green").click();
+
+    const analystResult = searchDropdown.getByTestId(
+      "search-result-role_data_analyst"
+    );
+    await expect(analystResult).toBeVisible();
+    await expect(analystResult).toContainText("High Growth & Resilient");
+
+    // Escape closes the open search dropdown cleanly
+    await searchInput.press("Escape");
+    await expect(searchDropdown).toBeHidden();
+
+    // Reset filters, search "JEE", and press Enter to switch to Student mode + open JEE Main drawer
+    await page.keyboard.press("Control+k");
+    await expect(searchInput).toBeFocused();
+    await searchInput.fill("JEE");
+    await expect(searchDropdown).toBeVisible();
+    await searchDropdown.getByTestId("search-filter-mode-all").click();
+    await searchDropdown.getByTestId("search-filter-tier-all").click();
+
+    const jeeResult = searchDropdown.getByTestId("search-result-exam_jee_main");
+    await expect(jeeResult).toBeVisible();
+    await expect(jeeResult).toContainText("Switch mode");
+
+    await searchInput.focus();
+    await searchInput.press("ArrowDown");
+    await searchInput.press("ArrowUp");
+    await searchInput.press("Enter");
+
+    await expect(searchDropdown).toBeHidden();
+    await expect(studentTab).toHaveAttribute("aria-selected", "true");
+    await expect(page.getByTestId("roadmap-node-exam_jee_main")).toBeVisible();
+    await expect(drawer).toBeVisible();
+    await expect(
+      drawer.getByRole("heading", { name: "JEE Main" })
+    ).toBeVisible();
+    expect(apiRecorder.searchQueries.length).toBeGreaterThanOrEqual(2);
   });
 });

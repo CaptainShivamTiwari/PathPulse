@@ -32,6 +32,8 @@ from app.models.schemas import (
     RoiCalculateResponse,
     RoiProfileItem,
     RoiTierKey,
+    SearchResponse,
+    SearchResultItem,
     SkillGapSimulateRequest,
     SkillGapSimulateResponse,
     StarterProjectItem,
@@ -198,6 +200,65 @@ INSERT_CONTENT_FLAG_SQL = text("""
         :node_id, :reason, :details, :suggested_source_url, :reporter_ip_hash
     )
     RETURNING flag_id, node_id, status, created_at
+""")
+
+SEARCH_NODES_SQL = text("""
+    SELECT
+        n.node_id,
+        n.title,
+        n.mode,
+        n.node_type,
+        n.last_verified,
+        n.is_mock,
+        ms.tier,
+        ms.momentum_score,
+        ms.is_mock AS score_is_mock,
+        (
+            CASE
+                WHEN lower(n.title) = lower(CAST(:query AS TEXT)) THEN 100.0
+                WHEN lower(n.title) LIKE lower(CAST(:prefix_pattern AS TEXT)) ESCAPE '\\' THEN 50.0
+                ELSE 0.0
+            END
+            + GREATEST(
+                similarity(n.title, CAST(:query AS TEXT)),
+                word_similarity(CAST(:query AS TEXT), n.title)
+            ) * 20.0
+            + ts_rank(
+                to_tsvector('english', coalesce(n.title, '') || ' ' || coalesce(n.summary, '')),
+                plainto_tsquery('english', CAST(:query AS TEXT))
+            ) * 10.0
+            + CASE
+                WHEN coalesce(n.metadata::text, '') ILIKE CAST(:like_pattern AS TEXT) ESCAPE '\\'
+                THEN 2.0
+                ELSE 0.0
+              END
+        ) AS relevance_score
+    FROM nodes AS n
+    LEFT JOIN LATERAL (
+        SELECT tier, momentum_score, is_mock
+        FROM market_scores
+        WHERE node_id = n.node_id
+        ORDER BY computed_at DESC, score_id DESC
+        LIMIT 1
+    ) AS ms ON true
+    WHERE (
+        CAST(:mode AS TEXT) IS NULL OR n.mode = CAST(:mode AS TEXT)
+    )
+    AND (
+        CAST(:tier AS TEXT) IS NULL OR ms.tier = CAST(:tier AS TEXT)
+    )
+    AND (
+        n.title ILIKE CAST(:like_pattern AS TEXT) ESCAPE '\\'
+        OR n.summary ILIKE CAST(:like_pattern AS TEXT) ESCAPE '\\'
+        OR n.slug ILIKE CAST(:like_pattern AS TEXT) ESCAPE '\\'
+        OR coalesce(n.metadata::text, '') ILIKE CAST(:like_pattern AS TEXT) ESCAPE '\\'
+        OR similarity(n.title, CAST(:query AS TEXT)) >= 0.15
+        OR word_similarity(CAST(:query AS TEXT), n.title) >= 0.30
+        OR to_tsvector('english', coalesce(n.title, '') || ' ' || coalesce(n.summary, ''))
+            @@ plainto_tsquery('english', CAST(:query AS TEXT))
+    )
+    ORDER BY relevance_score DESC, n.title ASC, n.node_id ASC
+    LIMIT CAST(:limit AS INTEGER)
 """)
 
 
@@ -766,4 +827,65 @@ def simulate_skill_gap(
         recommended_project_ids=recommended_project_ids,
         estimated_prep_weeks=estimated_prep_weeks,
         has_mock_data=has_mock,
+    )
+
+
+def _escape_like_pattern(raw_value: str) -> str:
+    return raw_value.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+
+
+def search_nodes(
+    conn: Connection,
+    *,
+    query: str,
+    mode: AudienceMode | None = None,
+    tier: MomentumTier | None = None,
+    limit: int = 20,
+) -> SearchResponse:
+    """Fuzzy and full-text search across all roadmap nodes with optional mode/tier filters."""
+    cleaned_query = query.strip()
+    if not cleaned_query:
+        raise ValueError("Search query 'q' must be a non-empty string.")
+    if limit < 1 or limit > 50:
+        raise ValueError("Search 'limit' must be between 1 and 50.")
+
+    escaped = _escape_like_pattern(cleaned_query)
+    rows = (
+        conn.execute(
+            SEARCH_NODES_SQL,
+            {
+                "query": cleaned_query,
+                "prefix_pattern": f"{escaped}%",
+                "like_pattern": f"%{escaped}%",
+                "mode": mode,
+                "tier": tier,
+                "limit": limit,
+            },
+        )
+        .mappings()
+        .all()
+    )
+
+    results: list[SearchResultItem] = []
+    has_mock = False
+    for row in rows:
+        node_is_mock = bool(row["is_mock"])
+        score_is_mock = bool(row["score_is_mock"]) if row["score_is_mock"] is not None else False
+        item = SearchResultItem(
+            node_id=str(row["node_id"]),
+            title=str(row["title"]),
+            mode=cast(AudienceMode, str(row["mode"])),
+            node_type=cast(NodeType, str(row["node_type"])),
+            tier=cast(MomentumTier, str(row["tier"])) if row["tier"] is not None else None,
+            momentum_score=_as_opt_float(row["momentum_score"]),
+            last_verified=cast(date, row["last_verified"]),
+            is_mock=node_is_mock,
+        )
+        results.append(item)
+        has_mock = has_mock or node_is_mock or score_is_mock
+
+    return SearchResponse(
+        query=cleaned_query,
+        has_mock_data=has_mock,
+        results=results,
     )

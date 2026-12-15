@@ -254,3 +254,20 @@ export type SkillGapOverlayState =
   | "missing"
   | "project"
   | "unrelated";
+
+export interface SearchResultItem {
+  node_id: string;
+  title: string;
+  mode: AudienceMode;
+  node_type: NodeType;
+  tier: MomentumTier | null;
+  momentum_score: number | null;
+  last_verified: string;
+  is_mock: boolean;
+}
+
+export interface SearchResponse {
+  query: string;
+  has_mock_data: boolean;
+  results: SearchResultItem[];
+}

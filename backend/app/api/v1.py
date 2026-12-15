@@ -23,11 +23,13 @@ from app.models.schemas import (
     AudienceMode,
     ContentFlagCreateRequest,
     ContentFlagCreateResponse,
+    MomentumTier,
     NodeDetailResponse,
     NodeForecastResponse,
     RoadmapResponse,
     RoiCalculateRequest,
     RoiCalculateResponse,
+    SearchResponse,
     SkillGapSimulateRequest,
     SkillGapSimulateResponse,
 )
@@ -45,6 +47,7 @@ from app.services.roadmap_service import (
     get_node_detail,
     get_node_forecast,
     get_roadmap,
+    search_nodes,
     simulate_skill_gap,
 )
 
@@ -77,6 +80,42 @@ def read_roadmap(
         return get_roadmap(conn, mode=mode, root_id=root_id)
     except EntityNotFoundError as exc:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
+
+
+@router.get("/search", response_model=SearchResponse)
+def search_roadmap_nodes(
+    q: Annotated[
+        str,
+        Query(min_length=1, max_length=120, description="Fuzzy search query"),
+    ],
+    conn: Annotated[Connection, Depends(get_db)],
+    mode: Annotated[
+        AudienceMode | None,
+        Query(description="Optional audience mode filter ('student' or 'graduate')"),
+    ] = None,
+    tier: Annotated[
+        MomentumTier | None,
+        Query(description="Optional Market Momentum tier filter ('green', 'orange', or 'red')"),
+    ] = None,
+    limit: Annotated[
+        int,
+        Query(ge=1, le=50, description="Maximum number of results to return (1-50)"),
+    ] = 20,
+) -> SearchResponse:
+    """Fuzzy and full-text search across courses, exams, degrees, roles, skills, and tools."""
+    cleaned_query = q.strip()
+    if not cleaned_query:
+        raise HTTPException(
+            status_code=422,
+            detail="Query parameter 'q' must be a non-empty string.",
+        )
+    return search_nodes(
+        conn,
+        query=cleaned_query,
+        mode=mode,
+        tier=tier,
+        limit=limit,
+    )
 
 
 @router.get("/nodes/{node_id}", response_model=NodeDetailResponse)

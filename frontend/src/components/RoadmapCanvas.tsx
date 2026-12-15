@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import {
   Background,
   BackgroundVariant,
@@ -70,12 +70,18 @@ function getMiniMapNodeColor(node: Node): string {
   return "#64748B";
 }
 
+export interface CanvasFocusRequest {
+  nodeId: string;
+  nonce: number;
+}
+
 export interface RoadmapCanvasProps {
   mode: AudienceMode;
   roadmap: RoadmapResponse | null;
   loading: boolean;
   error: string | null;
   selectedNodeId: string | null;
+  focusRequest: CanvasFocusRequest | null;
   skillGapResult: SkillGapSimulateResponse | null;
   onSelectNode: (nodeId: string) => void;
   onInspectMomentum: (nodeId: string) => void;
@@ -84,17 +90,55 @@ export interface RoadmapCanvasProps {
 
 function FitViewOnGraphChange({
   graphKey,
+  suppressAutoFit,
 }: {
   graphKey: string;
+  suppressAutoFit: boolean;
 }) {
   const { fitView } = useReactFlow();
 
   useEffect(() => {
+    if (suppressAutoFit) {
+      return;
+    }
     const frameId = window.requestAnimationFrame(() => {
       void fitView({ padding: 0.18, duration: 250 });
     });
     return () => window.cancelAnimationFrame(frameId);
-  }, [fitView, graphKey]);
+  }, [fitView, graphKey, suppressAutoFit]);
+
+  return null;
+}
+
+function FocusNodeOnRequest({
+  nodes,
+  focusRequest,
+}: {
+  nodes: RoadmapFlowNode[];
+  focusRequest: CanvasFocusRequest | null;
+}) {
+  const { fitView } = useReactFlow();
+  const lastHandledNonceRef = useRef<number>(0);
+
+  useEffect(() => {
+    if (!focusRequest || focusRequest.nonce === lastHandledNonceRef.current) {
+      return;
+    }
+    const targetNode = nodes.find((node) => node.id === focusRequest.nodeId);
+    if (!targetNode) {
+      return;
+    }
+    lastHandledNonceRef.current = focusRequest.nonce;
+    const frameId = window.requestAnimationFrame(() => {
+      void fitView({
+        nodes: [{ id: targetNode.id }],
+        padding: 0.45,
+        maxZoom: 1.15,
+        duration: 300,
+      });
+    });
+    return () => window.cancelAnimationFrame(frameId);
+  }, [fitView, focusRequest, nodes]);
 
   return null;
 }
@@ -105,6 +149,7 @@ function RoadmapCanvasInner({
   loading,
   error,
   selectedNodeId,
+  focusRequest,
   skillGapResult,
   onSelectNode,
   onInspectMomentum,
@@ -153,6 +198,11 @@ function RoadmapCanvasInner({
   const graphKey = roadmap
     ? `${roadmap.mode}:${roadmap.nodes.length}:${roadmap.edges.length}`
     : mode;
+
+  const suppressAutoFit = Boolean(
+    focusRequest &&
+      roadmap?.nodes.some((node) => node.node_id === focusRequest.nodeId)
+  );
 
   return (
     <div className="flex flex-1 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
@@ -283,7 +333,11 @@ function RoadmapCanvasInner({
               nodeStrokeWidth={2}
               nodeColor={getMiniMapNodeColor}
             />
-            <FitViewOnGraphChange graphKey={graphKey} />
+            <FitViewOnGraphChange
+              graphKey={graphKey}
+              suppressAutoFit={suppressAutoFit}
+            />
+            <FocusNodeOnRequest nodes={nodes} focusRequest={focusRequest} />
           </ReactFlow>
         )}
       </div>

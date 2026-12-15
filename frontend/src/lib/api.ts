@@ -2,11 +2,14 @@ import type {
   AudienceMode,
   ContentFlagCreateRequest,
   ContentFlagCreateResponse,
+  MomentumTier,
   NodeDetailResponse,
   NodeForecastResponse,
   RoadmapResponse,
   RoiCalculateRequest,
   RoiCalculateResponse,
+  SearchResponse,
+  SearchResultItem,
   SkillGapSimulateRequest,
   SkillGapSimulateResponse,
 } from "@/types/api";
@@ -145,6 +148,41 @@ function isRoiCalculateResponse(value: unknown): value is RoiCalculateResponse {
     typeof value.collected_at === "string" &&
     typeof value.is_mock === "boolean" &&
     typeof value.has_mock_data === "boolean"
+  );
+}
+
+function isSearchResultItem(value: unknown): value is SearchResultItem {
+  if (!isRecord(value)) {
+    return false;
+  }
+  const validTier =
+    value.tier === null ||
+    value.tier === "green" ||
+    value.tier === "orange" ||
+    value.tier === "red";
+  const validScore =
+    value.momentum_score === null || typeof value.momentum_score === "number";
+  return (
+    typeof value.node_id === "string" &&
+    typeof value.title === "string" &&
+    (value.mode === "student" || value.mode === "graduate") &&
+    typeof value.node_type === "string" &&
+    validTier &&
+    validScore &&
+    typeof value.last_verified === "string" &&
+    typeof value.is_mock === "boolean"
+  );
+}
+
+function isSearchResponse(value: unknown): value is SearchResponse {
+  if (!isRecord(value)) {
+    return false;
+  }
+  return (
+    typeof value.query === "string" &&
+    typeof value.has_mock_data === "boolean" &&
+    Array.isArray(value.results) &&
+    value.results.every(isSearchResultItem)
   );
 }
 
@@ -328,5 +366,34 @@ export async function simulateSkillGap(
       body: JSON.stringify(payload),
       signal,
     }
+  );
+}
+
+export interface SearchNodesParams {
+  q: string;
+  mode?: AudienceMode;
+  tier?: MomentumTier;
+  limit?: number;
+}
+
+export async function searchNodes(
+  params: SearchNodesParams,
+  signal?: AbortSignal
+): Promise<SearchResponse> {
+  const baseUrl = resolveApiBaseUrl();
+  const query = new URLSearchParams({ q: params.q });
+  if (params.mode) {
+    query.set("mode", params.mode);
+  }
+  if (params.tier) {
+    query.set("tier", params.tier);
+  }
+  if (params.limit !== undefined) {
+    query.set("limit", String(params.limit));
+  }
+  return requestJsonWithTimeout(
+    `${baseUrl}/api/v1/search?${query.toString()}`,
+    isSearchResponse,
+    { signal }
   );
 }

@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+import json
 from collections.abc import Iterator, Mapping
 from datetime import UTC, date, datetime
 from decimal import Decimal
+from difflib import SequenceMatcher
 from typing import Any
 from unittest.mock import MagicMock
 
@@ -67,6 +69,7 @@ class FakeConnection:
         self.roi_profiles = list(roi_profiles or [])
         self.demand_timeseries = list(demand_timeseries or [])
         self.inserted_flags: list[dict[str, Any]] = []
+        self.search_params_history: list[dict[str, Any]] = []
         self.committed = False
 
     def _latest_score(self, node_id: str) -> dict[str, Any] | None:
@@ -266,6 +269,72 @@ class FakeConnection:
                 if row["node_id"] == bound["node_id"]
             ]
             return FakeExecuteResult(rows)
+
+        if "similarity(n.title, CAST(:query AS TEXT))" in sql:
+            self.search_params_history.append(bound)
+            raw_query = str(bound["query"]).casefold()
+            mode_filter = bound["mode"]
+            tier_filter = bound["tier"]
+            limit = int(bound["limit"])
+            candidates: list[tuple[float, str, str, dict[str, Any]]] = []
+
+            for node in self.nodes.values():
+                if mode_filter is not None and node["mode"] != mode_filter:
+                    continue
+                score = self._latest_score(node["node_id"])
+                tier_val = score["tier"] if score else None
+                if tier_filter is not None and tier_val != tier_filter:
+                    continue
+
+                title_cf = str(node["title"]).casefold()
+                summary_cf = str(node["summary"]).casefold()
+                slug_cf = str(node["slug"]).casefold()
+                meta_cf = json.dumps(node.get("metadata", {})).casefold()
+                ratio = SequenceMatcher(None, raw_query, title_cf).ratio()
+                word_ratio = max(
+                    (SequenceMatcher(None, raw_query, tok).ratio() for tok in title_cf.split()),
+                    default=0.0,
+                )
+                matched = (
+                    raw_query in title_cf
+                    or raw_query in summary_cf
+                    or raw_query in slug_cf
+                    or raw_query in meta_cf
+                    or ratio >= 0.55
+                    or word_ratio >= 0.65
+                )
+                if not matched:
+                    continue
+
+                rank = 0.0
+                if title_cf == raw_query:
+                    rank += 100.0
+                elif title_cf.startswith(raw_query):
+                    rank += 50.0
+                elif raw_query in title_cf:
+                    rank += 25.0
+                rank += max(ratio, word_ratio) * 20.0
+                candidates.append(
+                    (
+                        rank,
+                        str(node["title"]),
+                        str(node["node_id"]),
+                        {
+                            "node_id": node["node_id"],
+                            "title": node["title"],
+                            "mode": node["mode"],
+                            "node_type": node["node_type"],
+                            "last_verified": node["last_verified"],
+                            "is_mock": node["is_mock"],
+                            "tier": tier_val,
+                            "momentum_score": score["momentum_score"] if score else None,
+                            "score_is_mock": score["is_mock"] if score else None,
+                        },
+                    )
+                )
+
+            candidates.sort(key=lambda item: (-item[0], item[1], item[2]))
+            return FakeExecuteResult([item[3] for item in candidates[:limit]])
 
         raise AssertionError(f"Unhandled SQL query in FakeConnection: {sql}")
 
@@ -1165,3 +1234,75 @@ def test_simulate_skill_gap_matching_dedup_and_guards() -> None:
         },
     )
     assert blank_bg.status_code == 422
+
+
+def test_search_nodes_fuzzy_filters_escaping_and_mock_guardrail() -> None:
+    """`GET /api/v1/search` supports fuzzy lookup, filters, escaping, and mock propagation."""
+    from app.services.roadmap_service import SEARCH_NODES_SQL
+
+    sql_text = str(SEARCH_NODES_SQL)
+    assert "CAST(:mode AS TEXT)" in sql_text
+    assert "CAST(:tier AS TEXT)" in sql_text
+    assert "ESCAPE '\\'" in sql_text
+    assert "ORDER BY relevance_score DESC, n.title ASC, n.node_id ASC" in sql_text
+
+    fake_conn = _sample_dataset()
+    # Start with verified (non-mock) score to assert clean False -> True transition.
+    fake_conn.market_scores[0]["is_mock"] = False
+    app.dependency_overrides[get_db] = lambda: fake_conn
+    client = TestClient(app)
+
+    # 1. Cross-mode query across student & graduate nodes (including metadata hub_cities)
+    all_resp = client.get("/api/v1/search", params={"q": "data"})
+    assert all_resp.status_code == 200
+    all_data = all_resp.json()
+    assert all_data["query"] == "data"
+    assert all_data["has_mock_data"] is False
+    result_ids = [item["node_id"] for item in all_data["results"]]
+    assert "role_data_analyst" in result_ids
+
+    hub_resp = client.get("/api/v1/search", params={"q": "Bengaluru"})
+    assert hub_resp.status_code == 200
+    assert [item["node_id"] for item in hub_resp.json()["results"]] == ["role_data_analyst"]
+
+    # 2. Mode filter + fuzzy typo matching ("Analist" -> "Data Analyst")
+    fuzzy_resp = client.get(
+        "/api/v1/search",
+        params={"q": "Analist", "mode": "graduate", "tier": "green"},
+    )
+    assert fuzzy_resp.status_code == 200
+    fuzzy_data = fuzzy_resp.json()
+    assert [item["node_id"] for item in fuzzy_data["results"]] == ["role_data_analyst"]
+    assert fuzzy_data["results"][0]["tier"] == "green"
+    assert fuzzy_data["results"][0]["momentum_score"] == 71.45
+
+    # 3. Student mode lookup
+    student_resp = client.get("/api/v1/search", params={"q": "B.Tech", "mode": "student"})
+    assert student_resp.status_code == 200
+    student_ids = [item["node_id"] for item in student_resp.json()["results"]]
+    assert student_ids == ["degree_btech_be"]
+
+    # 4. Limit enforcement
+    limited_resp = client.get("/api/v1/search", params={"q": "SQL", "limit": 1})
+    assert limited_resp.status_code == 200
+    assert len(limited_resp.json()["results"]) == 1
+
+    # 5. Wildcard escaping on `%` and `_`
+    wildcard_resp = client.get("/api/v1/search", params={"q": "100%_test"})
+    assert wildcard_resp.status_code == 200
+    assert wildcard_resp.json()["results"] == []
+    assert fake_conn.search_params_history[-1]["like_pattern"] == "%100\\%\\_test%"
+    assert fake_conn.search_params_history[-1]["prefix_pattern"] == "100\\%\\_test%"
+
+    # 6. Mock guardrail propagation from market_scores.is_mock
+    fake_conn.market_scores[0]["is_mock"] = True
+    mock_resp = client.get("/api/v1/search", params={"q": "Data Analyst"})
+    assert mock_resp.status_code == 200
+    assert mock_resp.json()["has_mock_data"] is True
+
+    # 7. Validation errors on blank query or invalid limit/mode/tier
+    assert client.get("/api/v1/search", params={"q": "   "}).status_code == 422
+    assert client.get("/api/v1/search", params={"q": ""}).status_code == 422
+    assert client.get("/api/v1/search", params={"q": "data", "limit": 51}).status_code == 422
+    assert client.get("/api/v1/search", params={"q": "data", "mode": "invalid"}).status_code == 422
+    assert client.get("/api/v1/search", params={"q": "data", "tier": "blue"}).status_code == 422

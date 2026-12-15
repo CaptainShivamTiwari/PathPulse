@@ -6,15 +6,16 @@ import {
   Compass,
   GitBranch,
   GraduationCap,
-  Search,
   Sparkles,
   Target,
   X,
 } from "lucide-react";
 import { BackendStatus } from "@/components/BackendStatus";
 import { DemoDataBanner } from "@/components/DemoDataBanner";
+import { GlobalSearchBar } from "@/components/GlobalSearchBar";
 import { NodeInspectorDrawer } from "@/components/NodeInspectorDrawer";
 import { RoadmapCanvas } from "@/components/RoadmapCanvas";
+import type { CanvasFocusRequest } from "@/components/RoadmapCanvas";
 import { ScoreBreakdownModal } from "@/components/ScoreBreakdownModal";
 import { SkillGapSimulatorModal } from "@/components/SkillGapSimulatorModal";
 import { SkillGapSummaryBar } from "@/components/SkillGapSummaryBar";
@@ -30,6 +31,7 @@ import type {
   NodeDetailResponse,
   NodeForecastResponse,
   RoadmapResponse,
+  SearchResultItem,
   SkillGapSimulateRequest,
   SkillGapSimulateResponse,
 } from "@/types/api";
@@ -70,7 +72,6 @@ function formatApiErrorMessage(error: unknown): string {
 
 export function AppShell() {
   const [mode, setMode] = useState<AudienceMode>("graduate");
-  const [searchQuery, setSearchQuery] = useState<string>("");
   const [advisorOpen, setAdvisorOpen] = useState<boolean>(false);
 
   const [roadmap, setRoadmap] = useState<RoadmapResponse | null>(null);
@@ -80,8 +81,13 @@ export function AppShell() {
   const [healthRefreshSignal, setHealthRefreshSignal] = useState<number>(0);
 
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
+  const [focusRequest, setFocusRequest] = useState<CanvasFocusRequest | null>(
+    null
+  );
   const [modalNodeId, setModalNodeId] = useState<string | null>(null);
   const [roiResultHasMock, setRoiResultHasMock] = useState<boolean>(false);
+  const [searchResultHasMock, setSearchResultHasMock] =
+    useState<boolean>(false);
 
   const [skillGapOpen, setSkillGapOpen] = useState<boolean>(false);
   const [skillGapBackground, setSkillGapBackground] =
@@ -112,7 +118,6 @@ export function AppShell() {
     Record<string, string>
   >({});
 
-  const searchInputRef = useRef<HTMLInputElement | null>(null);
   const advisorTriggerRef = useRef<HTMLButtonElement | null>(null);
   const studentTabRef = useRef<HTMLButtonElement | null>(null);
   const graduateTabRef = useRef<HTMLButtonElement | null>(null);
@@ -218,6 +223,7 @@ export function AppShell() {
   const handleModeChange = useCallback((nextMode: AudienceMode) => {
     setMode(nextMode);
     setSelectedNodeId(null);
+    setFocusRequest(null);
     setModalNodeId(null);
     setRoiResultHasMock(false);
     setSkillGapOpen(false);
@@ -241,6 +247,29 @@ export function AppShell() {
       loadNodeForecast(nodeId);
     },
     [loadNodeDetail, loadNodeForecast]
+  );
+
+  const handleSelectSearchResult = useCallback(
+    (item: SearchResultItem) => {
+      if (item.mode !== mode) {
+        setMode(item.mode);
+        setModalNodeId(null);
+        setSkillGapOpen(false);
+        setSkillGapResult(null);
+        setSkillGapError(null);
+        setRoadmapLoading(true);
+        setRoadmapError(null);
+      }
+      setSelectedNodeId(item.node_id);
+      setRoiResultHasMock(false);
+      setFocusRequest((prev) => ({
+        nodeId: item.node_id,
+        nonce: (prev?.nonce ?? 0) + 1,
+      }));
+      loadNodeDetail(item.node_id);
+      loadNodeForecast(item.node_id);
+    },
+    [loadNodeDetail, loadNodeForecast, mode]
   );
 
   const handleInspectMomentum = useCallback(
@@ -282,12 +311,6 @@ export function AppShell() {
 
   useEffect(() => {
     const handleGlobalKeyDown = (event: globalThis.KeyboardEvent) => {
-      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
-        event.preventDefault();
-        searchInputRef.current?.focus();
-        return;
-      }
-
       if (
         event.key === "Escape" &&
         advisorOpen &&
@@ -424,6 +447,9 @@ export function AppShell() {
     if (skillGapHasMock) {
       fields.push("Skill-Gap Simulator Nodes");
     }
+    if (searchResultHasMock) {
+      fields.push("Global Search Index");
+    }
 
     const anyMock =
       roadmapHasMock ||
@@ -431,7 +457,8 @@ export function AppShell() {
       activeForecastHasMock ||
       modalDetailHasMock ||
       roiResultHasMock ||
-      skillGapHasMock;
+      skillGapHasMock ||
+      searchResultHasMock;
     if (anyMock && fields.length === 0) {
       fields.push("Provisional Dataset Records");
     }
@@ -444,6 +471,7 @@ export function AppShell() {
     modalDetail,
     roiResultHasMock,
     skillGapResult,
+    searchResultHasMock,
   ]);
 
   return (
@@ -537,32 +565,13 @@ export function AppShell() {
             </button>
           </div>
 
-          {/* Search Bar & AI Advisor Placeholder + Live Backend Status */}
+          {/* Global Fuzzy Search Bar + Skill-Gap + AI Advisor + Backend Status */}
           <div className="flex w-full flex-wrap items-center justify-between gap-2 lg:w-auto lg:justify-end">
-            <div className="relative flex-1 sm:w-64 lg:flex-initial">
-              <Search
-                className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
-                aria-hidden="true"
-              />
-              <input
-                ref={searchInputRef}
-                type="search"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Escape") {
-                    setSearchQuery("");
-                    searchInputRef.current?.blur();
-                  }
-                }}
-                aria-label="Global search across courses, exams, roles, and skills"
-                placeholder="Search paths, exams, roles..."
-                className="min-h-[44px] w-full rounded-xl border border-slate-300 bg-white pl-9 pr-16 text-sm text-slate-900 placeholder:text-slate-400 focus:border-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-900/15"
-              />
-              <kbd className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 font-mono text-[11px] font-medium text-slate-500">
-                Ctrl+K
-              </kbd>
-            </div>
+            <GlobalSearchBar
+              activeMode={mode}
+              onSelectResult={handleSelectSearchResult}
+              onSearchMockChange={setSearchResultHasMock}
+            />
 
             {mode === "graduate" && (
               <button
@@ -595,29 +604,6 @@ export function AppShell() {
             <BackendStatus refreshSignal={healthRefreshSignal} />
           </div>
         </div>
-
-        {/* Search Input Placeholder Feedback */}
-        {searchQuery.trim().length > 0 && (
-          <div className="border-t border-slate-200 bg-slate-50 px-4 py-2 text-xs text-slate-700 sm:px-6">
-            <div className="mx-auto flex max-w-7xl items-center justify-between gap-2">
-              <span>
-                Search query{" "}
-                <strong className="font-semibold">
-                  &ldquo;{searchQuery}&rdquo;
-                </strong>{" "}
-                — Global fuzzy search (<code>GET /api/v1/search</code>) will
-                connect in Phase 3 (T-17).
-              </span>
-              <button
-                type="button"
-                onClick={() => setSearchQuery("")}
-                className="font-semibold text-slate-900 underline underline-offset-2"
-              >
-                Clear
-              </button>
-            </div>
-          </div>
-        )}
       </header>
 
       {/* Demo Data Guardrail Banner (`docs/rules.md` Rule 1.2) */}
@@ -725,6 +711,7 @@ export function AppShell() {
             loading={roadmapLoading}
             error={roadmapError}
             selectedNodeId={selectedNodeId}
+            focusRequest={focusRequest}
             skillGapResult={mode === "graduate" ? skillGapResult : null}
             onSelectNode={handleSelectNode}
             onInspectMomentum={handleInspectMomentum}

@@ -8,6 +8,8 @@ import type {
   RoadmapResponse,
   RoiCalculateRequest,
   RoiCalculateResponse,
+  SearchResponse,
+  SearchResultItem,
   SkillGapSimulateRequest,
   SkillGapSimulateResponse,
 } from "@/types/api";
@@ -486,6 +488,102 @@ export interface MockApiRecorder {
   submittedFlags: ContentFlagCreateRequest[];
   roiCalculations: RoiCalculateRequest[];
   skillGapSimulations: SkillGapSimulateRequest[];
+  searchQueries: Array<{ q: string; mode: string | null; tier: string | null }>;
+}
+
+function isFuzzyTokenMatch(needle: string, haystack: string): boolean {
+  if (haystack.includes(needle)) {
+    return true;
+  }
+  const tokens = haystack.split(/\s+/).filter(Boolean);
+  for (const token of tokens) {
+    if (Math.abs(token.length - needle.length) > 2) {
+      continue;
+    }
+    let mismatches = 0;
+    const minLen = Math.min(token.length, needle.length);
+    for (let idx = 0; idx < minLen; idx += 1) {
+      if (token[idx] !== needle[idx]) {
+        mismatches += 1;
+      }
+    }
+    mismatches += Math.abs(token.length - needle.length);
+    if (mismatches <= 2) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function computeMockSearch(
+  url: URL
+): { status: number; body: SearchResponse | { detail: string } } {
+  const rawQuery = url.searchParams.get("q") ?? "";
+  const query = rawQuery.trim();
+  if (query.length === 0) {
+    return {
+      status: 422,
+      body: { detail: "Query parameter 'q' must be a non-empty string." },
+    };
+  }
+
+  const modeParam = url.searchParams.get("mode");
+  if (modeParam !== null && modeParam !== "student" && modeParam !== "graduate") {
+    return { status: 422, body: { detail: "Invalid mode filter." } };
+  }
+
+  const tierParam = url.searchParams.get("tier");
+  if (
+    tierParam !== null &&
+    tierParam !== "green" &&
+    tierParam !== "orange" &&
+    tierParam !== "red"
+  ) {
+    return { status: 422, body: { detail: "Invalid tier filter." } };
+  }
+
+  const rawLimit = url.searchParams.get("limit");
+  const limit = rawLimit !== null ? Number(rawLimit) : 20;
+  if (!Number.isInteger(limit) || limit < 1 || limit > 50) {
+    return { status: 422, body: { detail: "Invalid limit parameter." } };
+  }
+
+  const needle = query.toLowerCase();
+  const allNodes = [
+    ...GRADUATE_ROADMAP_FIXTURE.nodes,
+    ...STUDENT_ROADMAP_FIXTURE.nodes,
+  ];
+
+  const filtered = allNodes.filter((node) => {
+    if (modeParam && node.mode !== modeParam) {
+      return false;
+    }
+    if (tierParam && node.momentum?.tier !== tierParam) {
+      return false;
+    }
+    const searchable = `${node.title} ${node.summary} ${node.slug} ${node.node_id}`.toLowerCase();
+    return isFuzzyTokenMatch(needle, searchable);
+  });
+
+  const results: SearchResultItem[] = filtered.slice(0, limit).map((node) => ({
+    node_id: node.node_id,
+    title: node.title,
+    mode: node.mode,
+    node_type: node.node_type,
+    tier: node.momentum?.tier ?? null,
+    momentum_score: node.momentum?.momentum_score ?? null,
+    last_verified: node.last_verified,
+    is_mock: node.is_mock,
+  }));
+
+  return {
+    status: 200,
+    body: {
+      query,
+      has_mock_data: results.some((item) => item.is_mock),
+      results,
+    },
+  };
 }
 
 function computeMockSkillGap(
@@ -641,6 +739,7 @@ export async function mockPathPulseApi(page: Page): Promise<MockApiRecorder> {
     submittedFlags: [],
     roiCalculations: [],
     skillGapSimulations: [],
+    searchQueries: [],
   };
 
   const handleApiRoute = async (route: Route) => {
@@ -668,6 +767,17 @@ export async function mockPathPulseApi(page: Page): Promise<MockApiRecorder> {
         return;
       }
       await fulfillJson(route, 200, GRADUATE_ROADMAP_FIXTURE);
+      return;
+    }
+
+    if (pathname === "/api/v1/search" && request.method() === "GET") {
+      recorder.searchQueries.push({
+        q: url.searchParams.get("q") ?? "",
+        mode: url.searchParams.get("mode"),
+        tier: url.searchParams.get("tier"),
+      });
+      const computed = computeMockSearch(url);
+      await fulfillJson(route, computed.status, computed.body);
       return;
     }
 

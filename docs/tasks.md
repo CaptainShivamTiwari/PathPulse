@@ -25,7 +25,7 @@
 
 ## Phase 3: Scale Content to MVP Scope (15–20 Roles + Student Pathways)
 - [x] **T-16 (`data-engineer`)** — Expand verified datasets (`is_mock = false`) to cover Class 10/12 PCM, 4–5 core degrees, major Indian exams (JEE, GATE, CUET, state CETs), and 15–20 STEM/Tech graduate roles; run full ETL + backtest report.
-- [ ] **T-17 (`backend-dev` + `frontend-dev`)** — Implement `GET /api/v1/search` and `Ctrl+K` fuzzy Global Search bar across all nodes.
+- [x] **T-17 (`backend-dev` + `frontend-dev`)** — Implement `GET /api/v1/search` and `Ctrl+K` fuzzy Global Search bar across all nodes.
 
 ## Phase 4: Production Deployment & Maintenance Automation
 - [ ] **T-18 (`qa-reviewer`)** — Add `.github/workflows/etl_refresh.yml` (monthly scheduled pipeline + failure alert) and run full quality audit (`ruff`, `mypy`, `pytest`, `eslint`, Playwright, Lighthouse PWA check).

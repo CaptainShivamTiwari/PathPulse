@@ -354,3 +354,24 @@ class AdvisorQueryResponse(StrictSchema):
     cached: bool
     citations: list[AdvisorCitationItem]
     has_mock_data: bool
+
+
+class SearchResultItem(StrictSchema):
+    """Single node match returned by `GET /api/v1/search`."""
+
+    node_id: str
+    title: str
+    mode: AudienceMode
+    node_type: NodeType
+    tier: MomentumTier | None = None
+    momentum_score: float | None = None
+    last_verified: date
+    is_mock: bool
+
+
+class SearchResponse(StrictSchema):
+    """Response contract for `GET /api/v1/search`."""
+
+    query: str
+    has_mock_data: bool
+    results: list[SearchResultItem]
