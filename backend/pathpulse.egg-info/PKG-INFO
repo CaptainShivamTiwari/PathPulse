@@ -12,6 +12,8 @@ Requires-Dist: python-dotenv>=1.0.0
 Requires-Dist: pandas>=2.2.3
 Requires-Dist: pandera>=0.20.4
 Requires-Dist: numpy>=2.1.0
+Requires-Dist: scikit-learn>=1.5.0
+Requires-Dist: scipy>=1.14.0
 Provides-Extra: dev
 Requires-Dist: ruff>=0.8.0; extra == "dev"
 Requires-Dist: mypy>=1.13.0; extra == "dev"

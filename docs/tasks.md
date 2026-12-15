@@ -11,7 +11,7 @@
 ## Phase 1: Vertical Slice #1 — `Data Analyst` End-to-End
 - [x] **T-05 (`data-engineer`)** — Build `pipeline/raw/sources_manifest.json` + verified seed CSV/JSON for the **Data Analyst** pathway (Class 12 PCM -> B.Tech/B.Sc -> Data Analyst -> SQL/Python/Power BI/Stats + 2 starter projects) with real `source_url`, `collected_at`, and Pandera schema validator (`pipeline/scripts/validate.py`).
 - [x] **T-06 (`data-engineer`)** — Implement deterministic Market Momentum scoring engine (`pipeline/scripts/scoring.py`) + unit tests covering Green, Orange, Red, and boundary edge cases (`>= 90%` coverage).
-- [ ] **T-07 (`data-engineer`)** — Implement time-series Ridge/Linear forecasting + 95% CI + holdout MAPE backtest (`pipeline/scripts/forecast.py`) + unit tests and DB upsert runner (`pipeline/scripts/load_db.py`).
+- [x] **T-07 (`data-engineer`)** — Implement time-series Ridge/Linear forecasting + 95% CI + holdout MAPE backtest (`pipeline/scripts/forecast.py`) + unit tests and DB upsert runner (`pipeline/scripts/load_db.py`).
 - [ ] **T-08 (`backend-dev`)** — Implement `GET /api/v1/roadmaps`, `GET /api/v1/nodes/{node_id}`, and `GET /api/v1/nodes/{node_id}/forecast` with Pydantic models and `pytest` integration tests.
 - [ ] **T-09 (`frontend-dev`)** — Build interactive React Flow roadmap canvas + WCAG AA Market Momentum Badge + Glass-Box Score Breakdown Modal + visible `DEMO DATA` guardrail banner if `has_mock_data=true`.
 - [ ] **T-10 (`frontend-dev`)** — Build Node Inspector side drawer with Recharts Historical + 95% CI Forecast chart, backtest MAPE footer, source citations, and `Flag Outdated Info` form (`POST /api/v1/flags`).

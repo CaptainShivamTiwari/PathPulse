@@ -21,6 +21,8 @@ dependencies = [
     "pandas>=2.2.3",
     "pandera>=0.20.4",
     "numpy>=2.1.0",
+    "scikit-learn>=1.5.0",
+    "scipy>=1.14.0",
 ]
 
 [project.optional-dependencies]
@@ -56,6 +58,10 @@ plugins = ["pydantic.mypy"]
 init_forbid_extra = true
 init_typed = true
 warn_required_dynamic_aliases = true
+
+[[tool.mypy.overrides]]
+module = ["sklearn.*", "scipy.*"]
+ignore_missing_imports = true
 
 [tool.pytest.ini_options]
 testpaths = ["backend/tests", "pipeline/tests"]
