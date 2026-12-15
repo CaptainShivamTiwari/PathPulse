@@ -1,0 +1,205 @@
+[
+  {
+    "node_id": "stage_class_12_pcm",
+    "slug": "class-12-pcm",
+    "title": "Class 12 PCM",
+    "mode": "student",
+    "node_type": "stage",
+    "summary": "Senior secondary foundation in Physics, Chemistry, and Mathematics required for most Indian engineering and quantitative data science undergraduate degrees.",
+    "metadata": {
+      "board_examples": ["CBSE", "ISC", "State Boards"],
+      "core_subjects": ["Physics", "Chemistry", "Mathematics"],
+      "typical_eligibility_pct": "60%–75% aggregate depending on institute/exam"
+    },
+    "last_verified": "2026-02-01",
+    "source_url": "https://ncert.nic.in/textbook.php",
+    "collected_at": "2026-02-01",
+    "is_mock": false
+  },
+  {
+    "node_id": "exam_jee_main",
+    "slug": "jee-main",
+    "title": "JEE Main",
+    "mode": "student",
+    "node_type": "exam",
+    "summary": "National entrance examination conducted by NTA for admission to B.Tech / B.E. programs at NITs, IIITs, CFTIs, and as the qualifying stage for JEE Advanced.",
+    "metadata": {
+      "conducting_body": "National Testing Agency (NTA)",
+      "exam_sessions": "January & April windows",
+      "subjects_tested": ["Physics", "Chemistry", "Mathematics"]
+    },
+    "last_verified": "2026-02-01",
+    "source_url": "https://jeemain.nta.nic.in/",
+    "collected_at": "2026-02-01",
+    "is_mock": false
+  },
+  {
+    "node_id": "exam_cuet_ug",
+    "slug": "cuet-ug",
+    "title": "CUET UG",
+    "mode": "student",
+    "node_type": "exam",
+    "summary": "Common University Entrance Test conducted by NTA for admission into Central and participating state/private universities offering B.Sc Computer Science, Data Science, and Statistics.",
+    "metadata": {
+      "conducting_body": "National Testing Agency (NTA)",
+      "exam_window": "May–June",
+      "relevant_domains": ["Mathematics", "Applied Mathematics", "Computer Science / Informatics Practices"]
+    },
+    "last_verified": "2026-02-01",
+    "source_url": "https://cuet.nta.nic.in/",
+    "collected_at": "2026-02-01",
+    "is_mock": false
+  },
+  {
+    "node_id": "degree_btech_be",
+    "slug": "btech-be",
+    "title": "B.Tech / B.E.",
+    "mode": "student",
+    "node_type": "degree",
+    "summary": "Four-year undergraduate engineering degree regulated by AICTE/UGC institutes, providing strong quantitative, programming, and systems foundations for analytics and software careers.",
+    "metadata": {
+      "duration_years": 4,
+      "hub_cities": ["Bengaluru", "Hyderabad", "Pune", "Chennai", "NCR"],
+      "relevant_branches": ["CSE", "IT", "AI & Data Science", "ECE"]
+    },
+    "last_verified": "2026-02-01",
+    "source_url": "https://www.aicte-india.org/",
+    "collected_at": "2026-02-01",
+    "is_mock": false
+  },
+  {
+    "node_id": "degree_bsc_ds_cs",
+    "slug": "bsc-data-science-cs",
+    "title": "B.Sc Data Science / CS",
+    "mode": "student",
+    "node_type": "degree",
+    "summary": "Three-to-four-year undergraduate science degree focused on probability, statistics, SQL, Python programming, and applied machine learning foundations.",
+    "metadata": {
+      "duration_years": 3,
+      "hub_cities": ["Chennai", "Delhi NCR", "Bengaluru", "Pune", "Mumbai"],
+      "notable_public_route": "IIT Madras BS Data Science qualifier / CUET UG Central Universities"
+    },
+    "last_verified": "2026-02-01",
+    "source_url": "https://study.iitm.ac.in/ds/",
+    "collected_at": "2026-02-01",
+    "is_mock": false
+  },
+  {
+    "node_id": "role_data_analyst",
+    "slug": "data-analyst",
+    "title": "Data Analyst",
+    "mode": "graduate",
+    "node_type": "role",
+    "summary": "Entry-to-mid-level analytics role translating business questions into SQL queries, statistical analyses, Python notebooks, and interactive BI dashboards.",
+    "metadata": {
+      "hub_cities": ["Bengaluru", "Hyderabad", "Pune", "NCR", "Mumbai"],
+      "starter_projects": [
+        "UPI Cohort Retention Dashboard",
+        "E-Commerce Funnel SQL Audit"
+      ],
+      "typical_entry_titles": ["Junior Data Analyst", "Business Data Analyst", "Product Analyst"]
+    },
+    "last_verified": "2026-02-01",
+    "source_url": "https://www.ncs.gov.in/",
+    "collected_at": "2026-02-01",
+    "is_mock": false
+  },
+  {
+    "node_id": "skill_sql",
+    "slug": "sql",
+    "title": "SQL",
+    "mode": "graduate",
+    "node_type": "skill",
+    "summary": "Declarative query language for extracting, joining, aggregating, and auditing relational datasets using CTEs, window functions, and query optimization.",
+    "metadata": {
+      "estimated_weeks": 3,
+      "core_topics": ["JOINs", "GROUP BY & HAVING", "CTEs", "Window Functions (RANK, LAG)"]
+    },
+    "last_verified": "2026-02-01",
+    "source_url": "https://www.postgresql.org/docs/",
+    "collected_at": "2026-02-01",
+    "is_mock": false
+  },
+  {
+    "node_id": "skill_python",
+    "slug": "python",
+    "title": "Python",
+    "mode": "graduate",
+    "node_type": "skill",
+    "summary": "General-purpose programming language widely used with pandas and numpy for automated data cleaning, exploratory analysis, and reproducible reporting.",
+    "metadata": {
+      "estimated_weeks": 4,
+      "core_topics": ["Data structures", "pandas DataFrames", "numpy", "Data cleaning & EDA"]
+    },
+    "last_verified": "2026-02-01",
+    "source_url": "https://docs.python.org/3/",
+    "collected_at": "2026-02-01",
+    "is_mock": false
+  },
+  {
+    "node_id": "skill_power_bi",
+    "slug": "power-bi",
+    "title": "Power BI",
+    "mode": "graduate",
+    "node_type": "tool",
+    "summary": "Business intelligence platform for star-schema data modeling, Power Query ETL, DAX measures, and executive self-service KPI dashboards.",
+    "metadata": {
+      "estimated_weeks": 3,
+      "core_topics": ["Power Query", "Star Schema Modeling", "DAX Measures", "KPI Storytelling"]
+    },
+    "last_verified": "2026-02-01",
+    "source_url": "https://learn.microsoft.com/en-us/power-bi/",
+    "collected_at": "2026-02-01",
+    "is_mock": false
+  },
+  {
+    "node_id": "skill_statistics_excel",
+    "slug": "statistics-and-excel",
+    "title": "Statistics & Excel",
+    "mode": "graduate",
+    "node_type": "skill",
+    "summary": "Foundational descriptive statistics, hypothesis testing, A/B experimentation, and spreadsheet modeling (PivotTables, XLOOKUP, cohort tables).",
+    "metadata": {
+      "estimated_weeks": 3,
+      "core_topics": ["Descriptive Stats", "Confidence Intervals & A/B Tests", "PivotTables", "Cohort Analysis"]
+    },
+    "last_verified": "2026-02-01",
+    "source_url": "https://survey.stackoverflow.co/2024/",
+    "collected_at": "2026-02-01",
+    "is_mock": false
+  },
+  {
+    "node_id": "proj_upi_cohort_dashboard",
+    "slug": "upi-cohort-retention-dashboard",
+    "title": "UPI Cohort Retention Dashboard",
+    "mode": "graduate",
+    "node_type": "project",
+    "summary": "Build a monthly user cohort retention matrix and merchant-category drop-off dashboard using SQL window queries, statistical churn checks, and Power BI.",
+    "metadata": {
+      "difficulty": "beginner",
+      "estimated_weeks": 2,
+      "deliverables": ["SQL cohort query script", "Power BI interactive report", "1-page KPI summary"]
+    },
+    "last_verified": "2026-02-01",
+    "source_url": "https://www.ncs.gov.in/",
+    "collected_at": "2026-02-01",
+    "is_mock": false
+  },
+  {
+    "node_id": "proj_ecommerce_funnel_audit",
+    "slug": "ecommerce-funnel-sql-audit",
+    "title": "E-Commerce Funnel SQL Audit",
+    "mode": "graduate",
+    "node_type": "project",
+    "summary": "Analyze checkout conversion drop-offs across device types and payment modes with PostgreSQL CTEs, Python pandas anomaly checks, and A/B test significance.",
+    "metadata": {
+      "difficulty": "beginner",
+      "estimated_weeks": 2,
+      "deliverables": ["PostgreSQL funnel audit queries", "Python EDA notebook", "Conversion recommendations memo"]
+    },
+    "last_verified": "2026-02-01",
+    "source_url": "https://www.postgresql.org/docs/",
+    "collected_at": "2026-02-01",
+    "is_mock": false
+  }
+]

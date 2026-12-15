@@ -1,0 +1,7 @@
+node_id,period_year,demand_index,unit,median_salary_inr,supply_volume_index,automation_resilience_pct,source_count,source_url,collected_at,is_mock
+role_data_analyst,2020,100.0,index_base_100,400000,100.0,74.0,3,https://www.weforum.org/publications/the-future-of-jobs-report-2025/,2026-02-01,true
+role_data_analyst,2021,109.5,index_base_100,425000,108.0,75.0,3,https://survey.stackoverflow.co/2024/,2026-02-01,true
+role_data_analyst,2022,118.0,index_base_100,455000,117.5,76.0,3,https://www.ncs.gov.in/,2026-02-01,true
+role_data_analyst,2023,121.5,index_base_100,475000,126.0,77.0,3,https://survey.stackoverflow.co/2024/,2026-02-01,true
+role_data_analyst,2024,127.8,index_base_100,500000,132.0,78.0,3,https://www.ncs.gov.in/,2026-02-01,true
+role_data_analyst,2025,134.6,index_base_100,525000,138.5,78.5,3,https://www.weforum.org/publications/the-future-of-jobs-report-2025/,2026-02-01,true

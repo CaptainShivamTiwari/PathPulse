@@ -1,0 +1,167 @@
+[
+  {
+    "edge_id": "edge_pcm_to_jee_main",
+    "source_node_id": "stage_class_12_pcm",
+    "target_node_id": "exam_jee_main",
+    "edge_type": "pathway",
+    "weight": 1.0,
+    "condition_label": "Engineering Entrance",
+    "source_url": "https://jeemain.nta.nic.in/",
+    "collected_at": "2026-02-01",
+    "is_mock": false
+  },
+  {
+    "edge_id": "edge_pcm_to_cuet_ug",
+    "source_node_id": "stage_class_12_pcm",
+    "target_node_id": "exam_cuet_ug",
+    "edge_type": "pathway",
+    "weight": 1.0,
+    "condition_label": "University Entrance",
+    "source_url": "https://cuet.nta.nic.in/",
+    "collected_at": "2026-02-01",
+    "is_mock": false
+  },
+  {
+    "edge_id": "edge_pcm_to_bsc_ds_direct",
+    "source_node_id": "stage_class_12_pcm",
+    "target_node_id": "degree_bsc_ds_cs",
+    "edge_type": "pathway",
+    "weight": 0.9,
+    "condition_label": "Direct / Qualifier Route",
+    "source_url": "https://study.iitm.ac.in/ds/",
+    "collected_at": "2026-02-01",
+    "is_mock": false
+  },
+  {
+    "edge_id": "edge_jee_main_to_btech",
+    "source_node_id": "exam_jee_main",
+    "target_node_id": "degree_btech_be",
+    "edge_type": "pathway",
+    "weight": 1.0,
+    "condition_label": "Qualifying Rank",
+    "source_url": "https://jeemain.nta.nic.in/",
+    "collected_at": "2026-02-01",
+    "is_mock": false
+  },
+  {
+    "edge_id": "edge_cuet_ug_to_bsc_ds",
+    "source_node_id": "exam_cuet_ug",
+    "target_node_id": "degree_bsc_ds_cs",
+    "edge_type": "pathway",
+    "weight": 1.0,
+    "condition_label": "CUET Merit",
+    "source_url": "https://cuet.nta.nic.in/",
+    "collected_at": "2026-02-01",
+    "is_mock": false
+  },
+  {
+    "edge_id": "edge_btech_to_data_analyst",
+    "source_node_id": "degree_btech_be",
+    "target_node_id": "role_data_analyst",
+    "edge_type": "pathway",
+    "weight": 1.0,
+    "condition_label": "Graduate Target Role",
+    "source_url": "https://www.aicte-india.org/",
+    "collected_at": "2026-02-01",
+    "is_mock": false
+  },
+  {
+    "edge_id": "edge_bsc_ds_to_data_analyst",
+    "source_node_id": "degree_bsc_ds_cs",
+    "target_node_id": "role_data_analyst",
+    "edge_type": "pathway",
+    "weight": 1.0,
+    "condition_label": "Graduate Target Role",
+    "source_url": "https://study.iitm.ac.in/ds/",
+    "collected_at": "2026-02-01",
+    "is_mock": false
+  },
+  {
+    "edge_id": "edge_da_requires_sql",
+    "source_node_id": "role_data_analyst",
+    "target_node_id": "skill_sql",
+    "edge_type": "requires",
+    "weight": 1.0,
+    "condition_label": "Core",
+    "source_url": "https://www.postgresql.org/docs/",
+    "collected_at": "2026-02-01",
+    "is_mock": false
+  },
+  {
+    "edge_id": "edge_da_requires_python",
+    "source_node_id": "role_data_analyst",
+    "target_node_id": "skill_python",
+    "edge_type": "requires",
+    "weight": 1.0,
+    "condition_label": "Core",
+    "source_url": "https://docs.python.org/3/",
+    "collected_at": "2026-02-01",
+    "is_mock": false
+  },
+  {
+    "edge_id": "edge_da_requires_power_bi",
+    "source_node_id": "role_data_analyst",
+    "target_node_id": "skill_power_bi",
+    "edge_type": "requires",
+    "weight": 0.95,
+    "condition_label": "Core",
+    "source_url": "https://learn.microsoft.com/en-us/power-bi/",
+    "collected_at": "2026-02-01",
+    "is_mock": false
+  },
+  {
+    "edge_id": "edge_da_requires_stats_excel",
+    "source_node_id": "role_data_analyst",
+    "target_node_id": "skill_statistics_excel",
+    "edge_type": "requires",
+    "weight": 1.0,
+    "condition_label": "Core",
+    "source_url": "https://survey.stackoverflow.co/2024/",
+    "collected_at": "2026-02-01",
+    "is_mock": false
+  },
+  {
+    "edge_id": "edge_da_builds_upi_cohort",
+    "source_node_id": "role_data_analyst",
+    "target_node_id": "proj_upi_cohort_dashboard",
+    "edge_type": "builds_to",
+    "weight": 1.0,
+    "condition_label": "Starter Project",
+    "source_url": "https://www.ncs.gov.in/",
+    "collected_at": "2026-02-01",
+    "is_mock": false
+  },
+  {
+    "edge_id": "edge_da_builds_ecom_funnel",
+    "source_node_id": "role_data_analyst",
+    "target_node_id": "proj_ecommerce_funnel_audit",
+    "edge_type": "builds_to",
+    "weight": 1.0,
+    "condition_label": "Starter Project",
+    "source_url": "https://www.postgresql.org/docs/",
+    "collected_at": "2026-02-01",
+    "is_mock": false
+  },
+  {
+    "edge_id": "edge_sql_builds_ecom_funnel",
+    "source_node_id": "skill_sql",
+    "target_node_id": "proj_ecommerce_funnel_audit",
+    "edge_type": "builds_to",
+    "weight": 0.9,
+    "condition_label": "Applied Skill",
+    "source_url": "https://www.postgresql.org/docs/",
+    "collected_at": "2026-02-01",
+    "is_mock": false
+  },
+  {
+    "edge_id": "edge_power_bi_builds_upi_cohort",
+    "source_node_id": "skill_power_bi",
+    "target_node_id": "proj_upi_cohort_dashboard",
+    "edge_type": "builds_to",
+    "weight": 0.9,
+    "condition_label": "Applied Tool",
+    "source_url": "https://learn.microsoft.com/en-us/power-bi/",
+    "collected_at": "2026-02-01",
+    "is_mock": false
+  }
+]

@@ -1,0 +1,137 @@
+{
+  "manifest_version": "1.0",
+  "sources": [
+    {
+      "source_id": "ncert_cbse_pcm",
+      "title": "NCERT Class XII Science & Mathematics Curriculum",
+      "publisher": "National Council of Educational Research and Training (NCERT)",
+      "source_url": "https://ncert.nic.in/textbook.php",
+      "collected_at": "2026-02-01",
+      "license_or_type": "Public Government Educational Resource",
+      "refresh_cadence": "annual",
+      "target_tables": ["nodes", "edges"],
+      "notes": "Baseline Class 12 PCM stream eligibility foundation for Indian engineering and data science degrees."
+    },
+    {
+      "source_id": "nta_jee_main",
+      "title": "NTA JEE (Main) Official Portal & Information Bulletin",
+      "publisher": "National Testing Agency, Ministry of Education, Govt. of India",
+      "source_url": "https://jeemain.nta.nic.in/",
+      "collected_at": "2026-02-01",
+      "license_or_type": "Public Government Exam Portal",
+      "refresh_cadence": "annual",
+      "target_tables": ["nodes", "edges", "knowledge_chunks"],
+      "notes": "Official eligibility, exam structure, and B.Tech/B.E. admission gateway details."
+    },
+    {
+      "source_id": "nta_cuet_ug",
+      "title": "NTA CUET (UG) Official Portal & Participating Universities",
+      "publisher": "National Testing Agency, Ministry of Education, Govt. of India",
+      "source_url": "https://cuet.nta.nic.in/",
+      "collected_at": "2026-02-01",
+      "license_or_type": "Public Government Exam Portal",
+      "refresh_cadence": "annual",
+      "target_tables": ["nodes", "edges", "knowledge_chunks"],
+      "notes": "Common University Entrance Test portal for Central/participating B.Sc CS/Data Science admissions."
+    },
+    {
+      "source_id": "aicte_stats",
+      "title": "AICTE Approved Institutes & Engineering Intake Statistics",
+      "publisher": "All India Council for Technical Education",
+      "source_url": "https://www.aicte-india.org/",
+      "collected_at": "2026-02-01",
+      "license_or_type": "Public Regulatory Body Portal",
+      "refresh_cadence": "annual",
+      "target_tables": ["nodes", "edges", "market_scores"],
+      "notes": "Regulatory framework and graduate intake context for B.Tech / B.E. programs."
+    },
+    {
+      "source_id": "iitm_bs_ds",
+      "title": "IIT Madras BS in Data Science and Applications",
+      "publisher": "Indian Institute of Technology Madras",
+      "source_url": "https://study.iitm.ac.in/ds/",
+      "collected_at": "2026-02-01",
+      "license_or_type": "Public University Program Specification",
+      "refresh_cadence": "annual",
+      "target_tables": ["nodes", "edges", "roi_profiles"],
+      "notes": "Public benchmark for undergraduate Data Science degree structure, qualifier route, and public-tier fees."
+    },
+    {
+      "source_id": "nirf_india",
+      "title": "NIRF India Rankings & Median Placement Reports",
+      "publisher": "Ministry of Education, Government of India",
+      "source_url": "https://www.nirfindia.org/",
+      "collected_at": "2026-02-01",
+      "license_or_type": "Public Government Open Report",
+      "refresh_cadence": "annual",
+      "target_tables": ["roi_profiles", "market_scores", "knowledge_chunks"],
+      "notes": "Anchor source for public vs. private engineering/science fee and median placement salary bands."
+    },
+    {
+      "source_id": "ncs_india",
+      "title": "National Career Service — Data & Analytics Role Profiles",
+      "publisher": "Ministry of Labour & Employment, Government of India",
+      "source_url": "https://www.ncs.gov.in/",
+      "collected_at": "2026-02-01",
+      "license_or_type": "Public Government Career Portal",
+      "refresh_cadence": "quarterly",
+      "target_tables": ["nodes", "edges", "demand_timeseries", "roi_profiles"],
+      "notes": "Indian entry-level Data Analyst role definition, skill requirements, and metro hub demand anchor."
+    },
+    {
+      "source_id": "so_dev_survey_2024",
+      "title": "Stack Overflow 2024 Annual Developer Survey",
+      "publisher": "Stack Overflow",
+      "source_url": "https://survey.stackoverflow.co/2024/",
+      "collected_at": "2026-02-01",
+      "license_or_type": "Open Public Survey Report",
+      "refresh_cadence": "annual",
+      "target_tables": ["nodes", "demand_timeseries", "market_scores"],
+      "notes": "Public developer/analyst tooling adoption benchmarks (SQL, Python, BI/spreadsheet workflows)."
+    },
+    {
+      "source_id": "wef_future_jobs_2025",
+      "title": "World Economic Forum — The Future of Jobs Report 2025",
+      "publisher": "World Economic Forum",
+      "source_url": "https://www.weforum.org/publications/the-future-of-jobs-report-2025/",
+      "collected_at": "2026-02-01",
+      "license_or_type": "Public Research Report",
+      "refresh_cadence": "biennial",
+      "target_tables": ["demand_timeseries", "market_scores"],
+      "notes": "Global and India-relevant demand growth and AI/automation resilience benchmarks for Data Analysts."
+    },
+    {
+      "source_id": "postgresql_docs",
+      "title": "PostgreSQL Official SQL Documentation",
+      "publisher": "PostgreSQL Global Development Group",
+      "source_url": "https://www.postgresql.org/docs/",
+      "collected_at": "2026-02-01",
+      "license_or_type": "Open Technical Documentation",
+      "refresh_cadence": "annual",
+      "target_tables": ["nodes", "edges"],
+      "notes": "Canonical relational SQL querying, window functions, CTEs, and aggregation reference."
+    },
+    {
+      "source_id": "python_org_docs",
+      "title": "Python 3 Official Documentation",
+      "publisher": "Python Software Foundation",
+      "source_url": "https://docs.python.org/3/",
+      "collected_at": "2026-02-01",
+      "license_or_type": "PSF Open Documentation",
+      "refresh_cadence": "annual",
+      "target_tables": ["nodes", "edges"],
+      "notes": "Canonical Python language reference supporting pandas/numpy data analysis workflows."
+    },
+    {
+      "source_id": "powerbi_ms_learn",
+      "title": "Microsoft Learn — Power BI Documentation",
+      "publisher": "Microsoft",
+      "source_url": "https://learn.microsoft.com/en-us/power-bi/",
+      "collected_at": "2026-02-01",
+      "license_or_type": "Public Vendor Documentation",
+      "refresh_cadence": "quarterly",
+      "target_tables": ["nodes", "edges"],
+      "notes": "Official Power BI data modeling, DAX, and interactive dashboard reporting documentation."
+    }
+  ]
+}

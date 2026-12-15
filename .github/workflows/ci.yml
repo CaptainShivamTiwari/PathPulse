@@ -4,7 +4,7 @@ on:
   push:
     branches:
       - main
-  pull_request:
+  pull_request: {}
 
 permissions:
   contents: read
@@ -41,10 +41,13 @@ jobs:
         run: ruff format --check .
 
       - name: Run Mypy type check
-        run: mypy backend/app
+        run: mypy backend/app pipeline/scripts
+
+      - name: Validate raw pipeline datasets
+        run: python -m pipeline.scripts.validate
 
       - name: Run Pytest with coverage gate
-        run: pytest backend/tests --cov=backend/app --cov-fail-under=80
+        run: pytest backend/tests pipeline/tests --cov=backend/app --cov=pipeline/scripts --cov-fail-under=80
 
   frontend-qa:
     name: Frontend QA
