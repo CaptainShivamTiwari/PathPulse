@@ -1,0 +1,101 @@
+"""FastAPI `/api/v1` routes for roadmaps, node details, demand forecasts, and flags."""
+
+from __future__ import annotations
+
+import hashlib
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
+from sqlalchemy.engine import Connection
+
+from app.core.db import get_db
+from app.models.schemas import (
+    AudienceMode,
+    ContentFlagCreateRequest,
+    ContentFlagCreateResponse,
+    NodeDetailResponse,
+    NodeForecastResponse,
+    RoadmapResponse,
+)
+from app.services.roadmap_service import (
+    EntityNotFoundError,
+    create_content_flag,
+    get_node_detail,
+    get_node_forecast,
+    get_roadmap,
+)
+
+router = APIRouter(prefix="/api/v1", tags=["v1"])
+
+
+def _hash_client_ip(request: Request) -> str | None:
+    forwarded_for = request.headers.get("x-forwarded-for")
+    raw_ip = (
+        forwarded_for.split(",")[0].strip()
+        if forwarded_for
+        else (request.client.host if request.client is not None else "")
+    )
+    if not raw_ip:
+        return None
+    return hashlib.sha256(raw_ip.encode("utf-8")).hexdigest()
+
+
+@router.get("/roadmaps", response_model=RoadmapResponse)
+def read_roadmap(
+    mode: Annotated[
+        AudienceMode,
+        Query(description="Roadmap audience mode ('student' or 'graduate')"),
+    ],
+    conn: Annotated[Connection, Depends(get_db)],
+    root_id: Annotated[str | None, Query(description="Optional root node ID filter")] = None,
+) -> RoadmapResponse:
+    """Return filtered roadmap nodes, attached momentum summaries, and valid edges."""
+    try:
+        return get_roadmap(conn, mode=mode, root_id=root_id)
+    except EntityNotFoundError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
+
+
+@router.get("/nodes/{node_id}", response_model=NodeDetailResponse)
+def read_node_detail(
+    node_id: str,
+    conn: Annotated[Connection, Depends(get_db)],
+) -> NodeDetailResponse:
+    """Return full node metadata, Market Momentum breakdown, ROI tiers, pivots, and projects."""
+    try:
+        return get_node_detail(conn, node_id=node_id)
+    except EntityNotFoundError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
+
+
+@router.get("/nodes/{node_id}/forecast", response_model=NodeForecastResponse)
+def read_node_forecast(
+    node_id: str,
+    conn: Annotated[Connection, Depends(get_db)],
+) -> NodeForecastResponse:
+    """Return ordered historical demand observations and 95% CI forecast series."""
+    try:
+        return get_node_forecast(conn, node_id=node_id)
+    except EntityNotFoundError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
+
+
+@router.post(
+    "/flags",
+    response_model=ContentFlagCreateResponse,
+    status_code=status.HTTP_201_CREATED,
+)
+def submit_content_flag(
+    payload: ContentFlagCreateRequest,
+    request: Request,
+    conn: Annotated[Connection, Depends(get_db)],
+) -> ContentFlagCreateResponse:
+    """Create a maintainer review flag for outdated or inaccurate node information."""
+    try:
+        return create_content_flag(
+            conn,
+            payload=payload,
+            reporter_ip_hash=_hash_client_ip(request),
+        )
+    except EntityNotFoundError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc

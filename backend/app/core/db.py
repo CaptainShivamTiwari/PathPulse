@@ -1,10 +1,12 @@
 """Database engine initialization and health check utilities."""
 
 import logging
+from collections.abc import Iterator
 from dataclasses import dataclass
 from datetime import datetime
 from functools import lru_cache
 
+from fastapi import HTTPException, status
 from sqlalchemy import Engine, create_engine, text
 from sqlalchemy.engine import Connection
 from sqlalchemy.exc import SQLAlchemyError
@@ -65,3 +67,26 @@ def check_db_health(engine: Engine | None = None) -> DbHealthStatus:
 def get_db_health() -> DbHealthStatus:
     """FastAPI dependency returning current database health status."""
     return check_db_health()
+
+
+def get_db() -> Iterator[Connection]:
+    """FastAPI dependency yielding an active SQLAlchemy connection."""
+    engine = get_engine()
+    if engine is None:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Database is not configured.",
+        )
+    try:
+        with engine.connect() as conn:
+            yield conn
+            if conn.in_transaction():
+                conn.commit()
+    except HTTPException:
+        raise
+    except SQLAlchemyError as exc:
+        logger.exception("Database session failed.")
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Database connection unavailable.",
+        ) from exc

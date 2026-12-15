@@ -1,0 +1,756 @@
+"""Offline unit and FastAPI integration tests for `/api/v1` endpoints."""
+
+from __future__ import annotations
+
+from collections.abc import Iterator, Mapping
+from datetime import UTC, date, datetime
+from decimal import Decimal
+from typing import Any
+from unittest.mock import MagicMock
+
+import pytest
+from fastapi import HTTPException
+from fastapi.testclient import TestClient
+from sqlalchemy.exc import OperationalError
+
+from app.core.db import get_db
+from app.main import app
+
+
+class FakeMappingsResult:
+    """Minimal stand-in for SQLAlchemy `MappingResult`."""
+
+    def __init__(self, rows: list[dict[str, Any]]) -> None:
+        self._rows = rows
+
+    def all(self) -> list[dict[str, Any]]:
+        return list(self._rows)
+
+    def first(self) -> dict[str, Any] | None:
+        return self._rows[0] if self._rows else None
+
+    def one(self) -> dict[str, Any]:
+        assert len(self._rows) == 1
+        return self._rows[0]
+
+
+class FakeExecuteResult:
+    """Minimal stand-in for SQLAlchemy `CursorResult`."""
+
+    def __init__(self, rows: list[dict[str, Any]]) -> None:
+        self._rows = rows
+
+    def mappings(self) -> FakeMappingsResult:
+        return FakeMappingsResult(self._rows)
+
+    def first(self) -> tuple[Any, ...] | None:
+        if not self._rows:
+            return None
+        return tuple(self._rows[0].values())
+
+
+class FakeConnection:
+    """In-memory query dispatcher simulating PostgreSQL rows for offline tests."""
+
+    def __init__(
+        self,
+        *,
+        nodes: list[dict[str, Any]] | None = None,
+        edges: list[dict[str, Any]] | None = None,
+        market_scores: list[dict[str, Any]] | None = None,
+        roi_profiles: list[dict[str, Any]] | None = None,
+        demand_timeseries: list[dict[str, Any]] | None = None,
+    ) -> None:
+        self.nodes = {row["node_id"]: row for row in (nodes or [])}
+        self.edges = list(edges or [])
+        self.market_scores = list(market_scores or [])
+        self.roi_profiles = list(roi_profiles or [])
+        self.demand_timeseries = list(demand_timeseries or [])
+        self.inserted_flags: list[dict[str, Any]] = []
+        self.committed = False
+
+    def _latest_score(self, node_id: str) -> dict[str, Any] | None:
+        matching = [row for row in self.market_scores if row["node_id"] == node_id]
+        if not matching:
+            return None
+        return max(matching, key=lambda row: row["computed_at"])
+
+    def execute(self, statement: Any, params: Mapping[str, Any] | None = None) -> FakeExecuteResult:
+        sql = str(statement)
+        bound = dict(params or {})
+
+        if "INSERT INTO content_flags" in sql:
+            flag_row = {
+                "flag_id": len(self.inserted_flags) + 1,
+                "node_id": bound["node_id"],
+                "reason": bound["reason"],
+                "details": bound["details"],
+                "suggested_source_url": bound["suggested_source_url"],
+                "reporter_ip_hash": bound["reporter_ip_hash"],
+                "status": "open",
+                "created_at": datetime(2026, 2, 10, 10, 15, tzinfo=UTC),
+            }
+            self.inserted_flags.append(flag_row)
+            return FakeExecuteResult([flag_row])
+
+        if "SELECT 1\n    FROM nodes" in sql:
+            exists = bound["node_id"] in self.nodes
+            return FakeExecuteResult([{"ok": 1}] if exists else [])
+
+        if "FROM nodes AS n" in sql and "WHERE n.mode = :mode" in sql:
+            mode = bound["mode"]
+            rows: list[dict[str, Any]] = []
+            for node in sorted(self.nodes.values(), key=lambda item: item["node_id"]):
+                if node["mode"] != mode:
+                    continue
+                score = self._latest_score(node["node_id"])
+                rows.append(
+                    {
+                        **node,
+                        "momentum_score": score["momentum_score"] if score else None,
+                        "tier": score["tier"] if score else None,
+                        "formula_version": score["formula_version"] if score else None,
+                        "confidence_score": score["confidence_score"] if score else None,
+                        "score_is_mock": score["is_mock"] if score else None,
+                    }
+                )
+            return FakeExecuteResult(rows)
+
+        if "FROM edges AS e" in sql and "WHERE src.mode = :mode AND tgt.mode = :mode" in sql:
+            mode = bound["mode"]
+            rows = [
+                edge
+                for edge in sorted(self.edges, key=lambda item: item["edge_id"])
+                if self.nodes.get(edge["source_node_id"], {}).get("mode") == mode
+                and self.nodes.get(edge["target_node_id"], {}).get("mode") == mode
+            ]
+            return FakeExecuteResult(rows)
+
+        if "FROM nodes\n    WHERE node_id = :node_id" in sql:
+            node = self.nodes.get(bound["node_id"])
+            return FakeExecuteResult([node] if node is not None else [])
+
+        if "FROM market_scores\n    WHERE node_id = :node_id" in sql:
+            score = self._latest_score(bound["node_id"])
+            return FakeExecuteResult([score] if score is not None else [])
+
+        if "FROM roi_profiles\n    WHERE node_id = :node_id" in sql:
+            rows = [
+                row
+                for row in sorted(self.roi_profiles, key=lambda item: item["tier_key"])
+                if row["node_id"] == bound["node_id"]
+            ]
+            return FakeExecuteResult(rows)
+
+        if "e.edge_type = 'pivot'" in sql:
+            node_id = bound["node_id"]
+            rows = []
+            for edge in self.edges:
+                if edge["source_node_id"] == node_id and edge["edge_type"] == "pivot":
+                    target = self.nodes[edge["target_node_id"]]
+                    score = self._latest_score(target["node_id"])
+                    rows.append(
+                        {
+                            "node_id": target["node_id"],
+                            "slug": target["slug"],
+                            "title": target["title"],
+                            "mode": target["mode"],
+                            "node_type": target["node_type"],
+                            "condition_label": edge["condition_label"],
+                            "tier": score["tier"] if score else None,
+                            "momentum_score": score["momentum_score"] if score else None,
+                        }
+                    )
+            return FakeExecuteResult(rows)
+
+        if "WHERE n.node_id = ANY(:node_ids)" in sql:
+            requested = set(bound["node_ids"])
+            rows = []
+            for node_id in sorted(requested):
+                target = self.nodes.get(node_id)
+                if target is None:
+                    continue
+                score = self._latest_score(node_id)
+                rows.append(
+                    {
+                        "node_id": target["node_id"],
+                        "slug": target["slug"],
+                        "title": target["title"],
+                        "mode": target["mode"],
+                        "node_type": target["node_type"],
+                        "tier": score["tier"] if score else None,
+                        "momentum_score": score["momentum_score"] if score else None,
+                    }
+                )
+            return FakeExecuteResult(rows)
+
+        if "n.node_type = 'project'" in sql:
+            node_id = bound["node_id"]
+            rows = []
+            for edge in self.edges:
+                if edge["source_node_id"] == node_id:
+                    target = self.nodes.get(edge["target_node_id"])
+                    if target is not None and target["node_type"] == "project":
+                        rows.append(
+                            {
+                                "node_id": target["node_id"],
+                                "title": target["title"],
+                                "summary": target["summary"],
+                                "source_url": target["source_url"],
+                            }
+                        )
+            return FakeExecuteResult(rows)
+
+        if "FROM demand_timeseries\n    WHERE node_id = :node_id" in sql:
+            rows = [
+                row
+                for row in sorted(
+                    self.demand_timeseries,
+                    key=lambda item: (item["period_year"], item["is_forecast"]),
+                )
+                if row["node_id"] == bound["node_id"]
+            ]
+            return FakeExecuteResult(rows)
+
+        raise AssertionError(f"Unhandled SQL query in FakeConnection: {sql}")
+
+    def commit(self) -> None:
+        self.committed = True
+
+
+def _sample_dataset() -> FakeConnection:
+    verified_date = date(2026, 2, 1)
+    nodes = [
+        {
+            "node_id": "stage_class_12_pcm",
+            "slug": "class-12-pcm",
+            "title": "Class 12 PCM",
+            "mode": "student",
+            "node_type": "stage",
+            "summary": "PCM foundation",
+            "metadata": {},
+            "last_verified": verified_date,
+            "source_url": "https://ncert.nic.in/",
+            "collected_at": verified_date,
+            "is_mock": False,
+        },
+        {
+            "node_id": "degree_btech_be",
+            "slug": "btech-be",
+            "title": "B.Tech / B.E.",
+            "mode": "student",
+            "node_type": "degree",
+            "summary": "Engineering degree",
+            "metadata": {},
+            "last_verified": verified_date,
+            "source_url": "https://www.aicte-india.org/",
+            "collected_at": verified_date,
+            "is_mock": False,
+        },
+        {
+            "node_id": "role_data_analyst",
+            "slug": "data-analyst",
+            "title": "Data Analyst",
+            "mode": "graduate",
+            "node_type": "role",
+            "summary": "SQL, Python, BI analytics role.",
+            "metadata": {
+                "hub_cities": ["Bengaluru", "Pune"],
+                "starter_projects": [
+                    "UPI Cohort Retention Dashboard",
+                    "E-Commerce Funnel SQL Audit",
+                ],
+            },
+            "last_verified": verified_date,
+            "source_url": "https://www.ncs.gov.in/",
+            "collected_at": verified_date,
+            "is_mock": False,
+        },
+        {
+            "node_id": "role_bi_engineer",
+            "slug": "bi-engineer",
+            "title": "BI Engineer",
+            "mode": "graduate",
+            "node_type": "role",
+            "summary": "Semantic BI and warehouse modeling role.",
+            "metadata": {},
+            "last_verified": verified_date,
+            "source_url": "https://www.ncs.gov.in/",
+            "collected_at": verified_date,
+            "is_mock": False,
+        },
+        {
+            "node_id": "role_analytics_engineer",
+            "slug": "analytics-engineer",
+            "title": "Analytics Engineer",
+            "mode": "graduate",
+            "node_type": "role",
+            "summary": "dbt and SQL transformation engineering role.",
+            "metadata": {},
+            "last_verified": verified_date,
+            "source_url": "https://www.ncs.gov.in/",
+            "collected_at": verified_date,
+            "is_mock": False,
+        },
+        {
+            "node_id": "skill_sql",
+            "slug": "sql",
+            "title": "SQL",
+            "mode": "graduate",
+            "node_type": "skill",
+            "summary": "Relational querying.",
+            "metadata": {},
+            "last_verified": verified_date,
+            "source_url": "https://www.postgresql.org/docs/",
+            "collected_at": verified_date,
+            "is_mock": False,
+        },
+        {
+            "node_id": "proj_upi_cohort_dashboard",
+            "slug": "upi-cohort-dashboard",
+            "title": "UPI Cohort Retention Dashboard",
+            "mode": "graduate",
+            "node_type": "project",
+            "summary": "Cohort retention analysis over synthetic UPI transactions.",
+            "metadata": {},
+            "last_verified": verified_date,
+            "source_url": "https://www.postgresql.org/docs/",
+            "collected_at": verified_date,
+            "is_mock": False,
+        },
+        {
+            "node_id": "role_legacy_support",
+            "slug": "legacy-support",
+            "title": "Legacy Support",
+            "mode": "graduate",
+            "node_type": "role",
+            "summary": "Low-coverage legacy role.",
+            "metadata": {},
+            "last_verified": verified_date,
+            "source_url": "https://www.ncs.gov.in/",
+            "collected_at": verified_date,
+            "is_mock": False,
+        },
+    ]
+    edges = [
+        {
+            "edge_id": "e_pcm_btech",
+            "source_node_id": "stage_class_12_pcm",
+            "target_node_id": "degree_btech_be",
+            "edge_type": "pathway",
+            "weight": Decimal("1.00"),
+            "condition_label": "PCM",
+            "is_mock": False,
+        },
+        {
+            "edge_id": "e_btech_da",
+            "source_node_id": "degree_btech_be",
+            "target_node_id": "role_data_analyst",
+            "edge_type": "pathway",
+            "weight": Decimal("1.00"),
+            "condition_label": "Cross-mode",
+            "is_mock": False,
+        },
+        {
+            "edge_id": "e_da_sql",
+            "source_node_id": "role_data_analyst",
+            "target_node_id": "skill_sql",
+            "edge_type": "requires",
+            "weight": Decimal("1.00"),
+            "condition_label": "Core",
+            "is_mock": False,
+        },
+        {
+            "edge_id": "e_da_proj",
+            "source_node_id": "role_data_analyst",
+            "target_node_id": "proj_upi_cohort_dashboard",
+            "edge_type": "builds_to",
+            "weight": Decimal("1.00"),
+            "condition_label": "Portfolio",
+            "is_mock": False,
+        },
+        {
+            "edge_id": "e_da_pivot_bi",
+            "source_node_id": "role_data_analyst",
+            "target_node_id": "role_bi_engineer",
+            "edge_type": "pivot",
+            "weight": Decimal("0.90"),
+            "condition_label": "BI Track",
+            "is_mock": False,
+        },
+    ]
+    market_scores = [
+        {
+            "node_id": "role_data_analyst",
+            "formula_version": "v1.0",
+            "growth_score": Decimal("74.00"),
+            "competition_score": Decimal("61.50"),
+            "salary_score": Decimal("70.00"),
+            "resilience_score": Decimal("78.00"),
+            "confidence_score": Decimal("82.00"),
+            "momentum_score": Decimal("71.45"),
+            "tier": "green",
+            "pivot_node_ids": ["role_bi_engineer", "role_analytics_engineer"],
+            "raw_inputs": {"weights": {"G": 0.30}, "demand_cagr_3y": 0.16},
+            "computed_at": datetime(2026, 2, 2, 8, 0, tzinfo=UTC),
+            "source_url": "https://www.ncs.gov.in/",
+            "collected_at": verified_date,
+            "is_mock": True,
+        },
+        {
+            "node_id": "role_legacy_support",
+            "formula_version": "v1.0",
+            "growth_score": Decimal("25.00"),
+            "competition_score": Decimal("35.00"),
+            "salary_score": Decimal("40.00"),
+            "resilience_score": Decimal("30.00"),
+            "confidence_score": Decimal("30.00"),
+            "momentum_score": Decimal("31.75"),
+            "tier": "red",
+            "pivot_node_ids": ["role_data_analyst"],
+            "raw_inputs": {"note": "low coverage"},
+            "computed_at": datetime(2026, 2, 2, 8, 0, tzinfo=UTC),
+            "source_url": "https://www.ncs.gov.in/",
+            "collected_at": verified_date,
+            "is_mock": False,
+        },
+    ]
+    roi_profiles = [
+        {
+            "node_id": "role_data_analyst",
+            "tier_key": "self_paced",
+            "tier_label": "Self-Paced / Public MOOCs",
+            "tuition_min_inr": 0,
+            "tuition_max_inr": 15000,
+            "duration_months": 6,
+            "entry_salary_p25_inr": 350000,
+            "entry_salary_median_inr": 500000,
+            "entry_salary_p75_inr": 720000,
+            "hub_cities": ["Bengaluru", "Pune"],
+            "source_url": "https://www.ncs.gov.in/",
+            "collected_at": verified_date,
+            "is_mock": True,
+        }
+    ]
+    demand_timeseries = [
+        {
+            "node_id": "role_data_analyst",
+            "period_year": 2022,
+            "is_forecast": False,
+            "demand_index": Decimal("108.00"),
+            "ci_lower": None,
+            "ci_upper": None,
+            "model_type": None,
+            "backtest_mape": None,
+            "sample_size": None,
+            "unit": "index_base_100",
+            "source_url": "https://www.ncs.gov.in/",
+            "collected_at": verified_date,
+            "is_mock": False,
+        },
+        {
+            "node_id": "role_data_analyst",
+            "period_year": 2023,
+            "is_forecast": False,
+            "demand_index": Decimal("116.50"),
+            "ci_lower": None,
+            "ci_upper": None,
+            "model_type": None,
+            "backtest_mape": None,
+            "sample_size": None,
+            "unit": "index_base_100",
+            "source_url": "https://www.ncs.gov.in/",
+            "collected_at": verified_date,
+            "is_mock": False,
+        },
+        {
+            "node_id": "role_data_analyst",
+            "period_year": 2024,
+            "is_forecast": False,
+            "demand_index": Decimal("124.00"),
+            "ci_lower": None,
+            "ci_upper": None,
+            "model_type": None,
+            "backtest_mape": None,
+            "sample_size": None,
+            "unit": "index_base_100",
+            "source_url": "https://www.ncs.gov.in/",
+            "collected_at": verified_date,
+            "is_mock": False,
+        },
+        {
+            "node_id": "role_data_analyst",
+            "period_year": 2025,
+            "is_forecast": False,
+            "demand_index": Decimal("133.20"),
+            "ci_lower": None,
+            "ci_upper": None,
+            "model_type": None,
+            "backtest_mape": None,
+            "sample_size": None,
+            "unit": "index_base_100",
+            "source_url": "https://www.ncs.gov.in/",
+            "collected_at": verified_date,
+            "is_mock": True,
+        },
+        {
+            "node_id": "role_data_analyst",
+            "period_year": 2026,
+            "is_forecast": True,
+            "demand_index": Decimal("141.50"),
+            "ci_lower": Decimal("135.10"),
+            "ci_upper": Decimal("147.90"),
+            "model_type": "ridge_linear_v1",
+            "backtest_mape": Decimal("0.53"),
+            "sample_size": 4,
+            "unit": "index_base_100",
+            "source_url": "https://www.ncs.gov.in/",
+            "collected_at": verified_date,
+            "is_mock": True,
+        },
+        {
+            "node_id": "role_legacy_support",
+            "period_year": 2024,
+            "is_forecast": False,
+            "demand_index": Decimal("92.00"),
+            "ci_lower": None,
+            "ci_upper": None,
+            "model_type": None,
+            "backtest_mape": None,
+            "sample_size": None,
+            "unit": "index_base_100",
+            "source_url": "https://www.ncs.gov.in/",
+            "collected_at": verified_date,
+            "is_mock": False,
+        },
+    ]
+    return FakeConnection(
+        nodes=nodes,
+        edges=edges,
+        market_scores=market_scores,
+        roi_profiles=roi_profiles,
+        demand_timeseries=demand_timeseries,
+    )
+
+
+@pytest.fixture(autouse=True)
+def reset_dependency_overrides() -> Iterator[None]:
+    """Ensure FastAPI dependency overrides do not leak across tests."""
+    yield
+    app.dependency_overrides.clear()
+
+
+def test_roadmaps_student_and_graduate_filtering() -> None:
+    """Filter nodes by mode, strip cross-mode edges, and propagate has_mock_data."""
+    fake_conn = _sample_dataset()
+    app.dependency_overrides[get_db] = lambda: fake_conn
+    client = TestClient(app)
+
+    student_resp = client.get("/api/v1/roadmaps?mode=student")
+    assert student_resp.status_code == 200
+    student_data = student_resp.json()
+    assert student_data["mode"] == "student"
+    assert student_data["has_mock_data"] is False
+    assert [n["node_id"] for n in student_data["nodes"]] == [
+        "degree_btech_be",
+        "stage_class_12_pcm",
+    ]
+    assert [e["edge_id"] for e in student_data["edges"]] == ["e_pcm_btech"]
+
+    grad_resp = client.get("/api/v1/roadmaps?mode=graduate")
+    assert grad_resp.status_code == 200
+    grad_data = grad_resp.json()
+    assert grad_data["mode"] == "graduate"
+    assert grad_data["has_mock_data"] is True
+    da_node = next(n for n in grad_data["nodes"] if n["node_id"] == "role_data_analyst")
+    assert da_node["momentum"]["tier"] == "green"
+    assert da_node["momentum"]["low_confidence_warning"] is False
+    legacy_node = next(n for n in grad_data["nodes"] if n["node_id"] == "role_legacy_support")
+    assert legacy_node["momentum"]["low_confidence_warning"] is True
+    assert all(e["edge_id"] != "e_btech_da" for e in grad_data["edges"])
+
+
+def test_roadmaps_root_id_and_validation_errors() -> None:
+    """Support optional root_id subgraph filtering and reject invalid mode with 422."""
+    fake_conn = _sample_dataset()
+    app.dependency_overrides[get_db] = lambda: fake_conn
+    client = TestClient(app)
+
+    sub_resp = client.get("/api/v1/roadmaps?mode=graduate&root_id=role_data_analyst")
+    assert sub_resp.status_code == 200
+    sub_data = sub_resp.json()
+    assert sub_data["root_id"] == "role_data_analyst"
+    returned_ids = {node["node_id"] for node in sub_data["nodes"]}
+    assert returned_ids == {
+        "proj_upi_cohort_dashboard",
+        "role_bi_engineer",
+        "role_data_analyst",
+        "skill_sql",
+    }
+    assert "role_legacy_support" not in returned_ids
+
+    missing_root = client.get("/api/v1/roadmaps?mode=graduate&root_id=nonexistent")
+    assert missing_root.status_code == 404
+
+    invalid_mode = client.get("/api/v1/roadmaps?mode=shared")
+    assert invalid_mode.status_code == 422
+
+
+def test_node_detail_found_and_not_found() -> None:
+    """Return full score breakdown, ROI, pivots, and starter projects; 404 if missing."""
+    fake_conn = _sample_dataset()
+    app.dependency_overrides[get_db] = lambda: fake_conn
+    client = TestClient(app)
+
+    resp = client.get("/api/v1/nodes/role_data_analyst")
+    assert resp.status_code == 200
+    data = resp.json()
+    assert data["node_id"] == "role_data_analyst"
+    assert data["has_mock_data"] is True
+    assert data["market_score"]["momentum_score"] == 71.45
+    assert data["market_score"]["explanation_json"] == {
+        "weights": {"G": 0.3},
+        "demand_cagr_3y": 0.16,
+    }
+    assert len(data["roi_profiles"]) == 1
+    assert data["roi_profiles"][0]["tier_key"] == "self_paced"
+    assert {p["node_id"] for p in data["pivot_suggestions"]} == {
+        "role_bi_engineer",
+        "role_analytics_engineer",
+    }
+    assert [p["title"] for p in data["starter_projects"]] == [
+        "UPI Cohort Retention Dashboard",
+        "E-Commerce Funnel SQL Audit",
+    ]
+
+    missing = client.get("/api/v1/nodes/unknown_node")
+    assert missing.status_code == 404
+
+
+def test_node_forecast_ordered_insufficient_and_not_found() -> None:
+    """Return ordered demand points with 95% CI, insufficient-sample fallback, and 404."""
+    fake_conn = _sample_dataset()
+    app.dependency_overrides[get_db] = lambda: fake_conn
+    client = TestClient(app)
+
+    resp = client.get("/api/v1/nodes/role_data_analyst/forecast")
+    assert resp.status_code == 200
+    data = resp.json()
+    assert data["forecast_available"] is True
+    assert data["model_type"] == "ridge_linear_v1"
+    assert data["horizon_years"] == 1
+    assert data["sample_size"] == 4
+    assert data["backtest_mape"] == 0.53
+    assert data["has_mock_data"] is True
+    assert [pt["period_year"] for pt in data["points"]] == [2022, 2023, 2024, 2025, 2026]
+    assert data["points"][0]["is_forecast"] is False
+    assert data["points"][0]["ci_lower"] is None
+    assert data["points"][-1]["is_forecast"] is True
+    assert data["points"][-1]["ci_lower"] == 135.1
+    assert data["points"][-1]["ci_upper"] == 147.9
+
+    short_resp = client.get("/api/v1/nodes/role_legacy_support/forecast")
+    assert short_resp.status_code == 200
+    short_data = short_resp.json()
+    assert short_data["forecast_available"] is False
+    assert short_data["has_mock_data"] is False
+    assert "fewer than 4" in short_data["limitation_note"]
+
+    no_series = client.get("/api/v1/nodes/skill_sql/forecast")
+    assert no_series.status_code == 404
+
+    missing_node = client.get("/api/v1/nodes/unknown_node/forecast")
+    assert missing_node.status_code == 404
+
+
+def test_submit_content_flag_created_not_found_and_validation() -> None:
+    """Create content_flags row (201), return 404 for missing node, and 422 for blank inputs."""
+    fake_conn = _sample_dataset()
+    app.dependency_overrides[get_db] = lambda: fake_conn
+    client = TestClient(app)
+
+    resp = client.post(
+        "/api/v1/flags",
+        json={
+            "node_id": "  role_data_analyst  ",
+            "reason": "stale_salary",
+            "details": "  2026 median entry salary band updated in NCS report.  ",
+            "suggested_source_url": "https://www.ncs.gov.in/",
+        },
+        headers={"X-Forwarded-For": "203.0.113.10, 10.0.0.1"},
+    )
+    assert resp.status_code == 201
+    payload = resp.json()
+    assert payload["flag_id"] == 1
+    assert payload["node_id"] == "role_data_analyst"
+    assert payload["status"] == "open"
+    assert fake_conn.committed is True
+    assert fake_conn.inserted_flags[0]["reporter_ip_hash"] is not None
+
+    missing_resp = client.post(
+        "/api/v1/flags",
+        json={
+            "node_id": "missing_node",
+            "reason": "other",
+            "details": "Node missing from catalog.",
+        },
+    )
+    assert missing_resp.status_code == 404
+
+    blank_details = client.post(
+        "/api/v1/flags",
+        json={
+            "node_id": "role_data_analyst",
+            "reason": "other",
+            "details": "   ",
+        },
+    )
+    assert blank_details.status_code == 422
+
+    bad_url = client.post(
+        "/api/v1/flags",
+        json={
+            "node_id": "role_data_analyst",
+            "reason": "broken_link",
+            "details": "Broken citation link.",
+            "suggested_source_url": "ftp://invalid.example.com",
+        },
+    )
+    assert bad_url.status_code == 422
+
+
+def test_get_db_dependency_lifecycle(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Verify get_db yields, commits transactions, handles 503s, and passes through 404s."""
+    monkeypatch.setattr("app.core.db.get_engine", lambda: None)
+    gen = get_db()
+    with pytest.raises(HTTPException) as exc_info:
+        next(gen)
+    assert exc_info.value.status_code == 503
+
+    mock_conn = MagicMock()
+    mock_conn.in_transaction.return_value = True
+    mock_engine = MagicMock()
+    mock_engine.connect.return_value.__enter__.return_value = mock_conn
+    monkeypatch.setattr("app.core.db.get_engine", lambda: mock_engine)
+
+    ok_gen = get_db()
+    yielded = next(ok_gen)
+    assert yielded is mock_conn
+    with pytest.raises(StopIteration):
+        next(ok_gen)
+    mock_conn.commit.assert_called_once()
+
+    failing_engine = MagicMock()
+    failing_engine.connect.side_effect = OperationalError("SELECT 1", {}, Exception("down"))
+    monkeypatch.setattr("app.core.db.get_engine", lambda: failing_engine)
+    err_gen = get_db()
+    with pytest.raises(HTTPException) as db_exc:
+        next(err_gen)
+    assert db_exc.value.status_code == 503
+
+    monkeypatch.setattr("app.core.db.get_engine", lambda: mock_engine)
+    http_gen = get_db()
+    next(http_gen)
+    with pytest.raises(HTTPException) as not_found_exc:
+        http_gen.throw(HTTPException(status_code=404, detail="missing"))
+    assert not_found_exc.value.status_code == 404

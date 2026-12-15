@@ -6,6 +6,7 @@ from fastapi import Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
+from app.api.v1 import router as v1_router
 from app.core.config import Settings, get_settings
 from app.core.db import DbHealthStatus, get_db_health
 
@@ -53,6 +54,8 @@ def create_app() -> FastAPI:
                 else None
             ),
         )
+
+    application.include_router(v1_router)
 
     return application
 
