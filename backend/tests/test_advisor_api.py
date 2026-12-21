@@ -24,6 +24,9 @@ from app.main import app
 from app.services.advisor_service import (
     REFUSAL_MESSAGE,
     SIMILARITY_THRESHOLD,
+    USER_FALLBACK_RATE_LIMITED,
+    USER_FALLBACK_UNAVAILABLE,
+    AdvisorUnavailableError,
     GeminiAdvisorProvider,
     GeminiQueryEmbeddingProvider,
     RetrievedChunk,
@@ -159,7 +162,7 @@ class StubEmbeddingProvider:
 class StubLlmProvider:
     """Controllable LLM stub tracking invocation counts."""
 
-    model_name = "stub-gemini-2.0-flash"
+    model_name = "stub-gemini-3.5-flash-lite"
 
     def __init__(self, response_text: str) -> None:
         self.response_text = response_text
@@ -412,8 +415,10 @@ def test_advisor_ip_rate_limit_and_global_daily_circuit_breaker() -> None:
     assert next_day_ok.status_code == 200
 
 
-def test_advisor_missing_key_and_transient_llm_failure_return_503_without_caching() -> None:
-    """Missing LLM_API_KEY or transient HTTP failures return 503 and are never cached."""
+def test_advisor_missing_key_and_transient_llm_failure_return_503_without_caching(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """Missing LLM_API_KEY or transient HTTP failures return 503 with safe fallback & logs."""
     fake_conn = FakeRagConnection(_sample_rag_chunks())
     limiter = AdvisorRateLimiter()
 
@@ -433,7 +438,45 @@ def test_advisor_missing_key_and_transient_llm_failure_return_503_without_cachin
     assert unconfigured.status_code == 503
     assert fake_conn.rag_cache == {}
 
-    # Transient Gemini HTTP 500 during synthesis -> 503, not cached
+    # Query embedder sends x-goog-api-key header, L2-normalizes 768-d output, uses RETRIEVAL_QUERY
+    captured_embed_requests: list[tuple[str, dict[str, str], dict[str, Any]]] = []
+
+    def _ok_embed(request: httpx.Request) -> httpx.Response:
+        body = json.loads(request.content.decode("utf-8"))
+        captured_embed_requests.append((str(request.url), dict(request.headers), body))
+        return httpx.Response(200, json={"embedding": {"values": [0.25] * EMBEDDING_DIMENSION}})
+
+    ok_embedder = GeminiQueryEmbeddingProvider(
+        api_key="live-embed-key",
+        transport=httpx.MockTransport(_ok_embed),
+    )
+    embed_vec = ok_embedder.embed_text("salary question")
+    assert len(embed_vec) == EMBEDDING_DIMENSION
+    assert abs(math.sqrt(sum(val * val for val in embed_vec)) - 1.0) < 1e-6
+    embed_url, embed_headers, embed_body = captured_embed_requests[0]
+    assert "gemini-embedding-001:embedContent" in embed_url
+    assert "key=" not in embed_url
+    assert "live-embed-key" not in embed_url
+    assert embed_headers["x-goog-api-key"] == "live-embed-key"
+    assert embed_body["taskType"] == "RETRIEVAL_QUERY"
+    assert embed_body["outputDimensionality"] == 768
+
+    # Query embedder HTTP 404 logs model + status without leaking API key
+    failing_embedder = GeminiQueryEmbeddingProvider(
+        api_key="live-embed-key",
+        transport=httpx.MockTransport(lambda _req: httpx.Response(404, json={"error": "gone"})),
+    )
+    caplog.clear()
+    with (
+        caplog.at_level("WARNING"),
+        pytest.raises(AdvisorUnavailableError, match=USER_FALLBACK_UNAVAILABLE),
+    ):
+        failing_embedder.embed_text("salary question")
+    assert "gemini-embedding-001" in caplog.text
+    assert "status=404" in caplog.text
+    assert "live-embed-key" not in caplog.text
+
+    # Transient Gemini HTTP 500 during synthesis -> 503 with user-friendly fallback, not cached
     failing_llm = GeminiAdvisorProvider(
         api_key="live-key-value",
         transport=httpx.MockTransport(lambda _req: httpx.Response(500, json={"error": "upstream"})),
@@ -441,26 +484,54 @@ def test_advisor_missing_key_and_transient_llm_failure_return_503_without_cachin
     app.dependency_overrides[get_advisor_embedder] = lambda: StubEmbeddingProvider()
     app.dependency_overrides[get_advisor_llm] = lambda: failing_llm
 
-    transient = client.post(
-        "/api/v1/advisor/query",
-        json={"question": "What is the Data Analyst entry salary?"},
-    )
+    caplog.clear()
+    with caplog.at_level("WARNING"):
+        transient = client.post(
+            "/api/v1/advisor/query",
+            json={"question": "What is the Data Analyst entry salary?"},
+        )
     assert transient.status_code == 503
+    assert transient.json()["detail"] == USER_FALLBACK_UNAVAILABLE
+    assert "gemini-3.5-flash-lite" in caplog.text
+    assert "status=500" in caplog.text
+    assert "live-key-value" not in caplog.text
     assert fake_conn.rag_cache == {}
 
-    # Valid Gemini REST payload verifies x-goog-api-key header + response extraction
-    captured_headers: list[dict[str, str]] = []
+    # Upstream HTTP 429 returns rate-limit fallback message safely
+    rate_limited_llm = GeminiAdvisorProvider(
+        api_key="live-key-value",
+        transport=httpx.MockTransport(lambda _req: httpx.Response(429, json={"error": "quota"})),
+    )
+    app.dependency_overrides[get_advisor_llm] = lambda: rate_limited_llm
+    caplog.clear()
+    with caplog.at_level("WARNING"):
+        limited_resp = client.post(
+            "/api/v1/advisor/query",
+            json={"question": "What is the Data Analyst entry salary?"},
+        )
+    assert limited_resp.status_code == 503
+    assert limited_resp.json()["detail"] == USER_FALLBACK_RATE_LIMITED
+    assert "status=429" in caplog.text
+    assert "live-key-value" not in caplog.text
+
+    # Valid Gemini 3.5 REST payload: header auth, no deprecated params, thought parts filtered
+    captured_requests: list[tuple[str, dict[str, str], dict[str, Any]]] = []
 
     def _ok_gemini(request: httpx.Request) -> httpx.Response:
-        captured_headers.append(dict(request.headers))
+        body = json.loads(request.content.decode("utf-8"))
+        captured_requests.append((str(request.url), dict(request.headers), body))
         assert "live-key-value" not in str(request.url)
+        assert "key=" not in str(request.url)
         return httpx.Response(
             200,
             json={
                 "candidates": [
                     {
                         "content": {
-                            "parts": [{"text": "Median salary is 5.0 LPA [chunk_da_roi_self]."}]
+                            "parts": [
+                                {"text": "internal thought trace", "thought": True},
+                                {"text": "Median salary is 5.0 LPA [chunk_da_roi_self]."},
+                            ]
                         }
                     }
                 ]
@@ -472,10 +543,31 @@ def test_advisor_missing_key_and_transient_llm_failure_return_503_without_cachin
         transport=httpx.MockTransport(_ok_gemini),
     )
     app.dependency_overrides[get_advisor_llm] = lambda: ok_llm
-    ok_resp = client.post(
-        "/api/v1/advisor/query",
-        json={"question": "What is the Data Analyst entry salary?"},
-    )
+    caplog.clear()
+    secret_question = "UNIQUE_PRIVATE_USER_QUESTION_SALARY?"
+    with caplog.at_level("INFO"):
+        ok_resp = client.post(
+            "/api/v1/advisor/query",
+            json={"question": secret_question},
+        )
     assert ok_resp.status_code == 200
     assert ok_resp.json()["refused"] is False
-    assert captured_headers[0]["x-goog-api-key"] == "live-key-value"
+    assert ok_resp.json()["answer"] == "Median salary is 5.0 LPA [chunk_da_roi_self]."
+    assert "internal thought trace" not in ok_resp.json()["answer"]
+
+    gen_url, gen_headers, gen_body = captured_requests[0]
+    assert "gemini-3.5-flash-lite:generateContent" in gen_url
+    assert gen_headers["x-goog-api-key"] == "live-key-value"
+    gen_config = gen_body["generationConfig"]
+    assert gen_config["maxOutputTokens"] >= 1024
+    for deprecated_key in ("temperature", "topP", "topK", "presencePenalty", "frequencyPenalty"):
+        assert deprecated_key not in gen_config
+    assert gen_body["contents"][-1]["role"] == "user"
+
+    # Safe telemetry logged without user question text or API keys
+    assert "RAG retrieval telemetry:" in caplog.text
+    assert "top_similarity=" in caplog.text
+    assert "chunks_matched=1" in caplog.text
+    assert "refused=false" in caplog.text
+    assert secret_question not in caplog.text
+    assert "live-key-value" not in caplog.text

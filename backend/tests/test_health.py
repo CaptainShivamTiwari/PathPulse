@@ -187,6 +187,23 @@ def test_cors_origins_env_and_kwargs_parsing(monkeypatch: pytest.MonkeyPatch) ->
         parse_cors_origins("https://app.vercel.app, *")
 
 
+def test_gemini_and_rag_settings_defaults(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Verify updated Gemini model defaults and RAG_SIMILARITY_THRESHOLD bounds."""
+    monkeypatch.delenv("LLM_MODEL", raising=False)
+    monkeypatch.delenv("LLM_EMBEDDING_MODEL", raising=False)
+    monkeypatch.delenv("RAG_SIMILARITY_THRESHOLD", raising=False)
+    defaults = Settings(_env_file=None)
+    assert defaults.llm_model == "gemini-3.5-flash-lite"
+    assert defaults.llm_embedding_model == "gemini-embedding-001"
+    assert defaults.rag_similarity_threshold == 0.72
+
+    monkeypatch.setenv("RAG_SIMILARITY_THRESHOLD", "0.80")
+    assert Settings(_env_file=None).rag_similarity_threshold == 0.80
+
+    with pytest.raises(ValueError):
+        Settings(_env_file=None, RAG_SIMILARITY_THRESHOLD=1.5)
+
+
 def test_cors_middleware_allows_comma_separated_production_https_origin(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

@@ -79,8 +79,14 @@ class Settings(BaseSettings):
         alias="CORS_ORIGINS",
     )
     llm_api_key: str = Field(default="", alias="LLM_API_KEY")
-    llm_model: str = Field(default="gemini-2.0-flash", alias="LLM_MODEL")
-    llm_embedding_model: str = Field(default="text-embedding-004", alias="LLM_EMBEDDING_MODEL")
+    llm_model: str = Field(default="gemini-3.5-flash-lite", alias="LLM_MODEL")
+    llm_embedding_model: str = Field(default="gemini-embedding-001", alias="LLM_EMBEDDING_MODEL")
+    rag_similarity_threshold: float = Field(
+        default=0.72,
+        ge=0.0,
+        le=1.0,
+        alias="RAG_SIMILARITY_THRESHOLD",
+    )
 
     @field_validator("database_url", mode="before")
     @classmethod

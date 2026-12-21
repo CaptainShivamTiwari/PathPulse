@@ -30,3 +30,4 @@
 ## Phase 4: Production Deployment & Maintenance Automation
 - [x] **T-18 (`qa-reviewer`)** — Add `.github/workflows/etl_refresh.yml` (monthly scheduled pipeline + failure alert) and run full quality audit (`ruff`, `mypy`, `pytest`, `eslint`, Playwright, Lighthouse PWA check).
 - [ ] **T-19 (`backend-dev` + `frontend-dev`)** — Deploy Database (Supabase/Neon), FastAPI (Render/Fly.io), and Next.js PWA (Vercel); verify live HTTPS URL, `/health`, rate limits, and mobile/Windows PWA install.
+- [x] **P2-01 (`backend-dev` + `data-engineer`)** — Migrate retired Gemini models (`text-embedding-004` → `gemini-embedding-001` with 768-d L2 normalization & retry backoff; `gemini-2.0-flash` → `gemini-3.5-flash-lite` with `maxOutputTokens >= 1024`, no deprecated sampling params, `thought` part filtering), add safe HTTP diagnostics + `RAG_SIMILARITY_THRESHOLD` telemetry, and update offline tests/docs.

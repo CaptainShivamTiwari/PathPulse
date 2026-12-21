@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import logging
 import re
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
@@ -13,11 +14,12 @@ from typing import Protocol, cast
 import httpx
 from pipeline.scripts.embed_chunks import (
     DEFAULT_GEMINI_EMBEDDING_MODEL,
+    EMBEDDING_DIMENSION,
     GEMINI_API_BASE,
     EmbeddingProvider,
     TaskType,
     format_pgvector_literal,
-    validate_embedding_vector,
+    l2_normalize_embedding,
 )
 from sqlalchemy import text
 from sqlalchemy.engine import Connection
@@ -33,12 +35,23 @@ from app.models.schemas import (
 SIMILARITY_THRESHOLD = 0.72
 TOP_K_CHUNKS = 5
 CACHE_TTL_DAYS = 7
-DEFAULT_LLM_MODEL = "gemini-2.0-flash"
+DEFAULT_LLM_MODEL = "gemini-3.5-flash-lite"
+MIN_MAX_OUTPUT_TOKENS = 1024
 
 REFUSAL_MESSAGE = (
     "This specific information is not yet verified in the PathPulse database, "
     "so I cannot provide an estimate without guessing."
 )
+USER_FALLBACK_RATE_LIMITED = (
+    "The AI Advisor is temporarily rate-limited by the upstream AI service. "
+    "Please try again in a few moments."
+)
+USER_FALLBACK_UNAVAILABLE = (
+    "The AI Advisor is temporarily unavailable due to an upstream AI service issue. "
+    "Please try again later."
+)
+
+logger = logging.getLogger(__name__)
 
 _CITATION_PATTERN = re.compile(r"\[([A-Za-z0-9_.:-]+)\]")
 
@@ -130,6 +143,31 @@ class AdvisorLlmProvider(Protocol):
         """Generate an answer strictly grounded in `chunks` citing `[chunk_id]`."""
 
 
+def _handle_gemini_http_error(
+    exc: httpx.HTTPError,
+    *,
+    operation: str,
+    model: str,
+) -> AdvisorUnavailableError:
+    if isinstance(exc, httpx.HTTPStatusError):
+        status_code = exc.response.status_code
+        logger.warning(
+            "Gemini %s request failed: model=%s status=%s error=HTTPStatusError",
+            operation,
+            model,
+            status_code,
+        )
+        message = USER_FALLBACK_RATE_LIMITED if status_code == 429 else USER_FALLBACK_UNAVAILABLE
+        return AdvisorUnavailableError(message)
+    logger.warning(
+        "Gemini %s request failed: model=%s status=none error=%s",
+        operation,
+        model,
+        type(exc).__name__,
+    )
+    return AdvisorUnavailableError(USER_FALLBACK_UNAVAILABLE)
+
+
 class GeminiQueryEmbeddingProvider:
     """Query-time 768-d Gemini embedding client raising HTTP 503-mapped error if unconfigured."""
 
@@ -158,7 +196,7 @@ class GeminiQueryEmbeddingProvider:
         payload = {
             "content": {"parts": [{"text": text_value}]},
             "taskType": task_type,
-            "outputDimensionality": 768,
+            "outputDimensionality": EMBEDDING_DIMENSION,
         }
         headers = {
             "Content-Type": "application/json",
@@ -170,15 +208,25 @@ class GeminiQueryEmbeddingProvider:
             response.raise_for_status()
             data = response.json()
         except httpx.HTTPError as exc:
-            raise AdvisorUnavailableError(
-                f"AI Advisor embedding request failed ({type(exc).__name__})."
-            ) from exc
+            raise _handle_gemini_http_error(exc, operation="embedding", model=self._model) from exc
 
         embedding_obj = data.get("embedding") if isinstance(data, Mapping) else None
         values = embedding_obj.get("values") if isinstance(embedding_obj, Mapping) else None
         if not isinstance(values, list):
-            raise AdvisorUnavailableError("Gemini embedding response missing `embedding.values`.")
-        return validate_embedding_vector([float(val) for val in values])
+            logger.warning(
+                "Gemini embedding response missing values: model=%s",
+                self._model,
+            )
+            raise AdvisorUnavailableError(USER_FALLBACK_UNAVAILABLE)
+        try:
+            return l2_normalize_embedding([float(val) for val in values])
+        except ValueError as exc:
+            logger.warning(
+                "Invalid Gemini embedding vector: model=%s error=%s",
+                self._model,
+                type(exc).__name__,
+            )
+            raise AdvisorUnavailableError(USER_FALLBACK_UNAVAILABLE) from exc
 
 
 class GeminiAdvisorProvider:
@@ -235,7 +283,7 @@ class GeminiAdvisorProvider:
         payload = {
             "systemInstruction": {"parts": [{"text": system_prompt}]},
             "contents": [{"role": "user", "parts": [{"text": user_prompt}]}],
-            "generationConfig": {"temperature": 0.1, "maxOutputTokens": 450},
+            "generationConfig": {"maxOutputTokens": MIN_MAX_OUTPUT_TOKENS},
         }
         headers = {
             "Content-Type": "application/json",
@@ -247,32 +295,32 @@ class GeminiAdvisorProvider:
             response.raise_for_status()
             data = response.json()
         except httpx.HTTPError as exc:
-            raise AdvisorUnavailableError(
-                f"AI Advisor generation request failed ({type(exc).__name__})."
-            ) from exc
+            raise _handle_gemini_http_error(exc, operation="generation", model=self._model) from exc
 
         return _extract_gemini_text(data)
 
 
 def _extract_gemini_text(data: object) -> str:
     if not isinstance(data, Mapping):
-        raise AdvisorUnavailableError("Invalid Gemini response payload.")
+        raise AdvisorUnavailableError(USER_FALLBACK_UNAVAILABLE)
     candidates = data.get("candidates")
     if not isinstance(candidates, list) or not candidates:
-        raise AdvisorUnavailableError("Gemini response returned no candidates.")
+        raise AdvisorUnavailableError(USER_FALLBACK_UNAVAILABLE)
     first = candidates[0]
     content = first.get("content") if isinstance(first, Mapping) else None
     parts = content.get("parts") if isinstance(content, Mapping) else None
     if not isinstance(parts, list):
-        raise AdvisorUnavailableError("Gemini response missing `content.parts`.")
+        raise AdvisorUnavailableError(USER_FALLBACK_UNAVAILABLE)
     texts = [
         str(part["text"])
         for part in parts
-        if isinstance(part, Mapping) and isinstance(part.get("text"), str)
+        if isinstance(part, Mapping)
+        and part.get("thought") is not True
+        and isinstance(part.get("text"), str)
     ]
     joined = "\n".join(texts).strip()
     if not joined:
-        raise AdvisorUnavailableError("Gemini response contained empty answer text.")
+        raise AdvisorUnavailableError(USER_FALLBACK_UNAVAILABLE)
     return joined
 
 
@@ -384,6 +432,7 @@ def _retrieve_matching_chunks(
     *,
     query_vector: Sequence[float],
     node_id: str | None,
+    min_similarity: float = SIMILARITY_THRESHOLD,
 ) -> list[RetrievedChunk]:
     vector_literal = format_pgvector_literal(query_vector)
     rows = (
@@ -392,7 +441,7 @@ def _retrieve_matching_chunks(
             {
                 "embedding": vector_literal,
                 "node_id": node_id,
-                "min_similarity": SIMILARITY_THRESHOLD,
+                "min_similarity": min_similarity,
                 "limit": TOP_K_CHUNKS,
             },
         )
@@ -421,6 +470,7 @@ def query_advisor(
     embedding_provider: EmbeddingProvider,
     llm_provider: AdvisorLlmProvider,
     rate_limiter: AdvisorRateLimiter = advisor_rate_limiter,
+    similarity_threshold: float = SIMILARITY_THRESHOLD,
 ) -> AdvisorQueryResponse:
     """Execute cache lookup, pgvector retrieval, citation-locked synthesis, and TTL caching."""
     normalized = normalize_question(payload.question)
@@ -444,9 +494,11 @@ def query_advisor(
         conn,
         query_vector=query_vector,
         node_id=payload.node_id,
+        min_similarity=similarity_threshold,
     )
 
     if not retrieved:
+        logger.info("RAG retrieval telemetry: top_similarity=none chunks_matched=0 refused=true")
         _persist_rag_cache(
             conn,
             cache_key=cache_key,
@@ -454,7 +506,7 @@ def query_advisor(
             answer=REFUSAL_MESSAGE,
             citations=[],
             refused=True,
-            model_name="retrieval_gate_0.72",
+            model_name=f"retrieval_gate_{similarity_threshold:.2f}",
         )
         return AdvisorQueryResponse(
             answer=REFUSAL_MESSAGE,
@@ -464,11 +516,18 @@ def query_advisor(
             has_mock_data=False,
         )
 
+    top_similarity = round(max(chunk.similarity for chunk in retrieved), 4)
     rate_limiter.check_global_daily_budget()
     raw_answer = llm_provider.generate_answer(question=payload.question, chunks=retrieved)
     rate_limiter.record_global_llm_call()
 
     final_answer, citations, refused, has_mock = verify_and_lock_citations(raw_answer, retrieved)
+    logger.info(
+        "RAG retrieval telemetry: top_similarity=%.4f chunks_matched=%d refused=%s",
+        top_similarity,
+        len(retrieved),
+        str(refused).lower(),
+    )
     _persist_rag_cache(
         conn,
         cache_key=cache_key,

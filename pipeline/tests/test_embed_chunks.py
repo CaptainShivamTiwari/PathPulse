@@ -52,8 +52,8 @@ def test_chunk_text_and_vector_validation_guards() -> None:
         validate_embedding_vector([math.nan] + [0.0] * (EMBEDDING_DIMENSION - 1))
 
 
-def test_deterministic_and_gemini_embedding_providers() -> None:
-    """Verify offline deterministic embeddings and Gemini header/payload contract."""
+def test_deterministic_and_gemini_embedding_providers(caplog: pytest.LogCaptureFixture) -> None:
+    """Verify offline deterministic embeddings, Gemini L2 normalization, headers, and retries."""
     offline_provider = DeterministicHashEmbeddingProvider()
     vec1 = offline_provider.embed_text("Data Analyst SQL salary", task_type="RETRIEVAL_DOCUMENT")
     vec2 = offline_provider.embed_text("Data Analyst SQL salary", task_type="RETRIEVAL_QUERY")
@@ -81,19 +81,71 @@ def test_deterministic_and_gemini_embedding_providers() -> None:
     )
     vec = provider.embed_text("B.Tech CSE fees", task_type="RETRIEVAL_DOCUMENT")
     assert len(vec) == EMBEDDING_DIMENSION
+    vec_norm = math.sqrt(sum(val * val for val in vec))
+    assert abs(vec_norm - 1.0) < 1e-6
     assert len(captured_requests) == 1
     url, headers, body = captured_requests[0]
+    assert "gemini-embedding-001:embedContent" in url
+    assert "key=" not in url
     assert "test-secret-key" not in url
     assert headers["x-goog-api-key"] == "test-secret-key"
     assert body["taskType"] == "RETRIEVAL_DOCUMENT"
     assert body["outputDimensionality"] == 768
 
+    # Zero-norm vector from API must be rejected cleanly
+    zero_provider = GeminiEmbeddingProvider(
+        api_key="test-secret-key",
+        transport=httpx.MockTransport(
+            lambda _req: httpx.Response(200, json={"embedding": {"values": [0.0] * 768}})
+        ),
+    )
+    with pytest.raises(LoadError, match="zero-norm"):
+        zero_provider.embed_text("zero vector", task_type="RETRIEVAL_DOCUMENT")
+
+    # Retry with exponential backoff on 429 (honoring Retry-After), 503, and 500
+    sleeps: list[float] = []
+    attempts = [0]
+
+    def _flaky_handler(_request: httpx.Request) -> httpx.Response:
+        attempts[0] += 1
+        if attempts[0] == 1:
+            return httpx.Response(429, headers={"Retry-After": "2"}, json={"error": "quota"})
+        if attempts[0] == 2:
+            return httpx.Response(503, json={"error": "busy"})
+        if attempts[0] == 3:
+            return httpx.Response(500, json={"error": "transient"})
+        return httpx.Response(200, json={"embedding": {"values": [0.5] * EMBEDDING_DIMENSION}})
+
+    retrying_provider = GeminiEmbeddingProvider(
+        api_key="test-secret-key",
+        max_retries=3,
+        base_backoff_seconds=1.0,
+        sleep_fn=sleeps.append,
+        transport=httpx.MockTransport(_flaky_handler),
+    )
+    caplog.clear()
+    with caplog.at_level("WARNING"):
+        retried_vec = retrying_provider.embed_text("retry query", task_type="RETRIEVAL_DOCUMENT")
+    assert attempts[0] == 4
+    assert sleeps == [2.0, 2.0, 4.0]
+    assert abs(math.sqrt(sum(val * val for val in retried_vec)) - 1.0) < 1e-6
+    assert "test-secret-key" not in caplog.text
+    assert "gemini-embedding-001" in caplog.text
+
+    # Non-retryable 404 fails immediately without sleeping and logs model + status safely
+    not_found_sleeps: list[float] = []
     failing_provider = GeminiEmbeddingProvider(
         api_key="test-secret-key",
-        transport=httpx.MockTransport(lambda _req: httpx.Response(500, json={"error": "boom"})),
+        sleep_fn=not_found_sleeps.append,
+        transport=httpx.MockTransport(lambda _req: httpx.Response(404, json={"error": "missing"})),
     )
-    with pytest.raises(LoadError, match="Gemini embedding request failed"):
+    caplog.clear()
+    with caplog.at_level("WARNING"), pytest.raises(LoadError, match="HTTP 404"):
         failing_provider.embed_text("query", task_type="RETRIEVAL_QUERY")
+    assert not_found_sleeps == []
+    assert "gemini-embedding-001" in caplog.text
+    assert "status=404" in caplog.text
+    assert "test-secret-key" not in caplog.text
 
 
 def test_build_chunks_dry_run_and_upsert_with_cache_purge(

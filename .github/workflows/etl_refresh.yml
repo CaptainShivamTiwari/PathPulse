@@ -82,7 +82,8 @@ jobs:
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
-          LLM_MODEL: ${{ vars.LLM_MODEL || 'gemini-2.0-flash' }}
+          LLM_MODEL: ${{ vars.LLM_MODEL || 'gemini-3.5-flash-lite' }}
+          LLM_EMBEDDING_MODEL: ${{ vars.LLM_EMBEDDING_MODEL || 'gemini-embedding-001' }}
           FORCE_DRY_RUN: ${{ inputs.dry_run == true }}
         run: |
           if [ "$FORCE_DRY_RUN" = "true" ]; then

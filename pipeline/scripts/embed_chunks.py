@@ -5,11 +5,13 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import logging
 import math
 import os
 import re
 import sys
-from collections.abc import Mapping, Sequence
+import time
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
@@ -29,9 +31,15 @@ from pipeline.scripts.scoring import MarketScoreRecord, score_raw_directory
 from pipeline.scripts.validate import DEFAULT_RAW_DIR, ValidationError, validate_raw_directory
 
 EMBEDDING_DIMENSION = 768
-DEFAULT_GEMINI_EMBEDDING_MODEL = "text-embedding-004"
+DEFAULT_GEMINI_EMBEDDING_MODEL = "gemini-embedding-001"
 GEMINI_API_BASE = "https://generativelanguage.googleapis.com/v1beta"
+RETRYABLE_HTTP_STATUS_CODES = frozenset({429, 500, 503})
+DEFAULT_MAX_RETRIES = 3
+DEFAULT_BASE_BACKOFF_SECONDS = 1.0
+MAX_RETRY_AFTER_SECONDS = 60.0
 TaskType = Literal["RETRIEVAL_DOCUMENT", "RETRIEVAL_QUERY"]
+
+logger = logging.getLogger(__name__)
 
 UPSERT_KNOWLEDGE_CHUNKS_SQL = text("""
     INSERT INTO knowledge_chunks (
@@ -138,6 +146,31 @@ def format_pgvector_literal(values: Sequence[float]) -> str:
     return f"[{coords}]"
 
 
+def l2_normalize_embedding(values: Sequence[float]) -> list[float]:
+    """Validate and L2-normalize a 768-d embedding vector (required below 3072 dims)."""
+    validated = validate_embedding_vector(values)
+    norm = math.sqrt(sum(val * val for val in validated))
+    if norm <= 0.0:
+        raise ValueError("Cannot L2-normalize a zero-norm embedding vector.")
+    return [round(val / norm, 8) for val in validated]
+
+
+def _compute_retry_delay(
+    response: httpx.Response,
+    attempt: int,
+    base_backoff_seconds: float,
+) -> float:
+    retry_after = response.headers.get("Retry-After")
+    if retry_after is not None:
+        try:
+            parsed = float(retry_after.strip())
+            if math.isfinite(parsed) and parsed >= 0.0:
+                return min(parsed, MAX_RETRY_AFTER_SECONDS)
+        except ValueError:
+            pass
+    return min(base_backoff_seconds * float(1 << attempt), MAX_RETRY_AFTER_SECONDS)
+
+
 def _l2_normalize(vector: list[float]) -> list[float]:
     norm = math.sqrt(sum(val * val for val in vector))
     if norm <= 0.0:
@@ -176,7 +209,7 @@ class DeterministicHashEmbeddingProvider:
 
 
 class GeminiEmbeddingProvider:
-    """Google Gemini REST embedding client using `x-goog-api-key` header auth."""
+    """Google Gemini REST embedding client using `x-goog-api-key` header auth and retries."""
 
     name = "gemini_embedding_768"
 
@@ -186,6 +219,9 @@ class GeminiEmbeddingProvider:
         api_key: str,
         model: str = DEFAULT_GEMINI_EMBEDDING_MODEL,
         timeout_seconds: float = 15.0,
+        max_retries: int = DEFAULT_MAX_RETRIES,
+        base_backoff_seconds: float = DEFAULT_BASE_BACKOFF_SECONDS,
+        sleep_fn: Callable[[float], None] = time.sleep,
         transport: httpx.BaseTransport | None = None,
     ) -> None:
         if not is_configured_api_key(api_key):
@@ -193,13 +229,19 @@ class GeminiEmbeddingProvider:
                 "LLM_API_KEY is not configured. Set LLM_API_KEY or pass --offline "
                 "for dry-run tests."
             )
+        if max_retries < 0:
+            raise ValueError("max_retries must be non-negative.")
+        if base_backoff_seconds < 0.0:
+            raise ValueError("base_backoff_seconds must be non-negative.")
         self._api_key = api_key.strip()
         self._model = model.strip() or DEFAULT_GEMINI_EMBEDDING_MODEL
         self._timeout_seconds = timeout_seconds
+        self._max_retries = max_retries
+        self._base_backoff_seconds = base_backoff_seconds
+        self._sleep_fn = sleep_fn
         self._transport = transport
 
-    def embed_text(self, text_value: str, *, task_type: TaskType) -> list[float]:
-        """Request a 768-d Gemini embedding using `RETRIEVAL_DOCUMENT` or `RETRIEVAL_QUERY`."""
+    def _post_embedding_request(self, text_value: str, *, task_type: TaskType) -> object:
         endpoint = f"{GEMINI_API_BASE}/models/{self._model}:embedContent"
         payload = {
             "content": {"parts": [{"text": text_value}]},
@@ -210,19 +252,65 @@ class GeminiEmbeddingProvider:
             "Content-Type": "application/json",
             "x-goog-api-key": self._api_key,
         }
-        try:
-            with httpx.Client(timeout=self._timeout_seconds, transport=self._transport) as client:
-                response = client.post(endpoint, json=payload, headers=headers)
-            response.raise_for_status()
-            data = response.json()
-        except httpx.HTTPError as exc:
-            raise LoadError(f"Gemini embedding request failed ({type(exc).__name__}).") from exc
+        with httpx.Client(timeout=self._timeout_seconds, transport=self._transport) as client:
+            for attempt in range(self._max_retries + 1):
+                try:
+                    response = client.post(endpoint, json=payload, headers=headers)
+                    response.raise_for_status()
+                    return response.json()
+                except httpx.HTTPStatusError as exc:
+                    status_code = exc.response.status_code
+                    if status_code in RETRYABLE_HTTP_STATUS_CODES and attempt < self._max_retries:
+                        delay = _compute_retry_delay(
+                            exc.response, attempt, self._base_backoff_seconds
+                        )
+                        logger.warning(
+                            "Retrying Gemini embedding request: model=%s status=%s "
+                            "attempt=%d/%d wait_s=%.2f",
+                            self._model,
+                            status_code,
+                            attempt + 1,
+                            self._max_retries,
+                            delay,
+                        )
+                        self._sleep_fn(delay)
+                        continue
+                    logger.warning(
+                        "Gemini embedding request failed: model=%s status=%s error=HTTPStatusError",
+                        self._model,
+                        status_code,
+                    )
+                    raise LoadError(
+                        f"Gemini embedding request failed for model '{self._model}' "
+                        f"(HTTP {status_code})."
+                    ) from exc
+                except httpx.HTTPError as exc:
+                    logger.warning(
+                        "Gemini embedding request failed: model=%s status=none error=%s",
+                        self._model,
+                        type(exc).__name__,
+                    )
+                    raise LoadError(
+                        f"Gemini embedding request failed for model '{self._model}' "
+                        f"({type(exc).__name__})."
+                    ) from exc
+        raise LoadError(f"Gemini embedding request exhausted retries for model '{self._model}'.")
 
+    def embed_text(self, text_value: str, *, task_type: TaskType) -> list[float]:
+        """Request and L2-normalize a 768-d Gemini embedding for retrieval."""
+        data = self._post_embedding_request(text_value, task_type=task_type)
         embedding_obj = data.get("embedding") if isinstance(data, Mapping) else None
         values = embedding_obj.get("values") if isinstance(embedding_obj, Mapping) else None
         if not isinstance(values, list):
-            raise LoadError("Gemini embedding response missing `embedding.values`.")
-        return validate_embedding_vector([float(val) for val in values])
+            raise LoadError(
+                f"Gemini embedding response missing `embedding.values` for model '{self._model}'."
+            )
+        try:
+            return l2_normalize_embedding([float(val) for val in values])
+        except ValueError as exc:
+            raise LoadError(
+                f"Invalid Gemini embedding vector for model '{self._model}': {exc}"
+            ) from exc
 
 
 def chunk_text(

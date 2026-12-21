@@ -242,7 +242,7 @@ CREATE INDEX idx_rag_cache_expires_at ON rag_cache (expires_at);
 CREATE INDEX idx_content_flags_node_status ON content_flags (node_id, status);
 ```
 
-> **Embedding Dimension Note:** `vector(768)` targets standard 768-d embeddings (e.g., Gemini `text-embedding-004`). If a 384-d local sentence-transformer model is selected during T-14, update the migration column and `docs/memory.md` via an ADR before running ETL embeddings.
+> **Embedding Dimension Note:** `vector(768)` targets 768-d Matryoshka embeddings from Gemini `gemini-embedding-001` (`outputDimensionality: 768`, L2-normalized after retrieval because vectors below 3072 dims are not pre-normalized by the API). If a different embedding dimension is selected, update the migration column and `docs/memory.md` via an ADR before running ETL embeddings.
 
 ---
 

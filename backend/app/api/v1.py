@@ -210,6 +210,7 @@ def query_career_advisor(
     payload: AdvisorQueryRequest,
     request: Request,
     conn: Annotated[Connection, Depends(get_db)],
+    settings: Annotated[Settings, Depends(get_settings)],
     rate_limiter: Annotated[AdvisorRateLimiter, Depends(get_advisor_rate_limiter)],
     embedding_provider: Annotated[EmbeddingProvider, Depends(get_advisor_embedder)],
     llm_provider: Annotated[AdvisorLlmProvider, Depends(get_advisor_llm)],
@@ -223,6 +224,7 @@ def query_career_advisor(
             embedding_provider=embedding_provider,
             llm_provider=llm_provider,
             rate_limiter=rate_limiter,
+            similarity_threshold=settings.rag_similarity_threshold,
         )
     except RateLimitExceededError as exc:
         raise HTTPException(
