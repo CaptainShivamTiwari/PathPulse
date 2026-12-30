@@ -82,7 +82,7 @@ class Settings(BaseSettings):
     llm_model: str = Field(default="gemini-3.5-flash-lite", alias="LLM_MODEL")
     llm_embedding_model: str = Field(default="gemini-embedding-001", alias="LLM_EMBEDDING_MODEL")
     rag_similarity_threshold: float = Field(
-        default=0.72,
+        default=0.65,
         ge=0.0,
         le=1.0,
         alias="RAG_SIMILARITY_THRESHOLD",

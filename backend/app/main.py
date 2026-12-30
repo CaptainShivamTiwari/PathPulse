@@ -1,5 +1,6 @@
 """FastAPI application entrypoint for PathPulse."""
 
+import logging
 from typing import Annotated, Literal
 
 from fastapi import Depends, FastAPI
@@ -9,6 +10,20 @@ from pydantic import BaseModel
 from app.api.v1 import router as v1_router
 from app.core.config import Settings, get_settings
 from app.core.db import DbHealthStatus, get_db_health
+
+
+def configure_logging() -> None:
+    """Configure INFO-level application logging when running under uvicorn."""
+    root_logger = logging.getLogger()
+    if not root_logger.handlers:
+        logging.basicConfig(
+            level=logging.INFO,
+            format="%(asctime)s %(levelname)s %(name)s: %(message)s",
+        )
+    elif root_logger.level == logging.NOTSET or root_logger.level > logging.INFO:
+        root_logger.setLevel(logging.INFO)
+    for logger_name in ("app", "backend.app"):
+        logging.getLogger(logger_name).setLevel(logging.INFO)
 
 
 class HealthResponse(BaseModel):
@@ -22,6 +37,7 @@ class HealthResponse(BaseModel):
 
 def create_app() -> FastAPI:
     """Build and configure the FastAPI application instance."""
+    configure_logging()
     settings = get_settings()
     application = FastAPI(
         title="PathPulse Intelligence API",

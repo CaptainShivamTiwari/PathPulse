@@ -197,7 +197,7 @@ def test_gemini_and_rag_settings_defaults(monkeypatch: pytest.MonkeyPatch) -> No
     defaults = Settings(_env_file=None)
     assert defaults.llm_model == "gemini-3.5-flash-lite"
     assert defaults.llm_embedding_model == "gemini-embedding-001"
-    assert defaults.rag_similarity_threshold == 0.72
+    assert defaults.rag_similarity_threshold == 0.65
 
     monkeypatch.setenv("RAG_SIMILARITY_THRESHOLD", "0.80")
     assert Settings(_env_file=None).rag_similarity_threshold == 0.80
@@ -238,3 +238,24 @@ def test_cors_middleware_allows_comma_separated_production_https_origin(
         assert disallowed.headers.get("access-control-allow-origin") is None
     finally:
         get_settings.cache_clear()
+
+
+def test_configure_logging_sets_info_level() -> None:
+    """Ensure app and backend.app loggers emit INFO telemetry under uvicorn."""
+    import logging
+
+    from app.main import configure_logging
+
+    app_logger = logging.getLogger("app")
+    backend_app_logger = logging.getLogger("backend.app")
+    prev_app_level = app_logger.level
+    prev_backend_level = backend_app_logger.level
+    try:
+        app_logger.setLevel(logging.WARNING)
+        backend_app_logger.setLevel(logging.WARNING)
+        configure_logging()
+        assert app_logger.level == logging.INFO
+        assert backend_app_logger.level == logging.INFO
+    finally:
+        app_logger.setLevel(prev_app_level)
+        backend_app_logger.setLevel(prev_backend_level)

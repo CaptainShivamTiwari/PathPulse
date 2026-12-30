@@ -582,7 +582,7 @@ Every entry in `sources_manifest.json` MUST follow:
     "has_mock_data": false
   }
   ```
-- **Refusal Behavior (Rule 1.5):** If similarity retrieval yields zero chunks above threshold (`cosine_similarity < 0.72` or insufficient verified evidence), return `refused: true`, `citations: []`, and explicit message: `"This specific information is not yet verified in the PathPulse database, so I cannot provide an estimate without guessing."`
+- **Refusal Behavior (Rule 1.5):** If similarity retrieval yields zero chunks above threshold (`cosine_similarity < 0.65` or insufficient verified evidence), return `refused: true`, `citations: []`, and explicit message: `"This specific information is not yet verified in the PathPulse database, so I cannot provide an estimate without guessing."` Retrieval-gate refusals are not cached in `rag_cache` so threshold or corpus updates take effect immediately.
 
 #### 9. `POST /api/v1/flags`
 - **Purpose:** Log user-reported outdated or inaccurate node data for maintainer review.

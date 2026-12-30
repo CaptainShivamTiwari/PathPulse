@@ -279,9 +279,11 @@ def test_advisor_grounded_response_cache_hit_and_expiry() -> None:
     assert stub_llm.call_count == 2
 
 
-def test_advisor_strict_refusal_on_low_similarity_and_bad_citations() -> None:
-    """Refuse when similarity < 0.72 or when LLM omits/invents citations."""
-    assert SIMILARITY_THRESHOLD == 0.72
+def test_advisor_strict_refusal_on_low_similarity_and_bad_citations(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """Refuse when similarity < 0.65 (without caching gate refusal) or bad citations."""
+    assert SIMILARITY_THRESHOLD == 0.65
     fake_conn = FakeRagConnection(_sample_rag_chunks())
     limiter = AdvisorRateLimiter()
     stub_llm = StubLlmProvider("Unverified claim without bracket citation.")
@@ -292,11 +294,13 @@ def test_advisor_strict_refusal_on_low_similarity_and_bad_citations() -> None:
     app.dependency_overrides[get_advisor_llm] = lambda: stub_llm
     client = TestClient(app)
 
-    # 1. Unanswerable topic -> zero chunks >= 0.72 -> refuses before calling LLM
-    unanswerable = client.post(
-        "/api/v1/advisor/query",
-        json={"question": "What is the MBBS cutoff for AIIMS Delhi?"},
-    )
+    # 1. Unanswerable topic -> zero chunks >= 0.65 -> refuses without calling LLM or caching
+    caplog.clear()
+    with caplog.at_level("INFO"):
+        unanswerable = client.post(
+            "/api/v1/advisor/query",
+            json={"question": "What is the MBBS cutoff for AIIMS Delhi?"},
+        )
     assert unanswerable.status_code == 200
     payload1 = unanswerable.json()
     assert payload1 == {
@@ -307,6 +311,12 @@ def test_advisor_strict_refusal_on_low_similarity_and_bad_citations() -> None:
         "has_mock_data": False,
     }
     assert stub_llm.call_count == 0
+    assert fake_conn.rag_cache == {}
+    assert "RAG retrieval telemetry:" in caplog.text
+    assert "top_similarity=none" in caplog.text
+    assert "threshold=0.65" in caplog.text
+    assert "cached=false" in caplog.text
+    assert "MBBS cutoff" not in caplog.text
 
     # 2. LLM omits citation -> strict citation lock forces refusal
     missing_cite = client.post(
@@ -567,7 +577,22 @@ def test_advisor_missing_key_and_transient_llm_failure_return_503_without_cachin
     # Safe telemetry logged without user question text or API keys
     assert "RAG retrieval telemetry:" in caplog.text
     assert "top_similarity=" in caplog.text
+    assert "threshold=0.65" in caplog.text
     assert "chunks_matched=1" in caplog.text
     assert "refused=false" in caplog.text
+    assert "cached=false" in caplog.text
     assert secret_question not in caplog.text
     assert "live-key-value" not in caplog.text
+
+    # Repeat normalized query logs cache hit without leaking question text
+    caplog.clear()
+    with caplog.at_level("INFO"):
+        cached_resp = client.post(
+            "/api/v1/advisor/query",
+            json={"question": secret_question.lower()},
+        )
+    assert cached_resp.status_code == 200
+    assert cached_resp.json()["cached"] is True
+    assert "RAG cache hit:" in caplog.text
+    assert "cached=true" in caplog.text
+    assert secret_question.lower() not in caplog.text

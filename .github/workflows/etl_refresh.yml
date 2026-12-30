@@ -93,8 +93,8 @@ jobs:
           elif [ -n "$LLM_API_KEY" ]; then
             python -m pipeline.scripts.embed_chunks
           else
-            echo "LLM_API_KEY secret is not configured — upserting chunks with deterministic --offline 768-d embeddings."
-            python -m pipeline.scripts.embed_chunks --offline
+            echo "::error::LLM_API_KEY secret is not configured while DATABASE_URL is set — refusing to overwrite live knowledge_chunks with deterministic --offline hash vectors."
+            exit 1
           fi
 
       - name: Upload ETL backtest report artifact

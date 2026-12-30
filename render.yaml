@@ -22,4 +22,4 @@ services:
       - key: LLM_EMBEDDING_MODEL
         value: gemini-embedding-001
       - key: RAG_SIMILARITY_THRESHOLD
-        value: "0.72"
+        value: "0.65"

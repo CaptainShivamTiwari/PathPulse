@@ -32,7 +32,7 @@ from app.models.schemas import (
     AdvisorQueryResponse,
 )
 
-SIMILARITY_THRESHOLD = 0.72
+SIMILARITY_THRESHOLD = 0.65
 TOP_K_CHUNKS = 5
 CACHE_TTL_DAYS = 7
 DEFAULT_LLM_MODEL = "gemini-3.5-flash-lite"
@@ -339,7 +339,7 @@ def verify_and_lock_citations(
     raw_answer: str,
     retrieved_chunks: Sequence[RetrievedChunk],
 ) -> tuple[str, list[AdvisorCitationItem], bool, bool]:
-    """Enforce strict citation locking against retrieved chunks (>= 0.72 similarity)."""
+    """Enforce strict citation locking against retrieved chunks (>= 0.65 similarity)."""
     cleaned = raw_answer.strip()
     if not cleaned or REFUSAL_MESSAGE in cleaned:
         return REFUSAL_MESSAGE, [], True, False
@@ -481,6 +481,12 @@ def query_advisor(
         cached_refused = bool(cached_row["refused"])
         cached_citations = _parse_cached_citations(cached_row["citations"])
         cached_mock = _resolve_cached_mock_flag(conn, cached_citations, cached_refused)
+        logger.info(
+            "RAG cache hit: model=%s citations=%d refused=%s cached=true",
+            str(cached_row["model_name"]),
+            len(cached_citations),
+            str(cached_refused).lower(),
+        )
         return AdvisorQueryResponse(
             answer=str(cached_row["answer"]),
             refused=cached_refused,
@@ -498,15 +504,10 @@ def query_advisor(
     )
 
     if not retrieved:
-        logger.info("RAG retrieval telemetry: top_similarity=none chunks_matched=0 refused=true")
-        _persist_rag_cache(
-            conn,
-            cache_key=cache_key,
-            normalized_query=normalized,
-            answer=REFUSAL_MESSAGE,
-            citations=[],
-            refused=True,
-            model_name=f"retrieval_gate_{similarity_threshold:.2f}",
+        logger.info(
+            "RAG retrieval telemetry: top_similarity=none threshold=%.2f "
+            "chunks_matched=0 refused=true cached=false",
+            similarity_threshold,
         )
         return AdvisorQueryResponse(
             answer=REFUSAL_MESSAGE,
@@ -523,8 +524,10 @@ def query_advisor(
 
     final_answer, citations, refused, has_mock = verify_and_lock_citations(raw_answer, retrieved)
     logger.info(
-        "RAG retrieval telemetry: top_similarity=%.4f chunks_matched=%d refused=%s",
+        "RAG retrieval telemetry: top_similarity=%.4f threshold=%.2f "
+        "chunks_matched=%d refused=%s cached=false",
         top_similarity,
+        similarity_threshold,
         len(retrieved),
         str(refused).lower(),
     )
