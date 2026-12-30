@@ -8,8 +8,8 @@ import {
   GraduationCap,
   Sparkles,
   Target,
-  X,
 } from "lucide-react";
+import { AdvisorDrawer } from "@/components/AdvisorDrawer";
 import { BackendStatus } from "@/components/BackendStatus";
 import { DemoDataBanner } from "@/components/DemoDataBanner";
 import { GlobalSearchBar } from "@/components/GlobalSearchBar";
@@ -88,6 +88,8 @@ export function AppShell() {
   const [modalNodeId, setModalNodeId] = useState<string | null>(null);
   const [roiResultHasMock, setRoiResultHasMock] = useState<boolean>(false);
   const [searchResultHasMock, setSearchResultHasMock] =
+    useState<boolean>(false);
+  const [advisorResultHasMock, setAdvisorResultHasMock] =
     useState<boolean>(false);
 
   const [skillGapOpen, setSkillGapOpen] = useState<boolean>(false);
@@ -310,24 +312,63 @@ export function AppShell() {
     setSkillGapError(null);
   }, []);
 
-  useEffect(() => {
-    const handleGlobalKeyDown = (event: globalThis.KeyboardEvent) => {
-      if (
-        event.key === "Escape" &&
-        advisorOpen &&
-        !modalNodeId &&
-        !selectedNodeId &&
-        !skillGapOpen
-      ) {
-        event.preventDefault();
-        setAdvisorOpen(false);
-        advisorTriggerRef.current?.focus();
-      }
-    };
+  const handleJumpToCitationNode = useCallback(
+    async (nodeId: string): Promise<string | null> => {
+      const inCurrentMode = roadmap?.nodes.some(
+        (node) => node.node_id === nodeId
+      );
 
-    window.addEventListener("keydown", handleGlobalKeyDown);
-    return () => window.removeEventListener("keydown", handleGlobalKeyDown);
-  }, [advisorOpen, modalNodeId, selectedNodeId, skillGapOpen]);
+      if (inCurrentMode) {
+        setSelectedNodeId(nodeId);
+        setRoiResultHasMock(false);
+        setFocusRequest((prev) => ({
+          nodeId,
+          nonce: (prev?.nonce ?? 0) + 1,
+        }));
+        loadNodeDetail(nodeId);
+        loadNodeForecast(nodeId);
+        if (window.matchMedia("(max-width: 1023px)").matches) {
+          setAdvisorOpen(false);
+        }
+        return null;
+      }
+
+      try {
+        const detail = await fetchNodeDetail(nodeId);
+        setNodeDetailsById((prev) => ({
+          ...prev,
+          [nodeId]: detail,
+        }));
+        if (detail.mode !== mode) {
+          setMode(detail.mode);
+          setModalNodeId(null);
+          setSkillGapOpen(false);
+          setSkillGapResult(null);
+          setSkillGapError(null);
+          setRoadmapLoading(true);
+          setRoadmapError(null);
+        }
+        setSelectedNodeId(nodeId);
+        setRoiResultHasMock(false);
+        setFocusRequest((prev) => ({
+          nodeId,
+          nonce: (prev?.nonce ?? 0) + 1,
+        }));
+        loadNodeForecast(nodeId);
+        if (window.matchMedia("(max-width: 1023px)").matches) {
+          setAdvisorOpen(false);
+        }
+        return null;
+      } catch (error: unknown) {
+        return `Unable to open roadmap node "${nodeId}": ${formatApiErrorMessage(error)}`;
+      }
+    },
+    [loadNodeDetail, loadNodeForecast, mode, roadmap]
+  );
+
+  const handleCloseAdvisor = useCallback(() => {
+    setAdvisorOpen(false);
+  }, []);
 
   const handleModeKeyDown = (
     event: KeyboardEvent<HTMLButtonElement>,
@@ -451,6 +492,9 @@ export function AppShell() {
     if (searchResultHasMock) {
       fields.push("Global Search Index");
     }
+    if (advisorResultHasMock) {
+      fields.push("AI Advisor Citations");
+    }
 
     const anyMock =
       roadmapHasMock ||
@@ -459,7 +503,8 @@ export function AppShell() {
       modalDetailHasMock ||
       roiResultHasMock ||
       skillGapHasMock ||
-      searchResultHasMock;
+      searchResultHasMock ||
+      advisorResultHasMock;
     if (anyMock && fields.length === 0) {
       fields.push("Provisional Dataset Records");
     }
@@ -473,6 +518,7 @@ export function AppShell() {
     roiResultHasMock,
     skillGapResult,
     searchResultHasMock,
+    advisorResultHasMock,
   ]);
 
   const latestVerifiedDate = useMemo<string | null>(() => {
@@ -583,6 +629,7 @@ export function AppShell() {
           <div className="flex w-full flex-wrap items-center justify-between gap-2 lg:w-auto lg:justify-end">
             <GlobalSearchBar
               activeMode={mode}
+              shortcutsDisabled={advisorOpen || skillGapOpen || modalNodeId !== null}
               onSelectResult={handleSelectSearchResult}
               onSearchMockChange={setSearchResultHasMock}
             />
@@ -606,8 +653,9 @@ export function AppShell() {
             <button
               ref={advisorTriggerRef}
               type="button"
+              data-testid="advisor-trigger-button"
               aria-expanded={advisorOpen}
-              aria-controls="ai-advisor-placeholder"
+              aria-controls="ai-advisor-drawer"
               onClick={() => setAdvisorOpen((prev) => !prev)}
               className="inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-xl border border-slate-900 bg-[#0F172A] px-3.5 text-sm font-semibold text-white transition hover:bg-slate-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
             >
@@ -628,49 +676,6 @@ export function AppShell() {
         visible={hasMockData}
         provisionalFields={provisionalFields}
       />
-
-      {/* AI Advisor Placeholder Banner */}
-      {advisorOpen && (
-        <section
-          id="ai-advisor-placeholder"
-          aria-label="AI Advisor placeholder"
-          className="border-b border-sky-200 bg-sky-50 px-4 py-3 text-sm text-slate-800 sm:px-6"
-        >
-          <div className="mx-auto flex max-w-7xl items-start justify-between gap-4">
-            <div className="flex items-start gap-2.5">
-              <Sparkles
-                className="mt-0.5 h-4 w-4 shrink-0 text-sky-700"
-                aria-hidden="true"
-              />
-              <div>
-                <p className="font-semibold text-slate-900">
-                  AI Career Advisor Drawer Placeholder (Phase 2 — T-14)
-                </p>
-                <p className="mt-0.5 text-xs text-slate-600">
-                  Citation-locked RAG Q&amp;A backed by PostgreSQL +{" "}
-                  <code>pgvector</code> will open here with strict record
-                  citations and refusal rules. Press{" "}
-                  <kbd className="rounded border border-sky-300 bg-white px-1 font-mono text-[11px]">
-                    Escape
-                  </kbd>{" "}
-                  to dismiss.
-                </p>
-              </div>
-            </div>
-            <button
-              type="button"
-              onClick={() => {
-                setAdvisorOpen(false);
-                advisorTriggerRef.current?.focus();
-              }}
-              aria-label="Close AI Advisor placeholder"
-              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg text-slate-600 hover:bg-sky-100 hover:text-slate-900"
-            >
-              <X className="h-4 w-4" aria-hidden="true" />
-            </button>
-          </div>
-        </section>
-      )}
 
       {/* Main Interactive Workspace */}
       <main className="mx-auto w-full max-w-7xl px-4 py-5 sm:px-6">
@@ -752,7 +757,7 @@ export function AppShell() {
               forecastError={
                 forecastErrorsById[selectedRoadmapNode.node_id] ?? null
               }
-              isModalOpen={modalNodeId !== null}
+              isModalOpen={modalNodeId !== null || advisorOpen}
               onClose={() => {
                 setSelectedNodeId(null);
                 setRoiResultHasMock(false);
@@ -802,6 +807,16 @@ export function AppShell() {
           error={skillGapError}
           onClose={() => setSkillGapOpen(false)}
           onSubmit={handleRunSkillGap}
+        />
+      )}
+      {/* Citation-Locked AI Career Advisor Drawer */}
+      {advisorOpen && (
+        <AdvisorDrawer
+          activeMode={mode}
+          selectedNode={selectedRoadmapNode}
+          onClose={handleCloseAdvisor}
+          onJumpToNode={handleJumpToCitationNode}
+          onAdvisorMockChange={setAdvisorResultHasMock}
         />
       )}
     </div>

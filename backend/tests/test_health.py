@@ -82,6 +82,8 @@ def test_health_cors_allows_localhost_3000() -> None:
 
     assert response.status_code == 200
     assert response.headers.get("access-control-allow-origin") == "http://localhost:3000"
+    exposed_headers = response.headers.get("access-control-expose-headers", "").lower()
+    assert "retry-after" in exposed_headers
 
 
 def test_normalize_database_url() -> None:
@@ -225,6 +227,8 @@ def test_cors_middleware_allows_comma_separated_production_https_origin(
         assert allowed.status_code == 200
         assert allowed.headers.get("access-control-allow-origin") == "https://pathpulse.vercel.app"
         assert allowed.headers.get("access-control-allow-credentials") == "true"
+        exposed_headers = allowed.headers.get("access-control-expose-headers", "").lower()
+        assert "retry-after" in exposed_headers
 
         disallowed = client.get(
             "/health",

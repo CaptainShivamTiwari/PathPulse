@@ -1,5 +1,7 @@
 import type { Page, Route } from "@playwright/test";
 import type {
+  AdvisorQueryRequest,
+  AdvisorQueryResponse,
   ContentFlagCreateRequest,
   ContentFlagCreateResponse,
   HealthResponse,
@@ -18,6 +20,7 @@ const CORS_HEADERS: Record<string, string> = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
   "Access-Control-Allow-Headers": "Content-Type, Accept",
+  "Access-Control-Expose-Headers": "Retry-After",
 };
 
 export const HEALTH_FIXTURE: HealthResponse = {
@@ -472,13 +475,15 @@ function buildGenericDetailFixture(nodeId: string): NodeDetailResponse {
 async function fulfillJson(
   route: Route,
   status: number,
-  body: unknown
+  body: unknown,
+  extraHeaders?: Record<string, string>
 ): Promise<void> {
   await route.fulfill({
     status,
     headers: {
       ...CORS_HEADERS,
       "Content-Type": "application/json",
+      ...(extraHeaders ?? {}),
     },
     body: JSON.stringify(body),
   });
@@ -489,6 +494,7 @@ export interface MockApiRecorder {
   roiCalculations: RoiCalculateRequest[];
   skillGapSimulations: SkillGapSimulateRequest[];
   searchQueries: Array<{ q: string; mode: string | null; tier: string | null }>;
+  advisorQueries: AdvisorQueryRequest[];
 }
 
 function isFuzzyTokenMatch(needle: string, haystack: string): boolean {
@@ -734,12 +740,125 @@ function computeMockRoi(
   return { status: 200, body: response };
 }
 
+function computeMockAdvisor(payload: AdvisorQueryRequest): {
+  status: number;
+  body: unknown;
+  headers?: Record<string, string>;
+} {
+  const question = payload.question.trim();
+  if (!question) {
+    return {
+      status: 422,
+      body: { detail: "question must be a non-empty string." },
+    };
+  }
+
+  const lower = question.toLowerCase();
+
+  if (lower.includes("rate-limit") || lower.includes("rate limit")) {
+    return {
+      status: 429,
+      body: {
+        detail:
+          "Advisor rate limit exceeded (10 requests/hour/IP). Please try again later.",
+      },
+      headers: { "Retry-After": "30" },
+    };
+  }
+
+  if (lower.includes("service-down") || lower.includes("unavailable")) {
+    return {
+      status: 503,
+      body: {
+        detail:
+          "The AI Advisor is temporarily unavailable due to an upstream AI service issue. Please try again later.",
+      },
+    };
+  }
+
+  if (
+    lower.includes("cutoff") ||
+    lower.includes("unverified") ||
+    lower.includes("magic") ||
+    lower.includes("2040")
+  ) {
+    const refusal: AdvisorQueryResponse = {
+      answer:
+        "This specific information is not yet verified in the PathPulse database, so I cannot provide an estimate without guessing.",
+      refused: true,
+      cached: false,
+      citations: [],
+      has_mock_data: false,
+    };
+    return { status: 200, body: refusal };
+  }
+
+  if (lower.includes("broken-node")) {
+    const response: AdvisorQueryResponse = {
+      answer:
+        "Testing graceful handling for a missing linked node [chunk_missing_node_01].",
+      refused: false,
+      cached: false,
+      citations: [
+        {
+          chunk_id: "chunk_missing_node_01",
+          node_id: "missing_node_id",
+          title: "Missing Node Citation",
+          source_url: "https://www.ncs.gov.in/",
+          collected_at: "2026-02-01",
+        },
+      ],
+      has_mock_data: false,
+    };
+    return { status: 200, body: response };
+  }
+
+  if (lower.includes("jee") || lower.includes("cuet")) {
+    const response: AdvisorQueryResponse = {
+      answer:
+        "JEE Main is conducted by NTA for B.Tech / B.E. admission pathways after Class 12 PCM [chunk_exam_jee_main_01].\n\n- Pathway: Class 12 PCM -> JEE Main -> B.Tech / B.E.\n- Official portal verified via NTA.",
+      refused: false,
+      cached: true,
+      citations: [
+        {
+          chunk_id: "chunk_exam_jee_main_01",
+          node_id: "exam_jee_main",
+          title: "JEE Main Exam Overview",
+          source_url: "https://jeemain.nta.nic.in/",
+          collected_at: "2026-02-01",
+        },
+      ],
+      has_mock_data: false,
+    };
+    return { status: 200, body: response };
+  }
+
+  const response: AdvisorQueryResponse = {
+    answer:
+      "Data Analyst is a Green-tier role (Market Momentum 71.45) with an entry-level median salary of INR 5.5 LPA [chunk_role_data_analyst_01].\n\n- Core skills: SQL, Python (pandas / NumPy), and Power BI.\n- Typical self-paced preparation window: 6 months.",
+    refused: false,
+    cached: false,
+    citations: [
+      {
+        chunk_id: "chunk_role_data_analyst_01",
+        node_id: "role_data_analyst",
+        title: "Data Analyst Overview & Salary Profile",
+        source_url: "https://www.ncs.gov.in/",
+        collected_at: "2026-02-01",
+      },
+    ],
+    has_mock_data: false,
+  };
+  return { status: 200, body: response };
+}
+
 export async function mockPathPulseApi(page: Page): Promise<MockApiRecorder> {
   const recorder: MockApiRecorder = {
     submittedFlags: [],
     roiCalculations: [],
     skillGapSimulations: [],
     searchQueries: [],
+    advisorQueries: [],
   };
 
   const handleApiRoute = async (route: Route) => {
@@ -797,11 +916,40 @@ export async function mockPathPulseApi(page: Page): Promise<MockApiRecorder> {
     const detailMatch = /^\/api\/v1\/nodes\/([^/]+)$/.exec(pathname);
     if (detailMatch) {
       const nodeId = decodeURIComponent(detailMatch[1]);
-      if (nodeId === "role_data_analyst") {
+      if (nodeId === "missing_node_id") {
+        await fulfillJson(route, 404, {
+          detail: `Node '${nodeId}' was not found.`,
+        });
+      } else if (nodeId === "role_data_analyst") {
         await fulfillJson(route, 200, DATA_ANALYST_DETAIL_FIXTURE);
       } else {
         await fulfillJson(route, 200, buildGenericDetailFixture(nodeId));
       }
+      return;
+    }
+
+    if (pathname === "/api/v1/advisor/query" && request.method() === "POST") {
+      const parsed: unknown = request.postDataJSON();
+      if (
+        typeof parsed === "object" &&
+        parsed !== null &&
+        "question" in parsed &&
+        typeof (parsed as { question?: unknown }).question === "string"
+      ) {
+        const advisorPayload = parsed as AdvisorQueryRequest;
+        recorder.advisorQueries.push(advisorPayload);
+        const computed = computeMockAdvisor(advisorPayload);
+        await fulfillJson(
+          route,
+          computed.status,
+          computed.body,
+          computed.headers
+        );
+        return;
+      }
+      await fulfillJson(route, 422, {
+        detail: "Invalid advisor query payload.",
+      });
       return;
     }
 

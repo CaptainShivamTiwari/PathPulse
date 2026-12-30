@@ -271,3 +271,24 @@ export interface SearchResponse {
   has_mock_data: boolean;
   results: SearchResultItem[];
 }
+
+export interface AdvisorCitationItem {
+  chunk_id: string;
+  node_id: string | null;
+  title: string;
+  source_url: string;
+  collected_at: string;
+}
+
+export interface AdvisorQueryRequest {
+  question: string;
+  node_id?: string | null;
+}
+
+export interface AdvisorQueryResponse {
+  answer: string;
+  refused: boolean;
+  cached: boolean;
+  citations: AdvisorCitationItem[];
+  has_mock_data: boolean;
+}

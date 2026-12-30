@@ -1,4 +1,7 @@
 import type {
+  AdvisorCitationItem,
+  AdvisorQueryRequest,
+  AdvisorQueryResponse,
   AudienceMode,
   ContentFlagCreateRequest,
   ContentFlagCreateResponse,
@@ -19,13 +22,39 @@ export type ApiErrorKind = "http" | "network" | "timeout" | "invalid_payload";
 export class ApiClientError extends Error {
   readonly kind: ApiErrorKind;
   readonly status?: number;
+  readonly retryAfterSeconds?: number;
 
-  constructor(message: string, kind: ApiErrorKind, status?: number) {
+  constructor(
+    message: string,
+    kind: ApiErrorKind,
+    status?: number,
+    retryAfterSeconds?: number
+  ) {
     super(message);
     this.name = "ApiClientError";
     this.kind = kind;
     this.status = status;
+    this.retryAfterSeconds = retryAfterSeconds;
   }
+}
+
+function parseRetryAfterSeconds(headerValue: string | null): number | undefined {
+  if (!headerValue) {
+    return undefined;
+  }
+  const trimmed = headerValue.trim();
+  if (!trimmed) {
+    return undefined;
+  }
+  if (/^\d+$/.test(trimmed)) {
+    const parsed = Number.parseInt(trimmed, 10);
+    return Number.isFinite(parsed) ? Math.max(1, parsed) : undefined;
+  }
+  const parsedDateMs = Date.parse(trimmed);
+  if (Number.isFinite(parsedDateMs)) {
+    return Math.max(1, Math.ceil((parsedDateMs - Date.now()) / 1000));
+  }
+  return undefined;
 }
 
 export function resolveApiBaseUrl(): string {
@@ -186,6 +215,33 @@ function isSearchResponse(value: unknown): value is SearchResponse {
   );
 }
 
+function isAdvisorCitationItem(value: unknown): value is AdvisorCitationItem {
+  if (!isRecord(value)) {
+    return false;
+  }
+  return (
+    typeof value.chunk_id === "string" &&
+    (value.node_id === null || typeof value.node_id === "string") &&
+    typeof value.title === "string" &&
+    typeof value.source_url === "string" &&
+    typeof value.collected_at === "string"
+  );
+}
+
+function isAdvisorQueryResponse(value: unknown): value is AdvisorQueryResponse {
+  if (!isRecord(value)) {
+    return false;
+  }
+  return (
+    typeof value.answer === "string" &&
+    typeof value.refused === "boolean" &&
+    typeof value.cached === "boolean" &&
+    Array.isArray(value.citations) &&
+    value.citations.every(isAdvisorCitationItem) &&
+    typeof value.has_mock_data === "boolean"
+  );
+}
+
 interface RequestOptions {
   method?: "GET" | "POST";
   body?: string;
@@ -231,7 +287,10 @@ async function requestJsonWithTimeout<T>(
     });
 
     if (!response.ok) {
-      let detail = `API request failed with HTTP ${response.status}.`;
+      let detail =
+        response.status === 503
+          ? "The AI Advisor is temporarily unavailable due to an upstream service issue. Please try again later."
+          : `API request failed with HTTP ${response.status}.`;
       try {
         const errorBody: unknown = await response.json();
         if (isRecord(errorBody) && typeof errorBody.detail === "string") {
@@ -240,7 +299,10 @@ async function requestJsonWithTimeout<T>(
       } catch {
         // Ignore non-JSON error body.
       }
-      throw new ApiClientError(detail, "http", response.status);
+      const retryAfterSeconds = parseRetryAfterSeconds(
+        response.headers.get("Retry-After")
+      );
+      throw new ApiClientError(detail, "http", response.status, retryAfterSeconds);
     }
 
     const payload: unknown = await response.json();
@@ -395,5 +457,22 @@ export async function searchNodes(
     `${baseUrl}/api/v1/search?${query.toString()}`,
     isSearchResponse,
     { signal }
+  );
+}
+
+export async function queryAdvisor(
+  payload: AdvisorQueryRequest,
+  signal?: AbortSignal
+): Promise<AdvisorQueryResponse> {
+  const baseUrl = resolveApiBaseUrl();
+  return requestJsonWithTimeout(
+    `${baseUrl}/api/v1/advisor/query`,
+    isAdvisorQueryResponse,
+    {
+      method: "POST",
+      body: JSON.stringify(payload),
+      signal,
+      timeoutMs: 30000,
+    }
   );
 }

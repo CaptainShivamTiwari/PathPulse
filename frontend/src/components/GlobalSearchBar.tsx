@@ -49,6 +49,7 @@ const TIER_OPTIONS: ReadonlyArray<{
 
 export interface GlobalSearchBarProps {
   activeMode: AudienceMode;
+  shortcutsDisabled?: boolean;
   onSelectResult: (item: SearchResultItem) => void;
   onSearchMockChange: (hasMock: boolean) => void;
 }
@@ -61,6 +62,7 @@ interface SearchFetchState {
 
 export function GlobalSearchBar({
   activeMode,
+  shortcutsDisabled = false,
   onSelectResult,
   onSearchMockChange,
 }: GlobalSearchBarProps) {
@@ -88,9 +90,12 @@ export function GlobalSearchBar({
   const results = isSettled ? searchState.results : [];
   const error = isSettled ? searchState.error : null;
 
-  // Global Ctrl+K / Cmd+K shortcut to focus search
+  // Global Ctrl+K / Cmd+K shortcut to focus search (disabled while Advisor modal is open)
   useEffect(() => {
     const handleGlobalKeyDown = (event: KeyboardEvent) => {
+      if (shortcutsDisabled) {
+        return;
+      }
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
         event.preventDefault();
         inputRef.current?.focus();
@@ -103,7 +108,7 @@ export function GlobalSearchBar({
 
     window.addEventListener("keydown", handleGlobalKeyDown);
     return () => window.removeEventListener("keydown", handleGlobalKeyDown);
-  }, [query]);
+  }, [query, shortcutsDisabled]);
 
   // Outside-click dismissal (never premature onBlur so result/filter clicks register cleanly)
   useEffect(() => {
@@ -267,7 +272,7 @@ export function GlobalSearchBar({
     <div
       ref={containerRef}
       onKeyDown={handleContainerKeyDown}
-      className="relative flex-1 sm:w-72 lg:w-80 lg:flex-initial"
+      className="relative w-full min-w-[240px] max-w-full flex-1 sm:w-72 sm:min-w-[280px] lg:w-80 lg:min-w-[300px] lg:flex-initial"
     >
       <Search
         className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
@@ -303,7 +308,9 @@ export function GlobalSearchBar({
         aria-autocomplete="list"
         aria-activedescendant={activeDescendantId}
         placeholder="Search paths, exams, roles..."
-        className="min-h-[44px] w-full rounded-xl border border-slate-300 bg-white pl-9 pr-16 text-sm text-slate-900 placeholder:text-slate-400 focus:border-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-900/15"
+        className={`min-h-[44px] w-full max-w-full text-ellipsis rounded-xl border border-slate-300 bg-white pl-9 text-sm text-slate-900 placeholder:text-slate-400 focus:border-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-900/15 ${
+          query.length > 0 ? "pr-12" : "pr-20"
+        }`}
       />
 
       {query.length > 0 ? (
