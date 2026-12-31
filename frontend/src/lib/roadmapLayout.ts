@@ -22,26 +22,57 @@ export interface RoadmapFlowNodeData extends Record<string, unknown> {
   onInspectMomentum: (nodeId: string) => void;
 }
 
+export interface SkillGapOverlaySets {
+  targetRoleId: string;
+  completedSkillIds: Set<string>;
+  missingSkillIds: Set<string>;
+  recommendedProjectIds: Set<string>;
+}
+
+export function createSkillGapOverlaySets(
+  result: SkillGapSimulateResponse | null
+): SkillGapOverlaySets | null {
+  if (!result) {
+    return null;
+  }
+  return {
+    targetRoleId: result.target_role_id,
+    completedSkillIds: new Set(result.completed_skill_ids),
+    missingSkillIds: new Set(result.missing_bridge_skill_ids),
+    recommendedProjectIds: new Set(result.recommended_project_ids),
+  };
+}
+
+export function resolveSkillGapOverlayStateFromSets(
+  nodeId: string,
+  sets: SkillGapOverlaySets | null
+): SkillGapOverlayState | null {
+  if (!sets) {
+    return null;
+  }
+  if (nodeId === sets.targetRoleId) {
+    return "target";
+  }
+  if (sets.completedSkillIds.has(nodeId)) {
+    return "completed";
+  }
+  if (sets.missingSkillIds.has(nodeId)) {
+    return "missing";
+  }
+  if (sets.recommendedProjectIds.has(nodeId)) {
+    return "project";
+  }
+  return "unrelated";
+}
+
 export function resolveSkillGapOverlayState(
   nodeId: string,
   result: SkillGapSimulateResponse | null
 ): SkillGapOverlayState | null {
-  if (!result) {
-    return null;
-  }
-  if (nodeId === result.target_role_id) {
-    return "target";
-  }
-  if (result.completed_skill_ids.includes(nodeId)) {
-    return "completed";
-  }
-  if (result.missing_bridge_skill_ids.includes(nodeId)) {
-    return "missing";
-  }
-  if (result.recommended_project_ids.includes(nodeId)) {
-    return "project";
-  }
-  return "unrelated";
+  return resolveSkillGapOverlayStateFromSets(
+    nodeId,
+    createSkillGapOverlaySets(result)
+  );
 }
 
 export type RoadmapFlowNode = Node<RoadmapFlowNodeData, "roadmapNode">;

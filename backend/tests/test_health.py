@@ -259,3 +259,51 @@ def test_configure_logging_sets_info_level() -> None:
     finally:
         app_logger.setLevel(prev_app_level)
         backend_app_logger.setLevel(prev_backend_level)
+
+
+def test_security_and_cache_headers_and_cors_preflight() -> None:
+    """Verify API security headers, no-store on /health, and tightened CORS preflight."""
+    app.dependency_overrides[get_db_health] = lambda: DbHealthStatus(connected=True)
+    client = TestClient(app)
+
+    health_resp = client.get("/health")
+    assert health_resp.status_code == 200
+    assert health_resp.headers.get("x-content-type-options") == "nosniff"
+    assert health_resp.headers.get("x-frame-options") == "DENY"
+    assert health_resp.headers.get("referrer-policy") == "strict-origin-when-cross-origin"
+    assert (
+        health_resp.headers.get("permissions-policy") == "camera=(), microphone=(), geolocation=()"
+    )
+    assert health_resp.headers.get("cache-control") == "no-store"
+
+    api_health = client.get("/api/v1/health")
+    assert api_health.status_code == 200
+    assert api_health.headers.get("cache-control") == "no-store"
+
+    preflight = client.options(
+        "/api/v1/advisor/query",
+        headers={
+            "Origin": "http://localhost:3000",
+            "Access-Control-Request-Method": "POST",
+            "Access-Control-Request-Headers": "Content-Type",
+        },
+    )
+    assert preflight.status_code == 200
+    allowed_methods = preflight.headers.get("access-control-allow-methods", "")
+    assert "GET" in allowed_methods
+    assert "POST" in allowed_methods
+    assert "OPTIONS" in allowed_methods
+    assert "DELETE" not in allowed_methods
+    allowed_headers = preflight.headers.get("access-control-allow-headers", "").lower()
+    assert "accept" in allowed_headers
+    assert "content-type" in allowed_headers
+    assert "x-custom-unlisted" not in allowed_headers
+
+    disallowed_preflight = client.options(
+        "/api/v1/advisor/query",
+        headers={
+            "Origin": "http://localhost:3000",
+            "Access-Control-Request-Method": "DELETE",
+        },
+    )
+    assert disallowed_preflight.status_code == 400

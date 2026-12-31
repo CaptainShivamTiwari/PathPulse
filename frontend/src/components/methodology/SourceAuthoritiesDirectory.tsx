@@ -85,7 +85,7 @@ export function SourceAuthoritiesDirectory({
               Verified Source Authorities Directory
             </h2>
           </div>
-          <p className="mt-1 text-sm text-slate-600">
+          <p aria-live="polite" className="mt-1 text-sm text-slate-600">
             Showing <strong>{filteredSources.length}</strong> of{" "}
             <strong>{sources.length}</strong> canonical public authorities.
           </p>
@@ -118,7 +118,7 @@ export function SourceAuthoritiesDirectory({
             onChange={(event) => setQuery(event.target.value)}
             placeholder="Search publisher, title, table (e.g. roi_profiles)..."
             aria-label="Search verified source authorities"
-            className="min-h-[44px] w-full rounded-xl border border-slate-300 bg-white pl-9 pr-12 text-sm text-[#0F172A] placeholder:text-slate-400 focus:border-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-900/15"
+            className="min-h-[44px] w-full rounded-xl border border-slate-300 bg-white pl-9 pr-12 text-sm text-[#0F172A] placeholder:text-slate-500 focus:border-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-900/15"
           />
           {query.length > 0 && (
             <button
@@ -234,7 +234,7 @@ export function SourceAuthoritiesDirectory({
                       <ExternalLink className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                     </a>
                   ) : (
-                    <span className="font-mono text-[10px] text-slate-400">
+                    <span className="font-mono text-[10px] text-slate-600">
                       URL unavailable
                     </span>
                   )}

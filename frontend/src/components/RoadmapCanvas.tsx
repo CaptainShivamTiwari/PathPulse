@@ -12,13 +12,14 @@ import {
   useNodesState,
   useReactFlow,
 } from "@xyflow/react";
-import type { Edge, Node } from "@xyflow/react";
+import type { Edge, Node, NodeMouseHandler, Viewport } from "@xyflow/react";
 import { AlertCircle, Loader2, Maximize2, RefreshCw } from "lucide-react";
 import { RoadmapNodeCard } from "@/components/RoadmapNodeCard";
 import {
   buildRoadmapFlowGraph,
+  createSkillGapOverlaySets,
   EDGE_VISUAL_STYLES,
-  resolveSkillGapOverlayState,
+  resolveSkillGapOverlayStateFromSets,
 } from "@/lib/roadmapLayout";
 import type { RoadmapFlowNode } from "@/lib/roadmapLayout";
 import type { TierFilterValue } from "@/lib/urlState";
@@ -59,6 +60,12 @@ const TIER_FILTER_OPTIONS: ReadonlyArray<{
 const NODE_TYPES = {
   roadmapNode: RoadmapNodeCard,
 };
+
+const FIT_VIEW_OPTIONS = { padding: 0.18 };
+const CANVAS_STYLE = { backgroundColor: "#F8FAFC" };
+const PRO_OPTIONS = { hideAttribution: true };
+const ZOOM_OUT_HINT_THRESHOLD = 0.35;
+const NOOP_NODE_ACTION = () => {};
 
 const EDGE_LEGEND_ORDER: readonly EdgeType[] = [
   "pathway",
@@ -143,10 +150,10 @@ function FitViewOnGraphChange({
 }
 
 function FocusNodeOnRequest({
-  nodes,
+  nodeIds,
   focusRequest,
 }: {
-  nodes: RoadmapFlowNode[];
+  nodeIds: ReadonlySet<string>;
   focusRequest: CanvasFocusRequest | null;
 }) {
   const { fitView } = useReactFlow();
@@ -156,21 +163,20 @@ function FocusNodeOnRequest({
     if (!focusRequest || focusRequest.nonce === lastHandledNonceRef.current) {
       return;
     }
-    const targetNode = nodes.find((node) => node.id === focusRequest.nodeId);
-    if (!targetNode) {
+    if (!nodeIds.has(focusRequest.nodeId)) {
       return;
     }
     lastHandledNonceRef.current = focusRequest.nonce;
     const frameId = window.requestAnimationFrame(() => {
       void fitView({
-        nodes: [{ id: targetNode.id }],
+        nodes: [{ id: focusRequest.nodeId }],
         padding: 0.45,
         maxZoom: 1.15,
         duration: 300,
       });
     });
     return () => window.cancelAnimationFrame(frameId);
-  }, [fitView, focusRequest, nodes]);
+  }, [fitView, focusRequest, nodeIds]);
 
   return null;
 }
@@ -270,6 +276,7 @@ function RoadmapCanvasInner({
   onRetry,
 }: RoadmapCanvasProps) {
   const [hoveredNodeId, setHoveredNodeId] = useState<string | null>(null);
+  const [zoomPercent, setZoomPercent] = useState<number | null>(null);
   const fitViewActionRef = useRef<(() => void) | null>(null);
 
   const activeTierFilter: TierFilterValue =
@@ -283,6 +290,37 @@ function RoadmapCanvasInner({
     fitViewActionRef.current?.();
   }, []);
 
+  const handleNodeClick = useCallback<NodeMouseHandler<RoadmapFlowNode>>(
+    (_event, node) => {
+      onSelectNode(node.id);
+    },
+    [onSelectNode]
+  );
+
+  const handleNodeMouseEnter = useCallback<NodeMouseHandler<RoadmapFlowNode>>(
+    (_event, node) => {
+      setHoveredNodeId((prev) => (prev === node.id ? prev : node.id));
+    },
+    []
+  );
+
+  const handleNodeMouseLeave = useCallback(() => {
+    setHoveredNodeId(null);
+  }, []);
+
+  const handlePaneClick = useCallback(() => {
+    setHoveredNodeId(null);
+  }, []);
+
+  const handleMoveEnd = useCallback(
+    (_event: MouseEvent | TouchEvent | null, viewport: Viewport) => {
+      const nextPercent = Math.round(viewport.zoom * 100);
+      setZoomPercent((prev) => (prev === nextPercent ? prev : nextPercent));
+    },
+    []
+  );
+
+  // Run expensive dagre.layout() strictly when the roadmap payload changes.
   const baseGraph = useMemo(() => {
     if (!roadmap) {
       return { nodes: [] as RoadmapFlowNode[], edges: [] as Edge[] };
@@ -290,14 +328,27 @@ function RoadmapCanvasInner({
     return buildRoadmapFlowGraph(
       roadmap.nodes,
       roadmap.edges,
-      selectedNodeId,
-      onSelectNode,
-      onInspectMomentum,
-      skillGapResult
+      null,
+      NOOP_NODE_ACTION,
+      NOOP_NODE_ACTION,
+      null
     );
-    // Selection and overlay states update in-place below to preserve dragged positions.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [roadmap, onSelectNode, onInspectMomentum]);
+  }, [roadmap]);
+
+  const roadmapNodeIds = useMemo(() => {
+    const ids = new Set<string>();
+    if (roadmap) {
+      for (const node of roadmap.nodes) {
+        ids.add(node.node_id);
+      }
+    }
+    return ids;
+  }, [roadmap]);
+
+  const skillGapSets = useMemo(
+    () => createSkillGapOverlaySets(skillGapResult),
+    [skillGapResult]
+  );
 
   const [nodes, setNodes, onNodesChange] = useNodesState<RoadmapFlowNode>(
     baseGraph.nodes
@@ -314,7 +365,7 @@ function RoadmapCanvasInner({
     useMemo(() => {
       const nodeIds = new Set<string>();
       const edgeIds = new Set<string>();
-      if (skillGapResult || !roadmap) {
+      if (skillGapSets || !roadmap) {
         return {
           highlightedNodeIds: nodeIds,
           highlightedEdgeIds: edgeIds,
@@ -322,7 +373,7 @@ function RoadmapCanvasInner({
         };
       }
       const focusId = hoveredNodeId ?? selectedNodeId;
-      if (!focusId || !roadmap.nodes.some((n) => n.node_id === focusId)) {
+      if (!focusId || !roadmapNodeIds.has(focusId)) {
         return {
           highlightedNodeIds: nodeIds,
           highlightedEdgeIds: edgeIds,
@@ -342,14 +393,16 @@ function RoadmapCanvasInner({
         highlightedEdgeIds: edgeIds,
         hasActivePathHighlight: true,
       };
-    }, [hoveredNodeId, selectedNodeId, skillGapResult, roadmap]);
+    }, [hoveredNodeId, selectedNodeId, skillGapSets, roadmap, roadmapNodeIds]);
 
   useEffect(() => {
-    setNodes((prev) =>
-      prev.map((node) => {
-        const overlayState = resolveSkillGapOverlayState(
+    setNodes((prev) => {
+      let changed = false;
+      const next = prev.map((node) => {
+        const isSelected = node.id === selectedNodeId;
+        const overlayState = resolveSkillGapOverlayStateFromSets(
           node.id,
-          skillGapResult
+          skillGapSets
         );
         let isPathHighlighted = false;
         let isDimmed = false;
@@ -365,74 +418,87 @@ function RoadmapCanvasInner({
           }
         }
 
+        if (
+          node.selected === isSelected &&
+          node.data.isSelected === isSelected &&
+          node.data.overlayState === overlayState &&
+          (node.data.isPathHighlighted ?? false) === isPathHighlighted &&
+          (node.data.isDimmed ?? false) === isDimmed &&
+          node.data.onSelectNode === onSelectNode &&
+          node.data.onInspectMomentum === onInspectMomentum
+        ) {
+          return node;
+        }
+
+        changed = true;
         return {
           ...node,
-          selected: node.id === selectedNodeId,
+          selected: isSelected,
           data: {
             ...node.data,
-            isSelected: node.id === selectedNodeId,
+            isSelected,
             overlayState,
             isPathHighlighted,
             isDimmed,
+            onSelectNode,
+            onInspectMomentum,
           },
         };
-      })
-    );
+      });
+      return changed ? next : prev;
+    });
   }, [
     selectedNodeId,
-    skillGapResult,
+    skillGapSets,
     hasActivePathHighlight,
     highlightedNodeIds,
     activeTierFilter,
+    onSelectNode,
+    onInspectMomentum,
     setNodes,
   ]);
 
   useEffect(() => {
-    setEdges((prev) =>
-      prev.map((edge) => {
-        if (skillGapResult) {
-          return {
-            ...edge,
-            style: {
-              ...(edge.style ?? {}),
-              opacity: 1,
-              strokeWidth: 2,
-            },
-          };
-        }
-        if (hasActivePathHighlight) {
+    setEdges((prev) => {
+      let changed = false;
+      const next = prev.map((edge) => {
+        let nextOpacity = 1;
+        let nextStrokeWidth = 2;
+
+        if (skillGapSets) {
+          nextOpacity = 1;
+          nextStrokeWidth = 2;
+        } else if (hasActivePathHighlight) {
           const isConnected = highlightedEdgeIds.has(edge.id);
-          return {
-            ...edge,
-            style: {
-              ...(edge.style ?? {}),
-              opacity: isConnected ? 1 : 0.16,
-              strokeWidth: isConnected ? 2.75 : 1.75,
-            },
-          };
+          nextOpacity = isConnected ? 1 : 0.16;
+          nextStrokeWidth = isConnected ? 2.75 : 1.75;
+        } else if (activeTierFilter !== "all") {
+          nextOpacity = 0.35;
+          nextStrokeWidth = 1.75;
         }
-        if (activeTierFilter !== "all") {
-          return {
-            ...edge,
-            style: {
-              ...(edge.style ?? {}),
-              opacity: 0.35,
-              strokeWidth: 1.75,
-            },
-          };
+
+        const currentStyle = edge.style;
+        if (
+          currentStyle?.opacity === nextOpacity &&
+          currentStyle?.strokeWidth === nextStrokeWidth
+        ) {
+          return edge;
         }
+
+        changed = true;
         return {
           ...edge,
           style: {
-            ...(edge.style ?? {}),
-            opacity: 1,
-            strokeWidth: 2,
+            ...(currentStyle ?? {}),
+            opacity: nextOpacity,
+            strokeWidth: nextStrokeWidth,
           },
         };
-      })
-    );
+      });
+      return changed ? next : prev;
+    });
   }, [
-    skillGapResult,
+    skillGapSets,
     hasActivePathHighlight,
     highlightedEdgeIds,
     activeTierFilter,
@@ -444,9 +510,10 @@ function RoadmapCanvasInner({
     : mode;
 
   const suppressAutoFit = Boolean(
-    focusRequest &&
-      roadmap?.nodes.some((node) => node.node_id === focusRequest.nodeId)
+    focusRequest && roadmapNodeIds.has(focusRequest.nodeId)
   );
+  const isZoomedOut =
+    zoomPercent !== null && zoomPercent / 100 < ZOOM_OUT_HINT_THRESHOLD;
 
   return (
     <div className="flex flex-1 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
@@ -520,8 +587,9 @@ function RoadmapCanvasInner({
 
         <div className="flex items-center gap-2">
           {roadmap && (
-            <span className="hidden font-mono text-[11px] text-slate-500 sm:inline">
+            <span className="hidden font-mono text-[11px] text-slate-600 sm:inline">
               {roadmap.nodes.length} nodes • {roadmap.edges.length} edges
+              {zoomPercent !== null ? ` • ${zoomPercent}%` : ""}
             </span>
           )}
           <button
@@ -596,48 +664,67 @@ function RoadmapCanvasInner({
         )}
 
         {!error && roadmap && roadmap.nodes.length > 0 && (
-          <ReactFlow
-            className="light"
-            nodes={nodes}
-            edges={edges}
-            nodeTypes={NODE_TYPES}
-            onNodesChange={onNodesChange}
-            onEdgesChange={onEdgesChange}
-            onNodeClick={(_event, node) => onSelectNode(node.id)}
-            onNodeMouseEnter={(_event, node) => setHoveredNodeId(node.id)}
-            onNodeMouseLeave={() => setHoveredNodeId(null)}
-            onPaneClick={() => setHoveredNodeId(null)}
-            fitView
-            fitViewOptions={{ padding: 0.18 }}
-            minZoom={0.15}
-            maxZoom={1.75}
-            style={{ backgroundColor: "#F8FAFC" }}
-            proOptions={{ hideAttribution: true }}
-          >
-            <Background
-              variant={BackgroundVariant.Dots}
-              bgColor="#F8FAFC"
-              gap={20}
-              size={1.25}
-              color="#CBD5E1"
-            />
-            <Controls position="bottom-left" showInteractive={false} />
-            <MiniMap
-              position="bottom-right"
-              bgColor="#FFFFFF"
-              maskColor="rgba(248, 250, 252, 0.72)"
-              pannable
-              zoomable
-              nodeStrokeWidth={2}
-              nodeColor={getMiniMapNodeColor}
-            />
-            <FitViewActionBridge onRegister={registerFitViewAction} />
-            <FitViewOnGraphChange
-              graphKey={graphKey}
-              suppressAutoFit={suppressAutoFit}
-            />
-            <FocusNodeOnRequest nodes={nodes} focusRequest={focusRequest} />
-          </ReactFlow>
+          <>
+            <ReactFlow
+              className="light"
+              nodes={nodes}
+              edges={edges}
+              nodeTypes={NODE_TYPES}
+              onNodesChange={onNodesChange}
+              onEdgesChange={onEdgesChange}
+              onNodeClick={handleNodeClick}
+              onNodeMouseEnter={handleNodeMouseEnter}
+              onNodeMouseLeave={handleNodeMouseLeave}
+              onPaneClick={handlePaneClick}
+              onMoveEnd={handleMoveEnd}
+              fitView
+              fitViewOptions={FIT_VIEW_OPTIONS}
+              minZoom={0.15}
+              maxZoom={1.75}
+              style={CANVAS_STYLE}
+              proOptions={PRO_OPTIONS}
+            >
+              <Background
+                variant={BackgroundVariant.Dots}
+                bgColor="#F8FAFC"
+                gap={20}
+                size={1.25}
+                color="#CBD5E1"
+              />
+              <Controls position="bottom-left" showInteractive={false} />
+              <MiniMap
+                position="bottom-right"
+                ariaLabel="Roadmap overview minimap"
+                bgColor="#FFFFFF"
+                maskColor="rgba(248, 250, 252, 0.72)"
+                pannable
+                zoomable
+                nodeStrokeWidth={2}
+                nodeStrokeColor="#475569"
+                nodeColor={getMiniMapNodeColor}
+              />
+              <FitViewActionBridge onRegister={registerFitViewAction} />
+              <FitViewOnGraphChange
+                graphKey={graphKey}
+                suppressAutoFit={suppressAutoFit}
+              />
+              <FocusNodeOnRequest
+                nodeIds={roadmapNodeIds}
+                focusRequest={focusRequest}
+              />
+            </ReactFlow>
+
+            {isZoomedOut && (
+              <div
+                role="status"
+                aria-live="polite"
+                data-testid="canvas-zoom-hint"
+                className="pointer-events-none absolute left-1/2 top-3 z-10 -translate-x-1/2 rounded-full border border-slate-300 bg-white/95 px-3 py-1 text-[11px] font-medium text-slate-700 shadow-xs backdrop-blur-xs"
+              >
+                Zoomed out ({zoomPercent}%) — click any node or zoom in to read labels
+              </div>
+            )}
+          </>
         )}
       </div>
     </div>

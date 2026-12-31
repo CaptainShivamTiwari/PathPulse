@@ -308,7 +308,7 @@ export function GlobalSearchBar({
         aria-autocomplete="list"
         aria-activedescendant={activeDescendantId}
         placeholder="Search paths, exams, roles..."
-        className={`min-h-[44px] w-full max-w-full text-ellipsis rounded-xl border border-slate-300 bg-white pl-9 text-sm text-slate-900 placeholder:text-slate-400 focus:border-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-900/15 ${
+        className={`min-h-[44px] w-full max-w-full text-ellipsis rounded-xl border border-slate-300 bg-white pl-9 text-sm text-slate-900 placeholder:text-slate-500 focus:border-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-900/15 ${
           query.length > 0 ? "pr-12" : "pr-20"
         }`}
       />
@@ -324,7 +324,7 @@ export function GlobalSearchBar({
           <X className="h-4 w-4" aria-hidden="true" />
         </button>
       ) : (
-        <kbd className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 font-mono text-[11px] font-medium text-slate-500">
+        <kbd className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 font-mono text-[11px] font-medium text-slate-600">
           Ctrl+K
         </kbd>
       )}

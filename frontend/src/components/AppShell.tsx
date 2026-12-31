@@ -1497,6 +1497,12 @@ export function AppShell() {
         data-print-hide="true"
         className="min-h-screen bg-[#F8FAFC] text-[#0F172A]"
       >
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-[#0F172A] focus:px-4 focus:py-2.5 focus:text-sm focus:font-semibold focus:text-white focus:outline-2 focus:outline-offset-2 focus:outline-sky-400"
+      >
+        Skip to main content
+      </a>
       {/* Top Application Header */}
       <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
@@ -1523,7 +1529,7 @@ export function AppShell() {
               <span className="block text-lg font-bold tracking-tight text-[#0F172A]">
                 PathPulse
               </span>
-              <span className="hidden text-xs font-medium text-slate-500 sm:block">
+              <span className="hidden text-xs font-medium text-slate-600 sm:block">
                 Career Intelligence Platform
               </span>
             </div>
@@ -1659,7 +1665,11 @@ export function AppShell() {
       />
 
       {/* Main Interactive Workspace */}
-      <main className="mx-auto w-full max-w-7xl px-3 py-3 sm:px-6 sm:py-3.5">
+      <main
+        id="main-content"
+        tabIndex={-1}
+        className="mx-auto w-full max-w-7xl px-3 py-3 focus:outline-none sm:px-6 sm:py-3.5"
+      >
         <div
           id="workspace-panel"
           role="tabpanel"
@@ -1673,7 +1683,7 @@ export function AppShell() {
               <h1 className="text-base font-bold tracking-tight text-[#0F172A] sm:text-lg">
                 {activeContent.label}
               </h1>
-              <span className="hidden text-xs text-slate-500 lg:inline">
+              <span className="hidden text-xs text-slate-600 lg:inline">
                 {activeContent.description}
               </span>
             </div>
@@ -1731,7 +1741,7 @@ export function AppShell() {
                 aria-expanded={scoreInfoOpen}
                 aria-label="How this score works"
                 onClick={() => setScoreInfoOpen((prev) => !prev)}
-                className="inline-flex min-h-[32px] min-w-[32px] cursor-pointer items-center justify-center rounded-full border border-slate-200 bg-slate-50 text-slate-600 transition hover:border-slate-400 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
+                className="inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-full border border-slate-200 bg-slate-50 text-slate-600 transition hover:border-slate-400 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
               >
                 <HelpCircle className="h-4 w-4" aria-hidden="true" />
               </button>
@@ -1756,7 +1766,7 @@ export function AppShell() {
                 type="button"
                 onClick={() => setScoreInfoOpen(false)}
                 aria-label="Dismiss score info"
-                className="inline-flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center rounded text-sky-800 hover:bg-sky-100"
+                className="inline-flex min-h-[44px] min-w-[44px] shrink-0 cursor-pointer items-center justify-center rounded-lg text-sky-800 hover:bg-sky-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900 sm:min-h-[36px] sm:min-w-[36px]"
               >
                 <X className="h-3.5 w-3.5" aria-hidden="true" />
               </button>

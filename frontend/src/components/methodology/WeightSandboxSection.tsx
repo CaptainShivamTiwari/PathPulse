@@ -341,7 +341,7 @@ export function WeightSandboxSection({
               </div>
 
               {rationale && (
-                <p className="mt-1 text-[11px] leading-snug text-slate-500">
+                <p className="mt-1 text-[11px] leading-snug text-slate-600">
                   {rationale}
                 </p>
               )}
@@ -464,7 +464,7 @@ export function WeightSandboxSection({
                       <span className="block font-semibold text-[#0F172A]">
                         {role.title}
                       </span>
-                      <span className="font-mono text-[11px] text-slate-500">
+                      <span className="font-mono text-[11px] text-slate-600">
                         Official #{role.official_rank}
                       </span>
                     </td>

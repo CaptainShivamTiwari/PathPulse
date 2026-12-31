@@ -218,3 +218,124 @@ def test_build_chunks_dry_run_and_upsert_with_cache_purge(
     with pytest.raises(ValueError, match="empty chunk list"):
         upsert_knowledge_chunks(empty_conn, [], purge_cache=True, prune_stale=True)
     empty_conn.execute.assert_not_called()
+
+
+def test_embed_chunks_edge_cases_and_cli_error_paths(
+    tmp_path: Any,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """Cover uncovered validation, retry, env-resolution, live-engine, and CLI error branches."""
+    from datetime import date
+
+    from pydantic import ValidationError as PydanticValidationError
+
+    from pipeline.scripts.embed_chunks import (
+        KnowledgeChunkRecord,
+        _compute_retry_delay,
+        _l2_normalize,
+        _load_json_array,
+        resolve_embedding_provider,
+    )
+
+    # 1. KnowledgeChunkRecord rejects blank strings
+    with pytest.raises(PydanticValidationError, match="non-empty"):
+        KnowledgeChunkRecord(
+            chunk_id="   ",
+            node_id=None,
+            title="Valid Title",
+            content="Valid content.",
+            embedding=[0.01] * EMBEDDING_DIMENSION,
+            source_url="https://example.com",
+            collected_at=date(2026, 2, 1),
+            is_mock=False,
+        )
+
+    # 2. _compute_retry_delay falls back on non-numeric or negative Retry-After
+    bad_date_resp = httpx.Response(429, headers={"Retry-After": "Wed, 21 Oct 2026 07:28:00 GMT"})
+    assert _compute_retry_delay(bad_date_resp, attempt=1, base_backoff_seconds=1.0) == 2.0
+    neg_resp = httpx.Response(429, headers={"Retry-After": "-5"})
+    assert _compute_retry_delay(neg_resp, attempt=0, base_backoff_seconds=1.5) == 1.5
+
+    # 3. Zero-norm helper and punctuation-only deterministic hash fallback
+    unit = _l2_normalize([0.0] * EMBEDDING_DIMENSION)
+    assert unit[0] == 1.0 and sum(unit[1:]) == 0.0
+    empty_vec = DeterministicHashEmbeddingProvider().embed_text(
+        "!!! ???", task_type="RETRIEVAL_QUERY"
+    )
+    assert len(empty_vec) == EMBEDDING_DIMENSION
+    assert abs(math.sqrt(sum(v * v for v in empty_vec)) - 1.0) < 1e-6
+
+    # 4. Constructor parameter guards
+    with pytest.raises(ValueError, match="max_retries"):
+        GeminiEmbeddingProvider(api_key="valid-key", max_retries=-1)
+    with pytest.raises(ValueError, match="base_backoff_seconds"):
+        GeminiEmbeddingProvider(api_key="valid-key", base_backoff_seconds=-0.5)
+
+    # 5. Network ConnectError raises LoadError without leaking API key
+    def _network_fail(_request: httpx.Request) -> httpx.Response:
+        raise httpx.ConnectError("connection refused")
+
+    net_provider = GeminiEmbeddingProvider(
+        api_key="super-secret-net-key",
+        transport=httpx.MockTransport(_network_fail),
+    )
+    caplog.clear()
+    with caplog.at_level("WARNING"), pytest.raises(LoadError, match="ConnectError"):
+        net_provider.embed_text("network test", task_type="RETRIEVAL_DOCUMENT")
+    assert "super-secret-net-key" not in caplog.text
+
+    # 6. Missing embedding.values in JSON payload raises LoadError
+    bad_payload_provider = GeminiEmbeddingProvider(
+        api_key="valid-key",
+        transport=httpx.MockTransport(lambda _req: httpx.Response(200, json={"embedding": {}})),
+    )
+    with pytest.raises(LoadError, match="missing `embedding.values`"):
+        bad_payload_provider.embed_text("bad json", task_type="RETRIEVAL_DOCUMENT")
+
+    # 7. _load_json_array rejects non-array JSON files
+    bad_json_file = tmp_path / "not_array.json"
+    bad_json_file.write_text('{"key": "value"}', encoding="utf-8")
+    with pytest.raises(LoadError, match="Expected JSON array"):
+        _load_json_array(bad_json_file)
+
+    # 8. resolve_embedding_provider loads key & model from env_file
+    env_file = tmp_path / ".env"
+    env_file.write_text(
+        "LLM_API_KEY=env-test-key\nLLM_EMBEDDING_MODEL=gemini-embedding-001\n",
+        encoding="utf-8",
+    )
+    monkeypatch.delenv("LLM_API_KEY", raising=False)
+    monkeypatch.delenv("LLM_EMBEDDING_MODEL", raising=False)
+    resolved = resolve_embedding_provider(offline=False, env_file=env_file)
+    assert isinstance(resolved, GeminiEmbeddingProvider)
+
+    # 9. embed_and_load live-engine path commits, prunes, purges cache, and disposes engine
+    mock_conn = MagicMock()
+    exec_result = MagicMock()
+    exec_result.rowcount = 2
+    mock_conn.execute.return_value = exec_result
+
+    mock_engine = MagicMock()
+    mock_engine.begin.return_value.__enter__.return_value = mock_conn
+    monkeypatch.setattr(embed_chunks, "resolve_database_url", lambda _url: "postgresql+psycopg://x")
+    monkeypatch.setattr(embed_chunks, "create_engine", lambda *_a, **_kw: mock_engine)
+
+    live_summary = embed_and_load(
+        raw_dir=DEFAULT_RAW_DIR,
+        dry_run=False,
+        offline=True,
+    )
+    assert live_summary.dry_run is False
+    assert live_summary.cache_purged is True
+    assert live_summary.pruned_chunks == 2
+    mock_engine.dispose.assert_called_once()
+
+    # 10. CLI returns exit code 1 cleanly when embed_and_load raises LoadError
+    def _boom(**_kwargs: Any) -> Any:
+        raise LoadError("simulated failure")
+
+    monkeypatch.setattr(embed_chunks, "embed_and_load", _boom)
+    assert main(["--dry-run", "--offline"]) == 1
+    assert "EMBED CHUNKS FAILED" in capsys.readouterr().err

@@ -16,6 +16,7 @@ from app.core.rate_limit import (
     RateLimitExceededError,
     advisor_rate_limiter,
     extract_client_ip,
+    flags_rate_limiter,
 )
 from app.models.schemas import (
     AdvisorQueryRequest,
@@ -54,6 +55,12 @@ from app.services.roadmap_service import (
 )
 
 router = APIRouter(prefix="/api/v1", tags=["v1"])
+PUBLIC_READ_CACHE_CONTROL = "public, max-age=60, stale-while-revalidate=300"
+
+
+def get_flags_rate_limiter() -> AdvisorRateLimiter:
+    """Return the shared content-flag rate limiter dependency (`10 req/hr/IP`)."""
+    return flags_rate_limiter
 
 
 def _hash_client_ip(request: Request) -> str | None:
@@ -76,6 +83,7 @@ def read_methodology(
 
 @router.get("/roadmaps", response_model=RoadmapResponse)
 def read_roadmap(
+    response: Response,
     mode: Annotated[
         AudienceMode,
         Query(description="Roadmap audience mode ('student' or 'graduate')"),
@@ -85,9 +93,11 @@ def read_roadmap(
 ) -> RoadmapResponse:
     """Return filtered roadmap nodes, attached momentum summaries, and valid edges."""
     try:
-        return get_roadmap(conn, mode=mode, root_id=root_id)
+        result = get_roadmap(conn, mode=mode, root_id=root_id)
     except EntityNotFoundError as exc:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
+    response.headers["Cache-Control"] = PUBLIC_READ_CACHE_CONTROL
+    return result
 
 
 @router.get("/search", response_model=SearchResponse)
@@ -129,25 +139,31 @@ def search_roadmap_nodes(
 @router.get("/nodes/{node_id}", response_model=NodeDetailResponse)
 def read_node_detail(
     node_id: str,
+    response: Response,
     conn: Annotated[Connection, Depends(get_db)],
 ) -> NodeDetailResponse:
     """Return full node metadata, Market Momentum breakdown, ROI tiers, pivots, and projects."""
     try:
-        return get_node_detail(conn, node_id=node_id)
+        result = get_node_detail(conn, node_id=node_id)
     except EntityNotFoundError as exc:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
+    response.headers["Cache-Control"] = PUBLIC_READ_CACHE_CONTROL
+    return result
 
 
 @router.get("/nodes/{node_id}/forecast", response_model=NodeForecastResponse)
 def read_node_forecast(
     node_id: str,
+    response: Response,
     conn: Annotated[Connection, Depends(get_db)],
 ) -> NodeForecastResponse:
     """Return ordered historical demand observations and 95% CI forecast series."""
     try:
-        return get_node_forecast(conn, node_id=node_id)
+        result = get_node_forecast(conn, node_id=node_id)
     except EntityNotFoundError as exc:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
+    response.headers["Cache-Control"] = PUBLIC_READ_CACHE_CONTROL
+    return result
 
 
 @router.post(
@@ -159,14 +175,22 @@ def submit_content_flag(
     payload: ContentFlagCreateRequest,
     request: Request,
     conn: Annotated[Connection, Depends(get_db)],
+    rate_limiter: Annotated[AdvisorRateLimiter, Depends(get_flags_rate_limiter)],
 ) -> ContentFlagCreateResponse:
     """Create a maintainer review flag for outdated or inaccurate node information."""
     try:
+        rate_limiter.check_ip_limit(extract_client_ip(request))
         return create_content_flag(
             conn,
             payload=payload,
             reporter_ip_hash=_hash_client_ip(request),
         )
+    except RateLimitExceededError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail=str(exc),
+            headers={"Retry-After": str(exc.retry_after)},
+        ) from exc
     except EntityNotFoundError as exc:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
 

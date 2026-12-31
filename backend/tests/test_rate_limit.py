@@ -90,3 +90,64 @@ def test_per_ip_rate_limit_isolates_clients_behind_shared_reverse_proxy() -> Non
 
     # Client B behind the exact same reverse proxy still has a fresh 10/hr bucket
     limiter.check_ip_limit(extract_client_ip(client_b_req))
+
+
+def test_extract_client_ip_prefers_cdn_headers_and_validates_ips() -> None:
+    """Prefer CF-Connecting-IP, then True-Client-IP, then first valid X-Forwarded-For IP."""
+    cf_wins = _build_request(
+        headers=[
+            (b"cf-connecting-ip", b"203.0.113.50"),
+            (b"true-client-ip", b"198.51.100.1"),
+            (b"x-forwarded-for", b"192.0.2.9, 10.0.0.1"),
+        ],
+        client=("10.0.0.1", 12345),
+    )
+    assert extract_client_ip(cf_wins) == "203.0.113.50"
+
+    true_client_wins = _build_request(
+        headers=[
+            (b"cf-connecting-ip", b"not-an-ip"),
+            (b"true-client-ip", b" 2001:db8::1 "),
+            (b"x-forwarded-for", b"192.0.2.9, 10.0.0.1"),
+        ],
+        client=("10.0.0.1", 12345),
+    )
+    assert extract_client_ip(true_client_wins) == "2001:db8::1"
+
+    skips_malformed_xff = _build_request(
+        headers=[
+            (b"x-forwarded-for", b"spoofed-value, 999.999.999.999, 198.51.100.42, 10.0.0.1"),
+        ],
+        client=("10.0.0.1", 12345),
+    )
+    assert extract_client_ip(skips_malformed_xff) == "198.51.100.42"
+
+    invalid_everything = _build_request(
+        headers=[
+            (b"cf-connecting-ip", b"garbage"),
+            (b"true-client-ip", b"invalid"),
+            (b"x-forwarded-for", b"bad-ip"),
+        ],
+        client=("testclient", 12345),
+    )
+    assert extract_client_ip(invalid_everything) == "unknown"
+
+
+def test_rate_limiter_prunes_expired_empty_buckets() -> None:
+    """Ensure expired IP buckets are evicted so memory does not grow unboundedly."""
+    now = [100.0]
+    limiter = AdvisorRateLimiter(
+        per_ip_limit=2,
+        per_ip_window_seconds=60,
+        global_daily_limit=10,
+        clock=lambda: now[0],
+    )
+
+    limiter.check_ip_limit("203.0.113.1")
+    limiter.check_ip_limit("203.0.113.2")
+    assert set(limiter._ip_hits.keys()) == {"203.0.113.1", "203.0.113.2"}
+
+    # Advance past the 60s window; next check should prune both stale buckets
+    now[0] = 200.0
+    limiter.check_ip_limit("203.0.113.3")
+    assert set(limiter._ip_hits.keys()) == {"203.0.113.3"}

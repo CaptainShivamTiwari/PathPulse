@@ -40,6 +40,12 @@ body {
   min-height: 36px;
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .react-flow__edge.animated path {
+    animation: none !important;
+  }
+}
+
 @page {
   margin: 14mm;
 }

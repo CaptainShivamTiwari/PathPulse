@@ -16,6 +16,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy.exc import OperationalError
 
 from app.core.db import get_db
+from app.core.rate_limit import flags_rate_limiter
 from app.main import app
 
 
@@ -674,9 +675,11 @@ def _sample_dataset() -> FakeConnection:
 
 @pytest.fixture(autouse=True)
 def reset_dependency_overrides() -> Iterator[None]:
-    """Ensure FastAPI dependency overrides do not leak across tests."""
+    """Ensure FastAPI dependency overrides and rate limiters do not leak across tests."""
+    flags_rate_limiter.reset()
     yield
     app.dependency_overrides.clear()
+    flags_rate_limiter.reset()
 
 
 def test_roadmaps_student_and_graduate_filtering() -> None:
@@ -856,6 +859,51 @@ def test_submit_content_flag_created_not_found_and_validation() -> None:
         },
     )
     assert bad_url.status_code == 422
+
+
+def test_v1_cache_control_and_flags_rate_limit() -> None:
+    """Verify public Cache-Control on read GETs, no-store on POST/flags, and 429 on 11th flag."""
+    fake_conn = _sample_dataset()
+    app.dependency_overrides[get_db] = lambda: fake_conn
+    client = TestClient(app)
+
+    expected_public = "public, max-age=60, stale-while-revalidate=300"
+    assert (
+        client.get("/api/v1/roadmaps", params={"mode": "graduate"}).headers.get("cache-control")
+        == expected_public
+    )
+    assert (
+        client.get("/api/v1/nodes/role_data_analyst").headers.get("cache-control")
+        == expected_public
+    )
+    assert (
+        client.get("/api/v1/nodes/role_data_analyst/forecast").headers.get("cache-control")
+        == expected_public
+    )
+
+    payload = {
+        "node_id": "role_data_analyst",
+        "reason": "stale_salary",
+        "details": "Rate-limit verification flag submission.",
+    }
+    headers = {"X-Forwarded-For": "203.0.113.55"}
+    for _ in range(10):
+        resp = client.post("/api/v1/flags", json=payload, headers=headers)
+        assert resp.status_code == 201
+        assert resp.headers.get("cache-control") == "no-store"
+
+    blocked = client.post("/api/v1/flags", json=payload, headers=headers)
+    assert blocked.status_code == 429
+    assert int(blocked.headers.get("retry-after", "0")) >= 1
+    assert blocked.headers.get("cache-control") == "no-store"
+
+    # Separate IP retains an independent bucket
+    other_ip = client.post(
+        "/api/v1/flags",
+        json=payload,
+        headers={"X-Forwarded-For": "203.0.113.56"},
+    )
+    assert other_ip.status_code == 201
 
 
 def test_get_db_dependency_lifecycle(monkeypatch: pytest.MonkeyPatch) -> None:

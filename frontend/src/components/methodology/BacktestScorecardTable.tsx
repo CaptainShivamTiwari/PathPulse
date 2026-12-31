@@ -123,7 +123,7 @@ export function BacktestScorecardTable({
       {/* Summary Cards */}
       <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <div className="rounded-xl border border-slate-200 bg-slate-50 p-3.5">
-          <span className="block text-[11px] font-bold uppercase tracking-wider text-slate-500">
+          <span className="block text-[11px] font-bold uppercase tracking-wider text-slate-600">
             Mean Holdout MAPE
           </span>
           <span
@@ -132,14 +132,14 @@ export function BacktestScorecardTable({
           >
             {summary.mean_mape !== null ? `${summary.mean_mape.toFixed(2)}%` : "N/A"}
           </span>
-          <span className="mt-0.5 block text-xs text-slate-500">
+          <span className="mt-0.5 block text-xs text-slate-600">
             Across {summary.forecasted_roles_count} distinct role
             {summary.forecasted_roles_count === 1 ? "" : "s"}
           </span>
         </div>
 
         <div className="rounded-xl border border-slate-200 bg-slate-50 p-3.5">
-          <span className="block text-[11px] font-bold uppercase tracking-wider text-slate-500">
+          <span className="block text-[11px] font-bold uppercase tracking-wider text-slate-600">
             Max Holdout MAPE
           </span>
           <span
@@ -148,37 +148,41 @@ export function BacktestScorecardTable({
           >
             {summary.max_mape !== null ? `${summary.max_mape.toFixed(2)}%` : "N/A"}
           </span>
-          <span className="mt-0.5 block text-xs text-slate-500">
+          <span className="mt-0.5 block text-xs text-slate-600">
             Highest single-role holdout error
           </span>
         </div>
 
         <div className="rounded-xl border border-slate-200 bg-slate-50 p-3.5">
-          <span className="block text-[11px] font-bold uppercase tracking-wider text-slate-500">
+          <span className="block text-[11px] font-bold uppercase tracking-wider text-slate-600">
             Forecasted Roles
           </span>
           <span className="mt-1 block font-mono text-2xl font-bold tabular-nums text-[#0F172A]">
             {summary.forecasted_roles_count} / {roles.length}
           </span>
-          <span className="mt-0.5 block text-xs text-slate-500">
+          <span className="mt-0.5 block text-xs text-slate-600">
             Minimum n &ge; {forecast.min_sample_size} years required
           </span>
         </div>
 
         <div className="rounded-xl border border-slate-200 bg-slate-50 p-3.5">
-          <span className="block text-[11px] font-bold uppercase tracking-wider text-slate-500">
+          <span className="block text-[11px] font-bold uppercase tracking-wider text-slate-600">
             Historical Span
           </span>
           <span className="mt-1 block font-mono text-2xl font-bold tabular-nums text-[#0F172A]">
             {historicalYearSpan ?? "N/A"}
           </span>
-          <span className="mt-0.5 block text-xs text-slate-500">
+          <span className="mt-0.5 block text-xs text-slate-600">
             {summary.min_sample_size !== null && summary.max_sample_size !== null
               ? `Sample depth: ${summary.min_sample_size}–${summary.max_sample_size} yrs`
               : "No historical series loaded"}
           </span>
         </div>
       </div>
+
+      <p role="status" aria-live="polite" className="sr-only">
+        Sorted by {sortColumn.replaceAll("_", " ")} ({sortDirection === "asc" ? "ascending" : "descending"}).
+      </p>
 
       {/* Sortable Table */}
       <div className="mt-5 overflow-x-auto rounded-xl border border-slate-200">
@@ -281,7 +285,7 @@ export function BacktestScorecardTable({
                     <span className="block font-semibold text-[#0F172A]">
                       {role.title}
                     </span>
-                    <span className="font-mono text-[11px] text-slate-500">
+                    <span className="font-mono text-[11px] text-slate-600">
                       {role.node_id}
                     </span>
                   </td>
@@ -311,16 +315,16 @@ export function BacktestScorecardTable({
                         <span className="font-bold text-[#0F172A]">
                           {role.forecast_end_index.toFixed(2)}
                         </span>{" "}
-                        <span className="text-slate-500">
+                        <span className="text-slate-600">
                           ({role.forecast_end_year})
                         </span>
-                        <span className="block text-[11px] text-slate-500">
+                        <span className="block text-[11px] text-slate-600">
                           [{role.forecast_ci_lower.toFixed(2)} ..{" "}
                           {role.forecast_ci_upper.toFixed(2)}]
                         </span>
                       </div>
                     ) : (
-                      <span className="text-slate-500">Omitted (n &lt; {forecast.min_sample_size})</span>
+                      <span className="text-slate-600">Omitted (n &lt; {forecast.min_sample_size})</span>
                     )}
                   </td>
                 </tr>

@@ -215,6 +215,13 @@ export function MethodologyView() {
 
   return (
     <div className="min-h-screen overflow-x-hidden bg-[#F8FAFC] text-[#0F172A]">
+      <a
+        href="#main-content"
+        data-print-hide="true"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-[#0F172A] focus:px-4 focus:py-2.5 focus:text-sm focus:font-semibold focus:text-white focus:outline-2 focus:outline-offset-2 focus:outline-sky-400"
+      >
+        Skip to main content
+      </a>
       {/* Sticky Top Header */}
       <header
         data-print-hide="true"
@@ -235,7 +242,7 @@ export function MethodologyView() {
               <h1 className="text-base font-bold tracking-tight text-[#0F172A] sm:text-lg">
                 Methodology &amp; Data Health
               </h1>
-              <p className="hidden text-xs text-slate-500 sm:block">
+              <p className="hidden text-xs text-slate-600 sm:block">
                 Glass-box formulas, live PostgreSQL metrics, backtests &amp; verified sources
               </p>
             </div>
@@ -275,7 +282,11 @@ export function MethodologyView() {
         provisionalFields={provisionalFields}
       />
 
-      <main className="mx-auto flex w-full max-w-7xl flex-col gap-5 px-4 py-5 sm:px-6 sm:py-6">
+      <main
+        id="main-content"
+        tabIndex={-1}
+        className="mx-auto flex w-full max-w-7xl flex-col gap-5 px-4 py-5 focus:outline-none sm:px-6 sm:py-6"
+      >
         {/* Print-only title */}
         <div className="print-only hidden border-b border-slate-300 pb-3">
           <h1 className="text-xl font-bold text-[#0F172A]">
@@ -425,7 +436,7 @@ export function MethodologyView() {
 
               <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
                 <div className="rounded-xl border border-slate-200 bg-slate-50 p-3.5">
-                  <span className="block text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                  <span className="block text-[11px] font-bold uppercase tracking-wider text-slate-600">
                     Graph Nodes
                   </span>
                   <span
@@ -434,14 +445,14 @@ export function MethodologyView() {
                   >
                     {data.health.counts.nodes}
                   </span>
-                  <span className="mt-0.5 block text-[11px] text-slate-500">
+                  <span className="mt-0.5 block text-[11px] text-slate-600">
                     {data.health.counts.student_nodes} student ·{" "}
                     {data.health.counts.graduate_nodes} graduate
                   </span>
                 </div>
 
                 <div className="rounded-xl border border-slate-200 bg-slate-50 p-3.5">
-                  <span className="block text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                  <span className="block text-[11px] font-bold uppercase tracking-wider text-slate-600">
                     Graph Edges
                   </span>
                   <span
@@ -450,13 +461,13 @@ export function MethodologyView() {
                   >
                     {data.health.counts.edges}
                   </span>
-                  <span className="mt-0.5 block text-[11px] text-slate-500">
+                  <span className="mt-0.5 block text-[11px] text-slate-600">
                     {data.health.counts.roi_profiles} ROI profiles
                   </span>
                 </div>
 
                 <div className="rounded-xl border border-slate-200 bg-slate-50 p-3.5">
-                  <span className="block text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                  <span className="block text-[11px] font-bold uppercase tracking-wider text-slate-600">
                     Scored Roles
                   </span>
                   <span
@@ -465,13 +476,13 @@ export function MethodologyView() {
                   >
                     {data.health.counts.scored_roles}
                   </span>
-                  <span className="mt-0.5 block text-[11px] text-slate-500">
+                  <span className="mt-0.5 block text-[11px] text-slate-600">
                     {data.health.counts.demand_timeseries_rows} series rows
                   </span>
                 </div>
 
                 <div className="rounded-xl border border-slate-200 bg-slate-50 p-3.5">
-                  <span className="block text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                  <span className="block text-[11px] font-bold uppercase tracking-wider text-slate-600">
                     RAG Chunks
                   </span>
                   <span
@@ -480,13 +491,13 @@ export function MethodologyView() {
                   >
                     {data.health.counts.knowledge_chunks}
                   </span>
-                  <span className="mt-0.5 block text-[11px] text-slate-500">
+                  <span className="mt-0.5 block text-[11px] text-slate-600">
                     {data.rag.embedding_dimension}-d pgvector HNSW
                   </span>
                 </div>
 
                 <div className="col-span-2 rounded-xl border border-slate-200 bg-slate-50 p-3.5 sm:col-span-1">
-                  <span className="block text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                  <span className="block text-[11px] font-bold uppercase tracking-wider text-slate-600">
                     Authorities
                   </span>
                   <span
@@ -495,7 +506,7 @@ export function MethodologyView() {
                   >
                     {data.health.counts.manifest_sources}
                   </span>
-                  <span className="mt-0.5 block text-[11px] text-slate-500">
+                  <span className="mt-0.5 block text-[11px] text-slate-600">
                     {data.sources_origin === "manifest"
                       ? "From manifest JSON"
                       : "From DB URLs"}
@@ -517,7 +528,7 @@ export function MethodologyView() {
                 </p>
                 <dl className="mt-3 grid grid-cols-1 gap-2 text-xs sm:grid-cols-2 lg:grid-cols-4">
                   <div className="rounded-lg bg-white/90 px-3 py-2 ring-1 ring-sky-200/80">
-                    <dt className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+                    <dt className="text-[11px] font-semibold uppercase tracking-wide text-slate-600">
                       Embedding Model
                     </dt>
                     <dd className="mt-0.5 font-mono font-bold text-[#0F172A]">
@@ -525,7 +536,7 @@ export function MethodologyView() {
                     </dd>
                   </div>
                   <div className="rounded-lg bg-white/90 px-3 py-2 ring-1 ring-sky-200/80">
-                    <dt className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+                    <dt className="text-[11px] font-semibold uppercase tracking-wide text-slate-600">
                       Similarity Gate
                     </dt>
                     <dd className="mt-0.5 font-mono font-bold text-[#0F172A]">
@@ -533,7 +544,7 @@ export function MethodologyView() {
                     </dd>
                   </div>
                   <div className="rounded-lg bg-white/90 px-3 py-2 ring-1 ring-sky-200/80">
-                    <dt className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+                    <dt className="text-[11px] font-semibold uppercase tracking-wide text-slate-600">
                       Synthesis Model
                     </dt>
                     <dd className="mt-0.5 font-mono font-bold text-[#0F172A]">
@@ -541,7 +552,7 @@ export function MethodologyView() {
                     </dd>
                   </div>
                   <div className="rounded-lg bg-white/90 px-3 py-2 ring-1 ring-sky-200/80">
-                    <dt className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+                    <dt className="text-[11px] font-semibold uppercase tracking-wide text-slate-600">
                       Cache Policy
                     </dt>
                     <dd className="mt-0.5 font-mono font-bold text-[#0F172A]">

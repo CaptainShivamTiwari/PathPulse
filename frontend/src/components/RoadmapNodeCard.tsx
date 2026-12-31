@@ -1,3 +1,4 @@
+import { memo } from "react";
 import type { ComponentType } from "react";
 import { Handle, Position } from "@xyflow/react";
 import type { NodeProps } from "@xyflow/react";
@@ -87,7 +88,7 @@ const OVERLAY_CARD_CONFIG: Record<SkillGapOverlayState, OverlayCardConfig> = {
   },
 };
 
-export function RoadmapNodeCard({ data }: NodeProps<RoadmapFlowNode>) {
+function RoadmapNodeCardComponent({ data }: NodeProps<RoadmapFlowNode>) {
   const {
     item,
     isSelected,
@@ -189,3 +190,5 @@ export function RoadmapNodeCard({ data }: NodeProps<RoadmapFlowNode>) {
     </div>
   );
 }
+
+export const RoadmapNodeCard = memo(RoadmapNodeCardComponent);
