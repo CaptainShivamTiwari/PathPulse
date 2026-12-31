@@ -66,7 +66,8 @@ from app.services.advisor_service import (
 
 logger = logging.getLogger(__name__)
 
-DEFAULT_MANIFEST_PATH = ROOT_DIR / "pipeline" / "raw" / "sources_manifest.json"
+MANIFEST_RELATIVE_PATH = Path("pipeline") / "raw" / "sources_manifest.json"
+DEFAULT_MANIFEST_PATH = ROOT_DIR / MANIFEST_RELATIVE_PATH
 FORMULA_EXPRESSION = "0.30*G + 0.25*C + 0.20*S + 0.15*A + 0.10*D"
 RowRecord = RowMapping | Mapping[str, Any]
 
@@ -409,22 +410,35 @@ def _load_fallback_sources_from_db(conn: Connection) -> list[SourceAuthorityItem
     return items
 
 
+def _resolve_default_manifest_path() -> Path:
+    """Return the first existing default manifest path (CWD first, then ROOT_DIR)."""
+    candidates = (
+        Path.cwd() / MANIFEST_RELATIVE_PATH,
+        ROOT_DIR / MANIFEST_RELATIVE_PATH,
+    )
+    for candidate in candidates:
+        if candidate.is_file():
+            return candidate
+    return ROOT_DIR / MANIFEST_RELATIVE_PATH
+
+
 def load_source_authorities(
     conn: Connection,
     *,
-    manifest_path: Path = DEFAULT_MANIFEST_PATH,
+    manifest_path: Path | None = None,
 ) -> tuple[list[SourceAuthorityItem], SourcesOrigin]:
     """Safely load canonical sources from manifest JSON, falling back to DB provenance URLs."""
     try:
-        raw_text = manifest_path.read_text(encoding="utf-8")
+        resolved_path = (
+            manifest_path if manifest_path is not None else _resolve_default_manifest_path()
+        )
+        raw_text = resolved_path.read_text(encoding="utf-8")
         raw_payload: object = json.loads(raw_text)
         items = _parse_manifest_entries(raw_payload)
         if items:
             return items, "manifest"
-    except (OSError, ValueError, KeyError, TypeError):
-        logger.warning(
-            "Sources manifest unavailable or invalid; falling back to database provenance URLs."
-        )
+    except (OSError, ValueError, KeyError, TypeError) as exc:
+        logger.warning("Failed to load sources manifest (%s)", type(exc).__name__)
 
     return _load_fallback_sources_from_db(conn), "database_fallback"
 
@@ -568,7 +582,7 @@ def get_methodology_snapshot(
     conn: Connection,
     settings: Settings,
     *,
-    manifest_path: Path = DEFAULT_MANIFEST_PATH,
+    manifest_path: Path | None = None,
 ) -> MethodologyResponse:
     """Assemble live data health, formula config, per-role backtests, and source authorities."""
     pgvector_row = conn.execute(CHECK_PGVECTOR_SQL).mappings().first()

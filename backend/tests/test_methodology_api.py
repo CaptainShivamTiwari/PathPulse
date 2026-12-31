@@ -3,12 +3,14 @@
 from __future__ import annotations
 
 import json
+import logging
 from collections.abc import Iterator, Mapping
 from datetime import UTC, date, datetime
 from decimal import Decimal
 from pathlib import Path
 from typing import Any
 
+import pytest
 from fastapi.testclient import TestClient
 from pipeline.scripts.scoring import (
     GREEN_COMPOSITE_MIN,
@@ -25,6 +27,7 @@ from app.core.config import Settings, get_settings
 from app.core.db import get_db
 from app.main import app
 from app.models.schemas import MethodologyResponse
+from app.services import methodology_service
 from app.services.methodology_service import get_methodology_snapshot, load_source_authorities
 
 
@@ -343,6 +346,7 @@ def test_methodology_handles_empty_tables_cleanly() -> None:
 
 def test_load_source_authorities_falls_back_safely_on_missing_or_invalid_manifest(
     tmp_path: Path,
+    caplog: pytest.LogCaptureFixture,
 ) -> None:
     fallback_rows = [
         {
@@ -365,6 +369,7 @@ def test_load_source_authorities_falls_back_safely_on_missing_or_invalid_manifes
         },
     ]
     conn = FakeMethodologyConnection(fallback_sources=fallback_rows)
+    caplog.set_level(logging.WARNING, logger=methodology_service.__name__)
 
     # 1. Missing manifest (OSError)
     missing_path = tmp_path / "does_not_exist.json"
@@ -373,15 +378,21 @@ def test_load_source_authorities_falls_back_safely_on_missing_or_invalid_manifes
     assert len(items) == 1  # javascript: and empty-netloc URL dropped
     assert items[0].source_url == "https://www.nirfindia.org/"
     assert str(tmp_path) not in json.dumps([item.model_dump(mode="json") for item in items])
+    assert "Failed to load sources manifest (FileNotFoundError)" in caplog.text
+    assert str(tmp_path) not in caplog.text
 
     # 2. Malformed JSON (ValueError)
+    caplog.clear()
     bad_json = tmp_path / "bad.json"
     bad_json.write_text("{not valid json", encoding="utf-8")
     items2, origin2 = load_source_authorities(conn, manifest_path=bad_json)  # type: ignore[arg-type]
     assert origin2 == "database_fallback"
     assert len(items2) >= 1
+    assert "Failed to load sources manifest (JSONDecodeError)" in caplog.text
+    assert str(tmp_path) not in caplog.text
 
     # 3. Missing required keys (KeyError) / invalid target_tables type (TypeError)
+    caplog.clear()
     bad_schema = tmp_path / "bad_schema.json"
     bad_schema.write_text(
         json.dumps(
@@ -403,3 +414,54 @@ def test_load_source_authorities_falls_back_safely_on_missing_or_invalid_manifes
     items3, origin3 = load_source_authorities(conn, manifest_path=bad_schema)  # type: ignore[arg-type]
     assert origin3 == "database_fallback"
     assert len(items3) >= 1
+    assert "Failed to load sources manifest (TypeError)" in caplog.text
+    assert str(tmp_path) not in caplog.text
+
+
+def test_load_source_authorities_prefers_cwd_when_root_dir_in_site_packages(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    real_manifest = (
+        Path(__file__).resolve().parents[2] / "pipeline" / "raw" / "sources_manifest.json"
+    )
+    fake_site_packages_file = (
+        tmp_path / ".venv" / "lib" / "python3.11" / "site-packages" / "app" / "core" / "config.py"
+    )
+    fake_site_packages_root = fake_site_packages_file.resolve().parents[3]
+    assert "lib" in fake_site_packages_root.parts
+    assert not (fake_site_packages_root / "pipeline" / "raw" / "sources_manifest.json").exists()
+
+    # Copy the real 36-entry manifest into a simulated Render CWD checkout.
+    render_cwd = tmp_path / "render_src"
+    cwd_manifest = render_cwd / "pipeline" / "raw" / "sources_manifest.json"
+    cwd_manifest.parent.mkdir(parents=True)
+    cwd_manifest.write_text(real_manifest.read_text(encoding="utf-8"), encoding="utf-8")
+
+    monkeypatch.setattr(methodology_service, "ROOT_DIR", fake_site_packages_root)
+    monkeypatch.setattr(
+        methodology_service,
+        "DEFAULT_MANIFEST_PATH",
+        fake_site_packages_root / "pipeline" / "raw" / "sources_manifest.json",
+    )
+    monkeypatch.chdir(render_cwd)
+
+    conn = FakeMethodologyConnection()
+    items, origin = load_source_authorities(conn)  # type: ignore[arg-type]
+    assert origin == "manifest"
+    assert len(items) == 36
+    assert all(item.is_mock is False for item in items)
+
+    snapshot = get_methodology_snapshot(conn, Settings(DATABASE_URL="", LLM_API_KEY=""))  # type: ignore[arg-type]
+    assert snapshot.sources_origin == "manifest"
+    assert len(snapshot.sources) == 36
+    assert snapshot.health.counts.manifest_sources == 36
+
+
+def test_real_sources_manifest_loads_all_36_entries() -> None:
+    conn = FakeMethodologyConnection()
+    items, origin = load_source_authorities(conn)  # type: ignore[arg-type]
+    assert origin == "manifest"
+    assert len(items) == 36
+    assert len({item.source_id for item in items}) == 36
+    assert all(item.is_mock is False for item in items)
