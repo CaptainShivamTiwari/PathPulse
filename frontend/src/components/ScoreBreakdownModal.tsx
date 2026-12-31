@@ -217,7 +217,7 @@ export function ScoreBreakdownModal({
         >
           <div>
             <p className="text-xs font-semibold uppercase tracking-wider opacity-90">
-              Glass-Box Market Momentum Breakdown
+              How This Score Works — Hiring &amp; Growth Breakdown
             </p>
             <h2
               id="score-modal-title"
@@ -231,7 +231,7 @@ export function ScoreBreakdownModal({
             >
               {score
                 ? `Formula ${score.formula_version}: ${formulaText}`
-                : "Deterministic sub-score audit"}
+                : "Transparent weighted score breakdown"}
             </p>
           </div>
 
@@ -295,7 +295,7 @@ export function ScoreBreakdownModal({
 
                 <div className="text-right">
                   <span className="block text-[11px] font-semibold uppercase tracking-wide text-slate-500">
-                    Composite Momentum Score
+                    Hiring &amp; Growth Score
                   </span>
                   <span className="font-mono text-2xl font-bold tabular-nums text-[#0F172A]">
                     {(compositeScore ?? score.momentum_score).toFixed(2)}

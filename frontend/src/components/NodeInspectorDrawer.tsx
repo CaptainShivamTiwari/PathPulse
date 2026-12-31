@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import type { KeyboardEvent as ReactKeyboardEvent } from "react";
 import {
   AlertTriangle,
+  ArrowLeftRight,
   ArrowRightLeft,
   Calculator,
   Calendar,
@@ -24,7 +25,7 @@ import type {
   RoadmapNodeItem,
 } from "@/types/api";
 
-type DrawerTab = "overview" | "forecast" | "roi";
+export type DrawerTab = "overview" | "forecast" | "roi";
 
 const DRAWER_TABS: readonly {
   id: DrawerTab;
@@ -44,6 +45,10 @@ export interface NodeInspectorDrawerProps {
   forecastLoading: boolean;
   forecastError: string | null;
   isModalOpen: boolean;
+  activeTab: DrawerTab;
+  onTabChange: (tab: DrawerTab) => void;
+  canCompare?: boolean;
+  onOpenCompare?: () => void;
   onClose: () => void;
   onRetryDetail: () => void;
   onRetryForecast: () => void;
@@ -92,6 +97,10 @@ export function NodeInspectorDrawer({
   forecastLoading,
   forecastError,
   isModalOpen,
+  activeTab,
+  onTabChange,
+  canCompare = false,
+  onOpenCompare,
   onClose,
   onRetryDetail,
   onRetryForecast,
@@ -99,7 +108,6 @@ export function NodeInspectorDrawer({
   onSelectNode,
   onRoiResultMockChange,
 }: NodeInspectorDrawerProps) {
-  const [activeTab, setActiveTab] = useState<DrawerTab>("overview");
   const tabRefs = useRef<Record<DrawerTab, HTMLButtonElement | null>>({
     overview: null,
     forecast: null,
@@ -130,7 +138,7 @@ export function NodeInspectorDrawer({
     const nextIndex =
       (currentIndex + delta + DRAWER_TABS.length) % DRAWER_TABS.length;
     const nextTab = DRAWER_TABS[nextIndex].id;
-    setActiveTab(nextTab);
+    onTabChange(nextTab);
     tabRefs.current[nextTab]?.focus();
   };
 
@@ -225,6 +233,20 @@ export function NodeInspectorDrawer({
             </button>
           </div>
 
+          {canCompare && onOpenCompare && (
+            <div className="mt-2.5">
+              <button
+                type="button"
+                data-testid="compare-with-button"
+                onClick={onOpenCompare}
+                className="inline-flex min-h-[44px] w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-slate-300 bg-slate-50 px-3.5 text-xs font-semibold text-[#0F172A] transition hover:border-slate-900 hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
+              >
+                <ArrowLeftRight className="h-3.5 w-3.5 text-sky-700" aria-hidden="true" />
+                <span>Compare with...</span>
+              </button>
+            </div>
+          )}
+
           {/* Drawer Section Tabs: [Overview] [Forecast] [ROI] */}
           <div
             role="tablist"
@@ -246,7 +268,7 @@ export function NodeInspectorDrawer({
                   aria-selected={selected}
                   aria-controls={`drawer-panel-${tab.id}`}
                   tabIndex={selected ? 0 : -1}
-                  onClick={() => setActiveTab(tab.id)}
+                  onClick={() => onTabChange(tab.id)}
                   onKeyDown={(event) => handleTabKeyDown(event, index)}
                   className={`inline-flex min-h-[44px] cursor-pointer items-center justify-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900 ${
                     selected
@@ -284,11 +306,11 @@ export function NodeInspectorDrawer({
                 {activeSummary}
               </p>
 
-              {/* Clickable Market Momentum Badge */}
+              {/* Clickable Hiring & Growth Score Badge */}
               {selectedRoadmapNode.momentum && (
                 <div className="rounded-xl border border-slate-200 bg-slate-50 p-3.5">
                   <span className="mb-2 block text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-                    Market Momentum (Click for Glass-Box Math)
+                    Hiring &amp; Growth Score (Click for how this score works)
                   </span>
                   <MomentumBadge
                     tier={selectedRoadmapNode.momentum.tier}
@@ -299,7 +321,7 @@ export function NodeInspectorDrawer({
                     onClick={() =>
                       onInspectMomentum(selectedRoadmapNode.node_id)
                     }
-                    ariaLabel={`Open Glass-Box Market Momentum breakdown for ${activeTitle}`}
+                    ariaLabel={`Open Hiring & Growth Score breakdown for ${activeTitle}`}
                   />
                 </div>
               )}

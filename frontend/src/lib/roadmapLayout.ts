@@ -16,6 +16,8 @@ export interface RoadmapFlowNodeData extends Record<string, unknown> {
   item: RoadmapNodeItem;
   isSelected: boolean;
   overlayState: SkillGapOverlayState | null;
+  isPathHighlighted?: boolean;
+  isDimmed?: boolean;
   onSelectNode: (nodeId: string) => void;
   onInspectMomentum: (nodeId: string) => void;
 }

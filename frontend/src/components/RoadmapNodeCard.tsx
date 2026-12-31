@@ -92,6 +92,8 @@ export function RoadmapNodeCard({ data }: NodeProps<RoadmapFlowNode>) {
     item,
     isSelected,
     overlayState,
+    isPathHighlighted = false,
+    isDimmed = false,
     onSelectNode,
     onInspectMomentum,
   } = data;
@@ -105,12 +107,18 @@ export function RoadmapNodeCard({ data }: NodeProps<RoadmapFlowNode>) {
       }`
     : isSelected
       ? "border border-[#0F172A] bg-white ring-2 ring-[#0F172A]/25 shadow-md"
-      : "border border-slate-200 bg-white hover:border-slate-400";
+      : isPathHighlighted
+        ? "border border-sky-600 bg-white ring-2 ring-sky-200 shadow-sm"
+        : isDimmed
+          ? "border border-slate-200 bg-white opacity-30"
+          : "border border-slate-200 bg-white hover:border-slate-400";
 
   return (
     <div
       data-testid={`roadmap-node-${item.node_id}`}
       data-overlay-state={overlayState ?? undefined}
+      data-dimmed={isDimmed && !overlayConfig ? "true" : undefined}
+      data-highlighted={isPathHighlighted && !overlayConfig ? "true" : undefined}
       className={`w-[272px] rounded-2xl p-3.5 text-left shadow-sm transition ${surfaceClass}`}
     >
       <Handle

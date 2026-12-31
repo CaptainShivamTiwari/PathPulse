@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Background,
   BackgroundVariant,
@@ -13,7 +13,7 @@ import {
   useReactFlow,
 } from "@xyflow/react";
 import type { Edge, Node } from "@xyflow/react";
-import { AlertCircle, Loader2, RefreshCw } from "lucide-react";
+import { AlertCircle, Loader2, Maximize2, RefreshCw } from "lucide-react";
 import { RoadmapNodeCard } from "@/components/RoadmapNodeCard";
 import {
   buildRoadmapFlowGraph,
@@ -24,9 +24,39 @@ import type { RoadmapFlowNode } from "@/lib/roadmapLayout";
 import type {
   AudienceMode,
   EdgeType,
+  MomentumTier,
   RoadmapResponse,
   SkillGapSimulateResponse,
 } from "@/types/api";
+
+type TierFilterValue = "all" | MomentumTier;
+
+const TIER_FILTER_OPTIONS: ReadonlyArray<{
+  value: TierFilterValue;
+  label: string;
+  activeClass: string;
+}> = [
+  {
+    value: "all",
+    label: "All",
+    activeClass: "border-[#0F172A] bg-[#0F172A] text-white",
+  },
+  {
+    value: "green",
+    label: "High Growth",
+    activeClass: "border-[#059669] bg-[#ECFDF5] text-[#065F46]",
+  },
+  {
+    value: "orange",
+    label: "Skill-Dependent",
+    activeClass: "border-[#D97706] bg-[#FFFBEB] text-[#92400E]",
+  },
+  {
+    value: "red",
+    label: "Pivot Recommended",
+    activeClass: "border-[#DC2626] bg-[#FEF2F2] text-[#991B1B]",
+  },
+];
 
 const NODE_TYPES = {
   roadmapNode: RoadmapNodeCard,
@@ -143,6 +173,22 @@ function FocusNodeOnRequest({
   return null;
 }
 
+function FitViewActionBridge({
+  onRegister,
+}: {
+  onRegister: (fn: () => void) => void;
+}) {
+  const { fitView } = useReactFlow();
+
+  useEffect(() => {
+    onRegister(() => {
+      void fitView({ padding: 0.18, duration: 250 });
+    });
+  }, [fitView, onRegister]);
+
+  return null;
+}
+
 function RoadmapCanvasInner({
   mode,
   roadmap,
@@ -155,6 +201,21 @@ function RoadmapCanvasInner({
   onInspectMomentum,
   onRetry,
 }: RoadmapCanvasProps) {
+  const [hoveredNodeId, setHoveredNodeId] = useState<string | null>(null);
+  const [tierFilter, setTierFilter] = useState<TierFilterValue>("all");
+  const fitViewActionRef = useRef<(() => void) | null>(null);
+
+  const activeTierFilter: TierFilterValue =
+    mode === "graduate" ? tierFilter : "all";
+
+  const registerFitViewAction = useCallback((fn: () => void) => {
+    fitViewActionRef.current = fn;
+  }, []);
+
+  const handleFitViewClick = useCallback(() => {
+    fitViewActionRef.current?.();
+  }, []);
+
   const baseGraph = useMemo(() => {
     if (!roadmap) {
       return { nodes: [] as RoadmapFlowNode[], edges: [] as Edge[] };
@@ -181,19 +242,135 @@ function RoadmapCanvasInner({
     setEdges(baseGraph.edges);
   }, [baseGraph, setNodes, setEdges]);
 
+  // Explicit highlight precedence: Skill-Gap overlay > hover/select 1-hop > tierFilter
+  const { highlightedNodeIds, highlightedEdgeIds, hasActivePathHighlight } =
+    useMemo(() => {
+      const nodeIds = new Set<string>();
+      const edgeIds = new Set<string>();
+      if (skillGapResult || !roadmap) {
+        return {
+          highlightedNodeIds: nodeIds,
+          highlightedEdgeIds: edgeIds,
+          hasActivePathHighlight: false,
+        };
+      }
+      const focusId = hoveredNodeId ?? selectedNodeId;
+      if (!focusId || !roadmap.nodes.some((n) => n.node_id === focusId)) {
+        return {
+          highlightedNodeIds: nodeIds,
+          highlightedEdgeIds: edgeIds,
+          hasActivePathHighlight: false,
+        };
+      }
+      nodeIds.add(focusId);
+      for (const edge of roadmap.edges) {
+        if (edge.source_node_id === focusId || edge.target_node_id === focusId) {
+          edgeIds.add(edge.edge_id);
+          nodeIds.add(edge.source_node_id);
+          nodeIds.add(edge.target_node_id);
+        }
+      }
+      return {
+        highlightedNodeIds: nodeIds,
+        highlightedEdgeIds: edgeIds,
+        hasActivePathHighlight: true,
+      };
+    }, [hoveredNodeId, selectedNodeId, skillGapResult, roadmap]);
+
   useEffect(() => {
     setNodes((prev) =>
-      prev.map((node) => ({
-        ...node,
-        selected: node.id === selectedNodeId,
-        data: {
-          ...node.data,
-          isSelected: node.id === selectedNodeId,
-          overlayState: resolveSkillGapOverlayState(node.id, skillGapResult),
-        },
-      }))
+      prev.map((node) => {
+        const overlayState = resolveSkillGapOverlayState(
+          node.id,
+          skillGapResult
+        );
+        let isPathHighlighted = false;
+        let isDimmed = false;
+
+        if (!overlayState) {
+          if (hasActivePathHighlight) {
+            isPathHighlighted = highlightedNodeIds.has(node.id);
+            isDimmed = !isPathHighlighted;
+          } else if (activeTierFilter !== "all") {
+            const nodeTier = node.data.item.momentum?.tier ?? null;
+            isDimmed = nodeTier !== activeTierFilter;
+            isPathHighlighted = nodeTier === activeTierFilter;
+          }
+        }
+
+        return {
+          ...node,
+          selected: node.id === selectedNodeId,
+          data: {
+            ...node.data,
+            isSelected: node.id === selectedNodeId,
+            overlayState,
+            isPathHighlighted,
+            isDimmed,
+          },
+        };
+      })
     );
-  }, [selectedNodeId, skillGapResult, setNodes]);
+  }, [
+    selectedNodeId,
+    skillGapResult,
+    hasActivePathHighlight,
+    highlightedNodeIds,
+    activeTierFilter,
+    setNodes,
+  ]);
+
+  useEffect(() => {
+    setEdges((prev) =>
+      prev.map((edge) => {
+        if (skillGapResult) {
+          return {
+            ...edge,
+            style: {
+              ...(edge.style ?? {}),
+              opacity: 1,
+              strokeWidth: 2,
+            },
+          };
+        }
+        if (hasActivePathHighlight) {
+          const isConnected = highlightedEdgeIds.has(edge.id);
+          return {
+            ...edge,
+            style: {
+              ...(edge.style ?? {}),
+              opacity: isConnected ? 1 : 0.16,
+              strokeWidth: isConnected ? 2.75 : 1.75,
+            },
+          };
+        }
+        if (activeTierFilter !== "all") {
+          return {
+            ...edge,
+            style: {
+              ...(edge.style ?? {}),
+              opacity: 0.35,
+              strokeWidth: 1.75,
+            },
+          };
+        }
+        return {
+          ...edge,
+          style: {
+            ...(edge.style ?? {}),
+            opacity: 1,
+            strokeWidth: 2,
+          },
+        };
+      })
+    );
+  }, [
+    skillGapResult,
+    hasActivePathHighlight,
+    highlightedEdgeIds,
+    activeTierFilter,
+    setEdges,
+  ]);
 
   const graphKey = roadmap
     ? `${roadmap.mode}:${roadmap.nodes.length}:${roadmap.edges.length}`
@@ -206,50 +383,97 @@ function RoadmapCanvasInner({
 
   return (
     <div className="flex flex-1 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
-      {/* Canvas Toolbar & Edge Legend */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-slate-50/70 px-4 py-2.5">
-        <div className="flex flex-wrap items-center gap-3 text-xs text-slate-600">
-          <span className="font-semibold text-slate-800">Edge Types:</span>
-          {EDGE_LEGEND_ORDER.map((edgeType) => {
-            const style = EDGE_VISUAL_STYLES[edgeType];
-            return (
-              <span
-                key={edgeType}
-                className="inline-flex items-center gap-1.5"
-              >
-                <svg
-                  width="22"
-                  height="8"
-                  viewBox="0 0 22 8"
-                  aria-hidden="true"
-                >
-                  <line
-                    x1="0"
-                    y1="4"
-                    x2="22"
-                    y2="4"
-                    stroke={style.stroke}
-                    strokeWidth="2.5"
-                    strokeDasharray={style.strokeDasharray}
-                  />
-                </svg>
-                <span>{style.label}</span>
+      {/* Compact Canvas Toolbar: Graduate Tier Filters + Edge Legend + Fit View */}
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-slate-50/80 px-3 py-2 sm:px-4">
+        <div className="flex flex-wrap items-center gap-2">
+          {mode === "graduate" && (
+            <div
+              role="group"
+              aria-label="Filter roles by Hiring and Growth tier"
+              data-testid="tier-filter-group"
+              className="flex flex-wrap items-center gap-1.5"
+            >
+              {TIER_FILTER_OPTIONS.map((option) => {
+                const selected = activeTierFilter === option.value;
+                return (
+                  <button
+                    key={option.value}
+                    type="button"
+                    aria-pressed={selected}
+                    data-testid={`tier-filter-${option.value}`}
+                    onClick={() => setTierFilter(option.value)}
+                    className={`inline-flex min-h-[36px] cursor-pointer items-center rounded-full border px-2.5 text-xs font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900 sm:min-h-[32px] ${
+                      selected
+                        ? option.activeClass
+                        : "border-slate-200 bg-white text-slate-600 hover:border-slate-400 hover:text-slate-900"
+                    }`}
+                  >
+                    {option.label}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+
+          <div className="hidden flex-wrap items-center gap-2.5 text-[11px] text-slate-600 xl:flex">
+            {mode === "graduate" && (
+              <span aria-hidden="true" className="text-slate-300">
+                |
               </span>
-            );
-          })}
+            )}
+            {EDGE_LEGEND_ORDER.map((edgeType) => {
+              const style = EDGE_VISUAL_STYLES[edgeType];
+              return (
+                <span
+                  key={edgeType}
+                  className="inline-flex items-center gap-1"
+                >
+                  <svg
+                    width="18"
+                    height="8"
+                    viewBox="0 0 18 8"
+                    aria-hidden="true"
+                  >
+                    <line
+                      x1="0"
+                      y1="4"
+                      x2="18"
+                      y2="4"
+                      stroke={style.stroke}
+                      strokeWidth="2.2"
+                      strokeDasharray={style.strokeDasharray}
+                    />
+                  </svg>
+                  <span>{style.label}</span>
+                </span>
+              );
+            })}
+          </div>
         </div>
 
-        {roadmap && (
-          <span className="font-mono text-xs text-slate-500">
-            {roadmap.nodes.length} nodes • {roadmap.edges.length} edges
-          </span>
-        )}
+        <div className="flex items-center gap-2">
+          {roadmap && (
+            <span className="hidden font-mono text-[11px] text-slate-500 sm:inline">
+              {roadmap.nodes.length} nodes • {roadmap.edges.length} edges
+            </span>
+          )}
+          <button
+            type="button"
+            data-testid="fit-view-button"
+            onClick={handleFitViewClick}
+            disabled={!roadmap || roadmap.nodes.length === 0}
+            className="inline-flex min-h-[36px] cursor-pointer items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-2.5 text-xs font-semibold text-slate-800 transition hover:border-slate-900 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900 disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-[32px]"
+          >
+            <Maximize2 className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>Fit View</span>
+          </button>
+        </div>
       </div>
 
       {/* Interactive Canvas Viewport */}
       <div
         data-testid="roadmap-canvas"
-        className="relative h-[520px] w-full bg-slate-50/50 sm:h-[580px] lg:h-[640px]"
+        className="relative h-[520px] w-full bg-slate-50/50 sm:h-[580px] lg:h-[calc(100vh-195px)] lg:min-h-[480px] lg:max-h-[760px]"
       >
         {loading && (
           <div
@@ -309,6 +533,9 @@ function RoadmapCanvasInner({
             onNodesChange={onNodesChange}
             onEdgesChange={onEdgesChange}
             onNodeClick={(_event, node) => onSelectNode(node.id)}
+            onNodeMouseEnter={(_event, node) => setHoveredNodeId(node.id)}
+            onNodeMouseLeave={() => setHoveredNodeId(null)}
+            onPaneClick={() => setHoveredNodeId(null)}
             fitView
             fitViewOptions={{ padding: 0.18 }}
             minZoom={0.35}
@@ -333,6 +560,7 @@ function RoadmapCanvasInner({
               nodeStrokeWidth={2}
               nodeColor={getMiniMapNodeColor}
             />
+            <FitViewActionBridge onRegister={registerFitViewAction} />
             <FitViewOnGraphChange
               graphKey={graphKey}
               suppressAutoFit={suppressAutoFit}

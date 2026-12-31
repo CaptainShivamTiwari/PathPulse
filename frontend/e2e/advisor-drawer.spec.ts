@@ -97,7 +97,7 @@ test.describe("AI Career Advisor Drawer & Global Search Polish (P2-02)", () => {
       "advisor-citation-chunk_role_data_analyst_01"
     );
     await expect(citationItem).toBeVisible();
-    await expect(citationItem).toContainText("Collected: 2026-02-01");
+    await expect(citationItem).toContainText("Verified: 2026-02-01");
     await expect(
       citationItem.getByRole("link", { name: /Source/i })
     ).toHaveAttribute("href", "https://www.ncs.gov.in/");

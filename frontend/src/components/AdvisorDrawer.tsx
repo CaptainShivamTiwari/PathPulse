@@ -117,62 +117,255 @@ function getLatestCollectedDate(
   return latest;
 }
 
-function renderInlineCitations(
+interface IndexedCitation {
+  index: number;
+  citation: AdvisorCitationItem;
+}
+
+const CITATION_BRACKET_RE =
+  /\[([A-Za-z0-9_.:-]+(?:\s*,\s*[A-Za-z0-9_.:-]+)*)\]/g;
+const RAW_CHUNK_ID_RE = /^chunk_[A-Za-z0-9_.:-]+$/;
+
+function buildCitationIndexMap(
+  citations: readonly AdvisorCitationItem[]
+): Map<string, IndexedCitation> {
+  const map = new Map<string, IndexedCitation>();
+  citations.forEach((citation, idx) => {
+    if (!map.has(citation.chunk_id)) {
+      map.set(citation.chunk_id, { index: idx + 1, citation });
+    }
+  });
+  return map;
+}
+
+function normalizeProsePunctuation(text: string): string {
+  return text.replace(/[ \t]+([.,;:!?])/g, "$1");
+}
+
+function renderCitationSuperscript(
+  entry: IndexedCitation,
+  key: string,
+  onFocusCitation: (chunkId: string) => void
+): ReactNode {
+  return (
+    <sup key={key} className="ml-0.5 inline-flex align-super">
+      <button
+        type="button"
+        data-testid={`advisor-inline-citation-${entry.index}`}
+        title={`Jump to source ${entry.index}: ${entry.citation.title}`}
+        aria-label={`Source ${entry.index}: ${entry.citation.title}`}
+        onClick={() => onFocusCitation(entry.citation.chunk_id)}
+        className="inline-flex min-h-[18px] min-w-[20px] cursor-pointer items-center justify-center rounded border border-sky-200 bg-sky-50 px-1 text-[10px] font-bold leading-none text-sky-900 transition hover:border-sky-400 hover:bg-sky-100 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-slate-900"
+      >
+        [{entry.index}]
+      </button>
+    </sup>
+  );
+}
+
+function renderTextWithCitations(
   text: string,
-  validChunkIds: ReadonlySet<string>
+  citationMap: ReadonlyMap<string, IndexedCitation>,
+  onFocusCitation: (chunkId: string) => void,
+  keyPrefix: string
 ): ReactNode[] {
-  const parts = text.split(/(\[[A-Za-z0-9_.:-]+\])/g);
-  return parts.map((part, index) => {
-    const match = /^\[([A-Za-z0-9_.:-]+)\]$/.exec(part);
-    if (match && validChunkIds.has(match[1])) {
-      return (
-        <span
-          key={`${match[1]}-${index}`}
-          className="mx-0.5 inline-flex items-center rounded border border-sky-200 bg-sky-50 px-1.5 py-0.5 font-mono text-[11px] font-medium text-sky-900"
+  const nodes: ReactNode[] = [];
+  let lastIndex = 0;
+  let match: RegExpExecArray | null;
+  CITATION_BRACKET_RE.lastIndex = 0;
+
+  while ((match = CITATION_BRACKET_RE.exec(text)) !== null) {
+    const rawGroup = match[1];
+    const tokens = rawGroup
+      .split(",")
+      .map((token) => token.trim())
+      .filter(Boolean);
+
+    const hasCitationOrChunk = tokens.some(
+      (token) => citationMap.has(token) || RAW_CHUNK_ID_RE.test(token)
+    );
+    if (!hasCitationOrChunk) {
+      continue;
+    }
+
+    const before = text.slice(lastIndex, match.index);
+    if (before) {
+      const cleanedBefore = normalizeProsePunctuation(
+        before.replace(/[ \t]+$/, "")
+      );
+      if (cleanedBefore) {
+        nodes.push(cleanedBefore);
+      }
+    }
+
+    const matchedEntries: IndexedCitation[] = [];
+    for (const token of tokens) {
+      const found = citationMap.get(token);
+      if (found) {
+        matchedEntries.push(found);
+      }
+    }
+
+    matchedEntries.forEach((entry, idx) => {
+      nodes.push(
+        renderCitationSuperscript(
+          entry,
+          `${keyPrefix}-cit-${match ? match.index : 0}-${idx}-${entry.index}`,
+          onFocusCitation
+        )
+      );
+    });
+
+    lastIndex = CITATION_BRACKET_RE.lastIndex;
+  }
+
+  const remainder = text.slice(lastIndex);
+  if (remainder) {
+    const cleanedRemainder =
+      lastIndex > 0
+        ? normalizeProsePunctuation(remainder.replace(/^[ \t]+([.,;:!?])/, "$1"))
+        : normalizeProsePunctuation(remainder);
+    if (cleanedRemainder) {
+      nodes.push(cleanedRemainder);
+    }
+  }
+
+  return nodes;
+}
+
+function renderInlineMarkdown(
+  text: string,
+  citationMap: ReadonlyMap<string, IndexedCitation>,
+  onFocusCitation: (chunkId: string) => void,
+  keyPrefix: string
+): ReactNode[] {
+  const cleaned = normalizeProsePunctuation(
+    text.replace(/(\])\s+([.,;:!?])/g, "$1$2")
+  );
+  const boldParts = cleaned.split(/(\*\*[^*\n]+?\*\*)/g);
+  const output: ReactNode[] = [];
+
+  boldParts.forEach((part, partIndex) => {
+    if (!part) {
+      return;
+    }
+    const boldMatch = /^\*\*([^*\n]+?)\*\*$/.exec(part);
+    if (boldMatch) {
+      output.push(
+        <strong
+          key={`${keyPrefix}-bold-${partIndex}`}
+          className="font-semibold text-[#0F172A]"
         >
-          {match[1]}
-        </span>
+          {renderTextWithCitations(
+            boldMatch[1],
+            citationMap,
+            onFocusCitation,
+            `${keyPrefix}-b${partIndex}`
+          )}
+        </strong>
+      );
+    } else {
+      output.push(
+        ...renderTextWithCitations(
+          part,
+          citationMap,
+          onFocusCitation,
+          `${keyPrefix}-t${partIndex}`
+        )
       );
     }
-    return part;
   });
+
+  return output;
+}
+
+type AnswerSegment =
+  | { kind: "paragraph"; text: string }
+  | { kind: "list"; items: string[] };
+
+function parseAnswerSegments(answer: string): AnswerSegment[] {
+  const normalized = answer.replace(/\r\n/g, "\n");
+  const lines = normalized.split("\n");
+  const segments: AnswerSegment[] = [];
+  let paragraphLines: string[] = [];
+  let listItems: string[] = [];
+
+  const flushParagraph = () => {
+    if (paragraphLines.length > 0) {
+      const joined = normalizeProsePunctuation(
+        paragraphLines.join(" ").replace(/\s{2,}/g, " ").trim()
+      );
+      if (joined) {
+        segments.push({ kind: "paragraph", text: joined });
+      }
+      paragraphLines = [];
+    }
+  };
+
+  const flushList = () => {
+    if (listItems.length > 0) {
+      segments.push({ kind: "list", items: listItems });
+      listItems = [];
+    }
+  };
+
+  for (const rawLine of lines) {
+    const trimmed = rawLine.trim();
+    if (!trimmed) {
+      flushParagraph();
+      flushList();
+      continue;
+    }
+
+    const bulletMatch = /^[-*]\s+(.+)$/.exec(trimmed);
+    if (bulletMatch) {
+      flushParagraph();
+      listItems.push(bulletMatch[1].trim());
+    } else {
+      flushList();
+      paragraphLines.push(trimmed);
+    }
+  }
+
+  flushParagraph();
+  flushList();
+  return segments;
 }
 
 function renderFormattedAnswer(
   answer: string,
-  citations: readonly AdvisorCitationItem[]
+  citationMap: ReadonlyMap<string, IndexedCitation>,
+  onFocusCitation: (chunkId: string) => void
 ): ReactNode {
-  const validChunkIds = new Set(citations.map((item) => item.chunk_id));
-  const blocks = answer
-    .split(/\n{2,}/)
-    .map((block) => block.trim())
-    .filter(Boolean);
+  const segments = parseAnswerSegments(answer);
 
-  if (blocks.length === 0) {
-    return <p className="text-sm leading-relaxed text-slate-700">{answer}</p>;
+  if (segments.length === 0) {
+    return (
+      <p className="whitespace-normal text-sm leading-relaxed text-slate-700">
+        {answer}
+      </p>
+    );
   }
 
   return (
-    <div className="space-y-3 text-sm leading-relaxed text-slate-800">
-      {blocks.map((block, blockIndex) => {
-        const lines = block
-          .split(/\n/)
-          .map((line) => line.trim())
-          .filter(Boolean);
-        const allBullets =
-          lines.length > 0 && lines.every((line) => /^[-*]\s+/.test(line));
-
-        if (allBullets) {
+    <div className="space-y-2.5 text-sm leading-relaxed text-slate-800">
+      {segments.map((segment, segIndex) => {
+        if (segment.kind === "list") {
           return (
             <ul
-              key={`block-${blockIndex}`}
+              key={`seg-${segIndex}`}
               className="list-disc space-y-1.5 pl-5 text-slate-800"
             >
-              {lines.map((line, lineIndex) => (
-                <li key={`line-${blockIndex}-${lineIndex}`}>
-                  {renderInlineCitations(
-                    line.replace(/^[-*]\s+/, ""),
-                    validChunkIds
+              {segment.items.map((item, itemIndex) => (
+                <li
+                  key={`seg-${segIndex}-item-${itemIndex}`}
+                  className="whitespace-normal"
+                >
+                  {renderInlineMarkdown(
+                    item,
+                    citationMap,
+                    onFocusCitation,
+                    `seg-${segIndex}-item-${itemIndex}`
                   )}
                 </li>
               ))}
@@ -181,8 +374,13 @@ function renderFormattedAnswer(
         }
 
         return (
-          <p key={`block-${blockIndex}`} className="whitespace-pre-line">
-            {renderInlineCitations(lines.join("\n"), validChunkIds)}
+          <p key={`seg-${segIndex}`} className="whitespace-normal">
+            {renderInlineMarkdown(
+              segment.text,
+              citationMap,
+              onFocusCitation,
+              `seg-${segIndex}`
+            )}
           </p>
         );
       })}
@@ -208,10 +406,45 @@ export function AdvisorDrawer({
   const [cooldownSeconds, setCooldownSeconds] = useState<number>(0);
   const [jumpingNodeId, setJumpingNodeId] = useState<string | null>(null);
   const [jumpError, setJumpError] = useState<string | null>(null);
+  const [highlightedCitation, setHighlightedCitation] = useState<{
+    chunkId: string;
+    nonce: number;
+  } | null>(null);
 
   const dialogRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLTextAreaElement | null>(null);
   const activeAbortRef = useRef<AbortController | null>(null);
+  const citationCardRefs = useRef<Map<string, HTMLLIElement>>(new Map());
+
+  const citationMap = useMemo(
+    () => buildCitationIndexMap(response?.citations ?? []),
+    [response]
+  );
+
+  const handleFocusCitation = useCallback((chunkId: string) => {
+    setHighlightedCitation((prev) => ({
+      chunkId,
+      nonce: (prev?.nonce ?? 0) + 1,
+    }));
+  }, []);
+
+  useEffect(() => {
+    if (!highlightedCitation) {
+      return;
+    }
+    const card = citationCardRefs.current.get(highlightedCitation.chunkId);
+    if (card) {
+      card.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+    const timerId = window.setTimeout(() => {
+      setHighlightedCitation((current) =>
+        current && current.nonce === highlightedCitation.nonce ? null : current
+      );
+    }, 2400);
+    return () => {
+      window.clearTimeout(timerId);
+    };
+  }, [highlightedCitation]);
 
   const orderedPrompts = useMemo(() => {
     const primary = STARTER_PROMPTS.filter(
@@ -728,7 +961,13 @@ export function AdvisorDrawer({
               </div>
 
               {/* Formatted Answer Body */}
-              {renderFormattedAnswer(response.answer, response.citations)}
+              <div data-testid="advisor-answer-prose">
+                {renderFormattedAnswer(
+                  response.answer,
+                  citationMap,
+                  handleFocusCitation
+                )}
+              </div>
 
               {/* Clickable Citations */}
               {response.citations.length > 0 && (
@@ -740,25 +979,50 @@ export function AdvisorDrawer({
                     Verified Sources ({response.citations.length})
                   </h3>
                   <ul className="mt-2 space-y-2">
-                    {response.citations.map((citation) => {
+                    {response.citations.map((citation, index) => {
                       const hasSafeUrl = isSafeHttpUrl(citation.source_url);
                       const citationNodeId = citation.node_id;
                       const isJumping =
                         citationNodeId !== null &&
                         jumpingNodeId === citationNodeId;
+                      const isHighlighted =
+                        highlightedCitation?.chunkId === citation.chunk_id;
+                      const displayIndex = index + 1;
                       return (
                         <li
                           key={citation.chunk_id}
+                          ref={(el) => {
+                            if (el) {
+                              citationCardRefs.current.set(
+                                citation.chunk_id,
+                                el
+                              );
+                            } else {
+                              citationCardRefs.current.delete(
+                                citation.chunk_id
+                              );
+                            }
+                          }}
                           data-testid={`advisor-citation-${citation.chunk_id}`}
-                          className="rounded-xl border border-slate-200 bg-slate-50 p-3"
+                          data-highlighted={isHighlighted ? "true" : undefined}
+                          className={`rounded-xl border p-3 transition ${
+                            isHighlighted
+                              ? "border-sky-500 bg-sky-50 ring-2 ring-sky-200"
+                              : "border-slate-200 bg-slate-50"
+                          }`}
                         >
-                          <div className="flex flex-wrap items-start justify-between gap-2">
-                            <span className="text-xs font-bold text-[#0F172A]">
-                              {citation.title}
+                          <div className="flex items-start gap-2">
+                            <span className="inline-flex h-5 min-w-[24px] shrink-0 items-center justify-center rounded border border-sky-200 bg-white px-1 text-[11px] font-bold text-sky-900">
+                              [{displayIndex}]
                             </span>
-                            <span className="rounded border border-slate-200 bg-white px-1.5 py-0.5 font-mono text-[10px] text-slate-600">
-                              {citation.chunk_id}
-                            </span>
+                            <div className="min-w-0 flex-1">
+                              <span className="block text-xs font-bold leading-snug text-[#0F172A]">
+                                {citation.title}
+                              </span>
+                              <span className="mt-0.5 block text-[11px] text-slate-500">
+                                Verified: {citation.collected_at}
+                              </span>
+                            </div>
                           </div>
 
                           <div className="mt-2 flex flex-wrap items-center gap-2">
@@ -805,10 +1069,6 @@ export function AdvisorDrawer({
                                 Source URL unavailable
                               </span>
                             )}
-
-                            <span className="ml-auto font-mono text-[11px] text-slate-500">
-                              Collected: {citation.collected_at}
-                            </span>
                           </div>
                         </li>
                       );
