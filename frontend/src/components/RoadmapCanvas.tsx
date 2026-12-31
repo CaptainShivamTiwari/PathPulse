@@ -609,7 +609,7 @@ function RoadmapCanvasInner({
             onPaneClick={() => setHoveredNodeId(null)}
             fitView
             fitViewOptions={{ padding: 0.18 }}
-            minZoom={0.35}
+            minZoom={0.15}
             maxZoom={1.75}
             style={{ backgroundColor: "#F8FAFC" }}
             proOptions={{ hideAttribution: true }}

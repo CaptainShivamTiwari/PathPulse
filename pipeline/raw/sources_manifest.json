@@ -9,7 +9,11 @@
       "collected_at": "2026-12-15",
       "license_or_type": "Public Government Curriculum Resource",
       "refresh_cadence": "annual",
-      "target_tables": ["nodes", "edges", "knowledge_chunks"],
+      "target_tables": [
+        "nodes",
+        "edges",
+        "knowledge_chunks"
+      ],
       "notes": "Class 10 secondary foundation benchmarks for Mathematics and Science leading to Class 11-12 PCM or Polytechnic Diploma routes."
     },
     {
@@ -20,7 +24,11 @@
       "collected_at": "2026-02-01",
       "license_or_type": "Public Government Educational Resource",
       "refresh_cadence": "annual",
-      "target_tables": ["nodes", "edges", "knowledge_chunks"],
+      "target_tables": [
+        "nodes",
+        "edges",
+        "knowledge_chunks"
+      ],
       "notes": "Baseline Class 12 PCM stream eligibility foundation for Indian engineering and data science degrees."
     },
     {
@@ -31,7 +39,11 @@
       "collected_at": "2026-02-01",
       "license_or_type": "Public Government Exam Portal",
       "refresh_cadence": "annual",
-      "target_tables": ["nodes", "edges", "knowledge_chunks"],
+      "target_tables": [
+        "nodes",
+        "edges",
+        "knowledge_chunks"
+      ],
       "notes": "Official eligibility, exam structure, and B.Tech/B.E. admission gateway details."
     },
     {
@@ -42,7 +54,11 @@
       "collected_at": "2026-12-15",
       "license_or_type": "Public Government Exam Portal",
       "refresh_cadence": "annual",
-      "target_tables": ["nodes", "edges", "knowledge_chunks"],
+      "target_tables": [
+        "nodes",
+        "edges",
+        "knowledge_chunks"
+      ],
       "notes": "National IIT undergraduate engineering admission examination following JEE Main qualification."
     },
     {
@@ -53,7 +69,11 @@
       "collected_at": "2026-02-01",
       "license_or_type": "Public Government Exam Portal",
       "refresh_cadence": "annual",
-      "target_tables": ["nodes", "edges", "knowledge_chunks"],
+      "target_tables": [
+        "nodes",
+        "edges",
+        "knowledge_chunks"
+      ],
       "notes": "Common University Entrance Test portal for Central/participating B.Sc CS/Data Science and BCA admissions."
     },
     {
@@ -64,7 +84,11 @@
       "collected_at": "2026-12-15",
       "license_or_type": "Public Government Exam Portal",
       "refresh_cadence": "annual",
-      "target_tables": ["nodes", "edges", "knowledge_chunks"],
+      "target_tables": [
+        "nodes",
+        "edges",
+        "knowledge_chunks"
+      ],
       "notes": "Canonical state-level engineering and technical CET admission gateway benchmark (MHT-CET, KCET, WBJEE, EAPCET)."
     },
     {
@@ -75,7 +99,11 @@
       "collected_at": "2026-12-15",
       "license_or_type": "Public Government Exam Portal",
       "refresh_cadence": "annual",
-      "target_tables": ["nodes", "edges", "knowledge_chunks"],
+      "target_tables": [
+        "nodes",
+        "edges",
+        "knowledge_chunks"
+      ],
       "notes": "Graduate Aptitude Test in Engineering eligibility, paper structure, and M.Tech/MS admission gateway."
     },
     {
@@ -86,7 +114,13 @@
       "collected_at": "2026-02-01",
       "license_or_type": "Public Regulatory Body Portal",
       "refresh_cadence": "annual",
-      "target_tables": ["nodes", "edges", "market_scores", "roi_profiles", "knowledge_chunks"],
+      "target_tables": [
+        "nodes",
+        "edges",
+        "market_scores",
+        "roi_profiles",
+        "knowledge_chunks"
+      ],
       "notes": "Regulatory framework and graduate intake context for B.Tech / B.E., Polytechnic Diploma, and M.Tech programs."
     },
     {
@@ -97,7 +131,12 @@
       "collected_at": "2026-12-15",
       "license_or_type": "Public Regulatory Body Portal",
       "refresh_cadence": "annual",
-      "target_tables": ["nodes", "edges", "roi_profiles", "knowledge_chunks"],
+      "target_tables": [
+        "nodes",
+        "edges",
+        "roi_profiles",
+        "knowledge_chunks"
+      ],
       "notes": "Regulatory framework for BCA, B.Sc, and postgraduate degree standards across Indian universities."
     },
     {
@@ -108,7 +147,12 @@
       "collected_at": "2026-02-01",
       "license_or_type": "Public University Program Specification",
       "refresh_cadence": "annual",
-      "target_tables": ["nodes", "edges", "roi_profiles", "knowledge_chunks"],
+      "target_tables": [
+        "nodes",
+        "edges",
+        "roi_profiles",
+        "knowledge_chunks"
+      ],
       "notes": "Public benchmark for undergraduate Data Science degree structure, qualifier route, and public-tier fees."
     },
     {
@@ -119,19 +163,30 @@
       "collected_at": "2026-02-01",
       "license_or_type": "Public Government Open Report",
       "refresh_cadence": "annual",
-      "target_tables": ["nodes", "roi_profiles", "market_scores", "knowledge_chunks"],
-      "notes": "Anchor source for public vs. private engineering/science fee and median placement salary bands."
+      "target_tables": [
+        "nodes",
+        "roi_profiles",
+        "market_scores",
+        "knowledge_chunks"
+      ],
+      "notes": "Anchor source for public vs. private engineering/science fee and median placement salary bands. [Disclosure: PathPulse 2020-2025 demand indices and INR fresher salary bands are curated composite estimates anchored to these published reports, not verbatim raw tabular downloads.]"
     },
     {
       "source_id": "ncs_india",
-      "title": "National Career Service — STEM & Tech Role Profiles",
+      "title": "National Career Service \u2014 STEM & Tech Role Profiles",
       "publisher": "Ministry of Labour & Employment, Government of India",
       "source_url": "https://www.ncs.gov.in/",
       "collected_at": "2026-02-01",
       "license_or_type": "Public Government Career Portal",
       "refresh_cadence": "quarterly",
-      "target_tables": ["nodes", "edges", "demand_timeseries", "roi_profiles", "knowledge_chunks"],
-      "notes": "Indian entry-level STEM/Tech role definitions, skill requirements, and metro hub demand anchor."
+      "target_tables": [
+        "nodes",
+        "edges",
+        "demand_timeseries",
+        "roi_profiles",
+        "knowledge_chunks"
+      ],
+      "notes": "Indian entry-level STEM/Tech role definitions, skill requirements, and metro hub demand anchor. [Disclosure: PathPulse 2020-2025 demand indices and INR fresher salary bands are curated composite estimates anchored to these published reports, not verbatim raw tabular downloads.]"
     },
     {
       "source_id": "so_dev_survey_2024",
@@ -141,30 +196,44 @@
       "collected_at": "2026-02-01",
       "license_or_type": "Open Public Survey Report",
       "refresh_cadence": "annual",
-      "target_tables": ["nodes", "demand_timeseries", "market_scores", "knowledge_chunks"],
-      "notes": "Public developer/analyst tooling adoption benchmarks (SQL, Python, TypeScript, Cloud, BI workflows)."
+      "target_tables": [
+        "nodes",
+        "demand_timeseries",
+        "market_scores",
+        "knowledge_chunks"
+      ],
+      "notes": "Public developer/analyst tooling adoption benchmarks (SQL, Python, TypeScript, Cloud, BI workflows). [Disclosure: PathPulse 2020-2025 demand indices and INR fresher salary bands are curated composite estimates anchored to these published reports, not verbatim raw tabular downloads.]"
     },
     {
       "source_id": "github_octoverse",
-      "title": "GitHub Octoverse — Global & India Developer Ecosystem Report",
+      "title": "GitHub Octoverse \u2014 Global & India Developer Ecosystem Report",
       "publisher": "GitHub",
       "source_url": "https://octoverse.github.com/",
       "collected_at": "2026-12-15",
       "license_or_type": "Public Ecosystem Research Report",
       "refresh_cadence": "annual",
-      "target_tables": ["nodes", "demand_timeseries", "market_scores", "knowledge_chunks"],
-      "notes": "Open-source ecosystem growth, AI/ML tooling velocity, and India developer supply/adoption benchmarks."
+      "target_tables": [
+        "nodes",
+        "demand_timeseries",
+        "market_scores",
+        "knowledge_chunks"
+      ],
+      "notes": "Open-source ecosystem growth, AI/ML tooling velocity, and India developer supply/adoption benchmarks. [Disclosure: PathPulse 2020-2025 demand indices and INR fresher salary bands are curated composite estimates anchored to these published reports, not verbatim raw tabular downloads.]"
     },
     {
       "source_id": "wef_future_jobs_2025",
-      "title": "World Economic Forum — The Future of Jobs Report 2025",
+      "title": "World Economic Forum \u2014 The Future of Jobs Report 2025",
       "publisher": "World Economic Forum",
       "source_url": "https://www.weforum.org/publications/the-future-of-jobs-report-2025/",
       "collected_at": "2026-02-01",
       "license_or_type": "Public Research Report",
       "refresh_cadence": "biennial",
-      "target_tables": ["demand_timeseries", "market_scores", "knowledge_chunks"],
-      "notes": "Global and India-relevant demand growth and AI/automation resilience benchmarks across STEM/Tech roles."
+      "target_tables": [
+        "demand_timeseries",
+        "market_scores",
+        "knowledge_chunks"
+      ],
+      "notes": "Global and India-relevant demand growth and AI/automation resilience benchmarks across STEM/Tech roles. [Disclosure: PathPulse 2020-2025 demand indices and INR fresher salary bands are curated composite estimates anchored to these published reports, not verbatim raw tabular downloads.]"
     },
     {
       "source_id": "postgresql_docs",
@@ -174,7 +243,11 @@
       "collected_at": "2026-02-01",
       "license_or_type": "Open Technical Documentation",
       "refresh_cadence": "annual",
-      "target_tables": ["nodes", "edges", "knowledge_chunks"],
+      "target_tables": [
+        "nodes",
+        "edges",
+        "knowledge_chunks"
+      ],
       "notes": "Canonical relational SQL querying, window functions, CTEs, and indexing reference."
     },
     {
@@ -185,18 +258,26 @@
       "collected_at": "2026-02-01",
       "license_or_type": "PSF Open Documentation",
       "refresh_cadence": "annual",
-      "target_tables": ["nodes", "edges", "knowledge_chunks"],
+      "target_tables": [
+        "nodes",
+        "edges",
+        "knowledge_chunks"
+      ],
       "notes": "Canonical Python language reference supporting data, backend, and ML engineering workflows."
     },
     {
       "source_id": "powerbi_ms_learn",
-      "title": "Microsoft Learn — Power BI Documentation",
+      "title": "Microsoft Learn \u2014 Power BI Documentation",
       "publisher": "Microsoft",
       "source_url": "https://learn.microsoft.com/en-us/power-bi/",
       "collected_at": "2026-02-01",
       "license_or_type": "Public Vendor Documentation",
       "refresh_cadence": "quarterly",
-      "target_tables": ["nodes", "edges", "knowledge_chunks"],
+      "target_tables": [
+        "nodes",
+        "edges",
+        "knowledge_chunks"
+      ],
       "notes": "Official Power BI data modeling, DAX, and interactive dashboard reporting documentation."
     },
     {
@@ -207,7 +288,11 @@
       "collected_at": "2026-12-15",
       "license_or_type": "BSD Open Source Documentation",
       "refresh_cadence": "quarterly",
-      "target_tables": ["nodes", "edges", "knowledge_chunks"],
+      "target_tables": [
+        "nodes",
+        "edges",
+        "knowledge_chunks"
+      ],
       "notes": "Canonical supervised/unsupervised modeling, cross-validation, and regression reference."
     },
     {
@@ -218,7 +303,11 @@
       "collected_at": "2026-12-15",
       "license_or_type": "BSD Open Source Documentation",
       "refresh_cadence": "quarterly",
-      "target_tables": ["nodes", "edges", "knowledge_chunks"],
+      "target_tables": [
+        "nodes",
+        "edges",
+        "knowledge_chunks"
+      ],
       "notes": "Canonical neural network, tensor computation, and LLM/AI inference framework reference."
     },
     {
@@ -229,7 +318,11 @@
       "collected_at": "2026-12-15",
       "license_or_type": "Apache 2.0 Open Source Documentation",
       "refresh_cadence": "annual",
-      "target_tables": ["nodes", "edges", "knowledge_chunks"],
+      "target_tables": [
+        "nodes",
+        "edges",
+        "knowledge_chunks"
+      ],
       "notes": "Distributed data engineering, Spark SQL, and PySpark batch/streaming documentation."
     },
     {
@@ -240,7 +333,11 @@
       "collected_at": "2026-12-15",
       "license_or_type": "Apache 2.0 Open Source Documentation",
       "refresh_cadence": "annual",
-      "target_tables": ["nodes", "edges", "knowledge_chunks"],
+      "target_tables": [
+        "nodes",
+        "edges",
+        "knowledge_chunks"
+      ],
       "notes": "DAG scheduling, ETL pipeline orchestration, and data workflow observability documentation."
     },
     {
@@ -251,7 +348,11 @@
       "collected_at": "2026-12-15",
       "license_or_type": "Open Technical Documentation",
       "refresh_cadence": "quarterly",
-      "target_tables": ["nodes", "edges", "knowledge_chunks"],
+      "target_tables": [
+        "nodes",
+        "edges",
+        "knowledge_chunks"
+      ],
       "notes": "SQL-first dimensional modeling, testing, and warehouse transformation documentation."
     },
     {
@@ -262,7 +363,11 @@
       "collected_at": "2026-12-15",
       "license_or_type": "MIT Open Source Documentation",
       "refresh_cadence": "quarterly",
-      "target_tables": ["nodes", "edges", "knowledge_chunks"],
+      "target_tables": [
+        "nodes",
+        "edges",
+        "knowledge_chunks"
+      ],
       "notes": "Modern Python REST APIs, Pydantic validation, and OpenAPI service design reference."
     },
     {
@@ -273,7 +378,11 @@
       "collected_at": "2026-12-15",
       "license_or_type": "Open Technical Documentation",
       "refresh_cadence": "quarterly",
-      "target_tables": ["nodes", "edges", "knowledge_chunks"],
+      "target_tables": [
+        "nodes",
+        "edges",
+        "knowledge_chunks"
+      ],
       "notes": "Component architecture, hooks, state management, and web accessibility reference."
     },
     {
@@ -284,7 +393,11 @@
       "collected_at": "2026-12-15",
       "license_or_type": "MIT Open Source Documentation",
       "refresh_cadence": "quarterly",
-      "target_tables": ["nodes", "edges", "knowledge_chunks"],
+      "target_tables": [
+        "nodes",
+        "edges",
+        "knowledge_chunks"
+      ],
       "notes": "Full-stack TypeScript web routing, server rendering, and frontend optimization reference."
     },
     {
@@ -295,7 +408,11 @@
       "collected_at": "2026-12-15",
       "license_or_type": "Apache 2.0 Open Documentation",
       "refresh_cadence": "annual",
-      "target_tables": ["nodes", "edges", "knowledge_chunks"],
+      "target_tables": [
+        "nodes",
+        "edges",
+        "knowledge_chunks"
+      ],
       "notes": "Strict static typing for frontend, full-stack, and Node.js application development."
     },
     {
@@ -306,7 +423,11 @@
       "collected_at": "2026-12-15",
       "license_or_type": "Open Technical Documentation",
       "refresh_cadence": "quarterly",
-      "target_tables": ["nodes", "edges", "knowledge_chunks"],
+      "target_tables": [
+        "nodes",
+        "edges",
+        "knowledge_chunks"
+      ],
       "notes": "Container images, multi-stage builds, and reproducible runtime packaging."
     },
     {
@@ -317,7 +438,11 @@
       "collected_at": "2026-12-15",
       "license_or_type": "Apache 2.0 Open Source Documentation",
       "refresh_cadence": "quarterly",
-      "target_tables": ["nodes", "edges", "knowledge_chunks"],
+      "target_tables": [
+        "nodes",
+        "edges",
+        "knowledge_chunks"
+      ],
       "notes": "Production container orchestration, service scaling, and cloud-native deployments."
     },
     {
@@ -328,7 +453,11 @@
       "collected_at": "2026-12-15",
       "license_or_type": "Open Technical Documentation",
       "refresh_cadence": "quarterly",
-      "target_tables": ["nodes", "edges", "knowledge_chunks"],
+      "target_tables": [
+        "nodes",
+        "edges",
+        "knowledge_chunks"
+      ],
       "notes": "Declarative cloud infrastructure provisioning and state management reference."
     },
     {
@@ -339,7 +468,11 @@
       "collected_at": "2026-12-15",
       "license_or_type": "Apache 2.0 Open Source Documentation",
       "refresh_cadence": "quarterly",
-      "target_tables": ["nodes", "edges", "knowledge_chunks"],
+      "target_tables": [
+        "nodes",
+        "edges",
+        "knowledge_chunks"
+      ],
       "notes": "Cross-browser automated QA testing, CI integration, and API network mocking."
     },
     {
@@ -350,7 +483,11 @@
       "collected_at": "2026-12-15",
       "license_or_type": "CC BY-SA Open Security Standard",
       "refresh_cadence": "annual",
-      "target_tables": ["nodes", "edges", "knowledge_chunks"],
+      "target_tables": [
+        "nodes",
+        "edges",
+        "knowledge_chunks"
+      ],
       "notes": "Core web application security vulnerabilities, threat modeling, and SOC remediation guidance."
     },
     {
@@ -361,7 +498,11 @@
       "collected_at": "2026-12-15",
       "license_or_type": "Open Technical Documentation",
       "refresh_cadence": "quarterly",
-      "target_tables": ["nodes", "edges", "knowledge_chunks"],
+      "target_tables": [
+        "nodes",
+        "edges",
+        "knowledge_chunks"
+      ],
       "notes": "Native Android app architecture, Kotlin coroutines, and Jetpack Compose UI framework."
     },
     {
@@ -372,7 +513,11 @@
       "collected_at": "2026-12-15",
       "license_or_type": "Public Technical Documentation",
       "refresh_cadence": "annual",
-      "target_tables": ["nodes", "edges", "knowledge_chunks"],
+      "target_tables": [
+        "nodes",
+        "edges",
+        "knowledge_chunks"
+      ],
       "notes": "Embedded firmware, C/RTOS hardware interfacing, and SoC/VLSI verification workflows."
     },
     {
@@ -383,7 +528,11 @@
       "collected_at": "2026-12-15",
       "license_or_type": "Apache 2.0 Open Source Documentation",
       "refresh_cadence": "quarterly",
-      "target_tables": ["nodes", "edges", "knowledge_chunks"],
+      "target_tables": [
+        "nodes",
+        "edges",
+        "knowledge_chunks"
+      ],
       "notes": "Experiment tracking, model versioning, and reproducible MLOps serving pipelines."
     },
     {
@@ -394,8 +543,132 @@
       "collected_at": "2026-12-15",
       "license_or_type": "GPL-2.0 Open Technical Documentation",
       "refresh_cadence": "annual",
-      "target_tables": ["nodes", "edges", "knowledge_chunks"],
+      "target_tables": [
+        "nodes",
+        "edges",
+        "knowledge_chunks"
+      ],
       "notes": "Canonical Git version control, branching, rebasing, and developer workflow documentation."
+    },
+    {
+      "source_id": "opentelemetry_docs",
+      "title": "OpenTelemetry Official Observability Documentation",
+      "publisher": "Cloud Native Computing Foundation (CNCF)",
+      "source_url": "https://opentelemetry.io/docs/",
+      "collected_at": "2026-12-31",
+      "license_or_type": "Apache 2.0 Open Source Documentation",
+      "refresh_cadence": "quarterly",
+      "target_tables": [
+        "nodes",
+        "edges",
+        "knowledge_chunks"
+      ],
+      "notes": "Canonical distributed tracing, metrics, logs, and instrumentation standards for SRE and platform engineering."
+    },
+    {
+      "source_id": "prometheus_docs",
+      "title": "Prometheus Official Monitoring & Alerting Documentation",
+      "publisher": "Cloud Native Computing Foundation (CNCF)",
+      "source_url": "https://prometheus.io/docs/introduction/overview/",
+      "collected_at": "2026-12-31",
+      "license_or_type": "Apache 2.0 Open Source Documentation",
+      "refresh_cadence": "quarterly",
+      "target_tables": [
+        "nodes",
+        "edges",
+        "knowledge_chunks"
+      ],
+      "notes": "Time-series metrics scraping, PromQL alerting rules, and SLO monitoring documentation."
+    },
+    {
+      "source_id": "grafana_k6_docs",
+      "title": "Grafana k6 Official Load Testing Documentation",
+      "publisher": "Grafana Labs",
+      "source_url": "https://grafana.com/docs/k6/latest/",
+      "collected_at": "2026-12-31",
+      "license_or_type": "AGPL / Open Technical Documentation",
+      "refresh_cadence": "quarterly",
+      "target_tables": [
+        "nodes",
+        "edges",
+        "knowledge_chunks"
+      ],
+      "notes": "Modern API/browser load testing, latency percentile thresholds, and CI performance regression gates."
+    },
+    {
+      "source_id": "mosquitto_mqtt_docs",
+      "title": "Eclipse Mosquitto & MQTT Telemetry Documentation",
+      "publisher": "Eclipse Foundation",
+      "source_url": "https://mosquitto.org/documentation/",
+      "collected_at": "2026-12-31",
+      "license_or_type": "EPL / EDL Open Source Documentation",
+      "refresh_cadence": "annual",
+      "target_tables": [
+        "nodes",
+        "edges",
+        "knowledge_chunks"
+      ],
+      "notes": "Lightweight MQTT pub/sub broker protocols used in embedded firmware and edge IoT gateways."
+    },
+    {
+      "source_id": "great_expectations_docs",
+      "title": "Great Expectations Official Data Quality Documentation",
+      "publisher": "Great Expectations",
+      "source_url": "https://docs.greatexpectations.io/docs/home/",
+      "collected_at": "2026-12-31",
+      "license_or_type": "Apache 2.0 Open Source Documentation",
+      "refresh_cadence": "quarterly",
+      "target_tables": [
+        "nodes",
+        "edges",
+        "knowledge_chunks"
+      ],
+      "notes": "Automated schema, freshness, and distribution assertions supporting analytics engineering data contracts."
+    },
+    {
+      "source_id": "scipy_docs",
+      "title": "SciPy Official Scientific & Optimization Documentation",
+      "publisher": "SciPy Community",
+      "source_url": "https://docs.scipy.org/doc/scipy/",
+      "collected_at": "2026-12-31",
+      "license_or_type": "BSD Open Source Documentation",
+      "refresh_cadence": "annual",
+      "target_tables": [
+        "nodes",
+        "edges",
+        "knowledge_chunks"
+      ],
+      "notes": "Linear programming, operations research optimization, and quantitative statistical modeling reference."
+    },
+    {
+      "source_id": "slsa_supply_chain_docs",
+      "title": "SLSA Software Supply-Chain Integrity Specification",
+      "publisher": "Open Source Security Foundation (OpenSSF)",
+      "source_url": "https://slsa.dev/",
+      "collected_at": "2026-12-31",
+      "license_or_type": "Open Security Standard",
+      "refresh_cadence": "annual",
+      "target_tables": [
+        "nodes",
+        "edges",
+        "knowledge_chunks"
+      ],
+      "notes": "Supply-chain Levels for Software Artifacts covering SBOM attestations, CI signing, and DevSecOps build integrity."
+    },
+    {
+      "source_id": "nimcet_official",
+      "title": "NIMCET Official NIT MCA Common Entrance Test Portal",
+      "publisher": "National Institutes of Technology (NIT) Organizing Institute",
+      "source_url": "https://nimcet.admissions.nic.in/",
+      "collected_at": "2026-12-31",
+      "license_or_type": "Public Government Exam Portal",
+      "refresh_cadence": "annual",
+      "target_tables": [
+        "nodes",
+        "edges",
+        "knowledge_chunks"
+      ],
+      "notes": "Official national entrance exam for MCA admissions across participating NITs following BCA or eligible B.Sc degrees."
     }
   ]
 }

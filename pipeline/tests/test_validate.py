@@ -55,14 +55,15 @@ def test_real_raw_datasets_pass_validation(capsys: pytest.CaptureFixture[str]) -
     role_ids = [row["node_id"] for row in nodes if row["node_type"] == "role"]
     degree_ids = [row["node_id"] for row in nodes if row["node_type"] == "degree"]
     exam_ids = [row["node_id"] for row in nodes if row["node_type"] == "exam"]
-    assert 15 <= len(role_ids) <= 20
-    assert len(degree_ids) >= 4
+    assert len(role_ids) >= 25
+    assert len(degree_ids) >= 5
     assert {
         "exam_jee_main",
         "exam_jee_advanced",
         "exam_cuet_ug",
         "exam_state_cets",
         "exam_gate",
+        "exam_nimcet",
     }.issubset(set(exam_ids))
 
     exit_code = main(["--raw-dir", str(DEFAULT_RAW_DIR)])

@@ -1,0 +1,764 @@
+{
+  "eval_version": "2.0",
+  "description": "Expanded 40-question PathPulse RAG evaluation suite (30 grounded covering all P2-08 roles, bridges & ROI tiers + 10 tough unanswerable controls).",
+  "cases": [
+    {
+      "case_id": "rag_01",
+      "category": "grounded",
+      "question": "What core skills and tools are required for a Data Analyst?",
+      "node_id": "role_data_analyst",
+      "expected_refused": false,
+      "expected_node_ids": [
+        "role_data_analyst"
+      ],
+      "expected_chunk_ids": [
+        "chunk_role_data_analyst_overview"
+      ],
+      "required_fact_keywords": [
+        "SQL",
+        "Python",
+        "Power BI",
+        "Statistics & Excel"
+      ],
+      "source_url": "https://www.ncs.gov.in/",
+      "collected_at": "2026-02-01",
+      "is_mock": false
+    },
+    {
+      "case_id": "rag_02",
+      "category": "grounded",
+      "question": "Which hub cities and typical entry titles are listed for a Data Analyst?",
+      "node_id": "role_data_analyst",
+      "expected_refused": false,
+      "expected_node_ids": [
+        "role_data_analyst"
+      ],
+      "expected_chunk_ids": [
+        "chunk_role_data_analyst_overview"
+      ],
+      "required_fact_keywords": [
+        "Bengaluru",
+        "Hyderabad",
+        "Junior Data Analyst"
+      ],
+      "source_url": "https://www.ncs.gov.in/",
+      "collected_at": "2026-02-01",
+      "is_mock": false
+    },
+    {
+      "case_id": "rag_03",
+      "category": "grounded",
+      "question": "What is the tuition range and entry median salary for the Self-Paced MOOCs Data Analyst route?",
+      "node_id": "role_data_analyst",
+      "expected_refused": false,
+      "expected_node_ids": [
+        "role_data_analyst"
+      ],
+      "expected_chunk_ids": [
+        "chunk_role_data_analyst_roi_self_paced"
+      ],
+      "required_fact_keywords": [
+        "15,000",
+        "500,000"
+      ],
+      "source_url": "https://www.ncs.gov.in/",
+      "collected_at": "2026-02-01",
+      "is_mock": false
+    },
+    {
+      "case_id": "rag_04",
+      "category": "grounded",
+      "question": "What is the duration and entry salary P25 to P75 for the Government University Degree Data Analyst route?",
+      "node_id": "role_data_analyst",
+      "expected_refused": false,
+      "expected_node_ids": [
+        "role_data_analyst"
+      ],
+      "expected_chunk_ids": [
+        "chunk_role_data_analyst_roi_govt"
+      ],
+      "required_fact_keywords": [
+        "36 months",
+        "380,000",
+        "800,000"
+      ],
+      "source_url": "https://www.nirfindia.org/",
+      "collected_at": "2026-02-01",
+      "is_mock": false
+    },
+    {
+      "case_id": "rag_05",
+      "category": "grounded",
+      "question": "What is the duration and tuition range for the Private Institute Cohort Upskilling Data Analyst route?",
+      "node_id": "role_data_analyst",
+      "expected_refused": false,
+      "expected_node_ids": [
+        "role_data_analyst"
+      ],
+      "expected_chunk_ids": [
+        "chunk_role_data_analyst_roi_private"
+      ],
+      "required_fact_keywords": [
+        "12 months",
+        "120,000",
+        "550,000"
+      ],
+      "source_url": "https://www.ncs.gov.in/",
+      "collected_at": "2026-02-01",
+      "is_mock": false
+    },
+    {
+      "case_id": "rag_06",
+      "category": "grounded",
+      "question": "What is the Market Momentum composite score, tier, and holdout MAPE forecast for Data Analyst?",
+      "node_id": "role_data_analyst",
+      "expected_refused": false,
+      "expected_node_ids": [
+        "role_data_analyst"
+      ],
+      "expected_chunk_ids": [
+        "chunk_role_data_analyst_momentum"
+      ],
+      "required_fact_keywords": [
+        "51.51",
+        "orange",
+        "0.53%"
+      ],
+      "source_url": "https://www.weforum.org/publications/the-future-of-jobs-report-2025/",
+      "collected_at": "2026-02-01",
+      "is_mock": false
+    },
+    {
+      "case_id": "rag_07",
+      "category": "grounded",
+      "question": "Who conducts JEE Main and in which months are the exam sessions held?",
+      "node_id": "exam_jee_main",
+      "expected_refused": false,
+      "expected_node_ids": [
+        "exam_jee_main"
+      ],
+      "expected_chunk_ids": [
+        "chunk_exam_jee_main_overview"
+      ],
+      "required_fact_keywords": [
+        "NTA",
+        "January",
+        "April"
+      ],
+      "source_url": "https://jeemain.nta.nic.in/",
+      "collected_at": "2026-02-01",
+      "is_mock": false
+    },
+    {
+      "case_id": "rag_08",
+      "category": "grounded",
+      "question": "What is CUET UG used for and what is its exam window?",
+      "node_id": "exam_cuet_ug",
+      "expected_refused": false,
+      "expected_node_ids": [
+        "exam_cuet_ug"
+      ],
+      "expected_chunk_ids": [
+        "chunk_exam_cuet_ug_overview"
+      ],
+      "required_fact_keywords": [
+        "Central",
+        "May\u2013June"
+      ],
+      "source_url": "https://cuet.nta.nic.in/",
+      "collected_at": "2026-02-01",
+      "is_mock": false
+    },
+    {
+      "case_id": "rag_09",
+      "category": "grounded",
+      "question": "Which core subjects and eligibility percentage are listed for Class 12 PCM?",
+      "node_id": "stage_class_12_pcm",
+      "expected_refused": false,
+      "expected_node_ids": [
+        "stage_class_12_pcm"
+      ],
+      "expected_chunk_ids": [
+        "chunk_stage_class_12_pcm_overview"
+      ],
+      "required_fact_keywords": [
+        "Physics",
+        "Chemistry",
+        "Mathematics",
+        "60%"
+      ],
+      "source_url": "https://ncert.nic.in/textbook.php",
+      "collected_at": "2026-02-01",
+      "is_mock": false
+    },
+    {
+      "case_id": "rag_10",
+      "category": "grounded",
+      "question": "What is the tuition range and median entry salary for a Government Engineering Institute B.Tech / B.E.?",
+      "node_id": "degree_btech_be",
+      "expected_refused": false,
+      "expected_node_ids": [
+        "degree_btech_be"
+      ],
+      "expected_chunk_ids": [
+        "chunk_degree_btech_be_roi_govt"
+      ],
+      "required_fact_keywords": [
+        "200,000",
+        "650,000",
+        "780,000"
+      ],
+      "source_url": "https://www.nirfindia.org/",
+      "collected_at": "2026-02-01",
+      "is_mock": false
+    },
+    {
+      "case_id": "rag_11",
+      "category": "grounded",
+      "question": "What is the tuition range and median entry salary for a Private Engineering College B.Tech / B.E.?",
+      "node_id": "degree_btech_be",
+      "expected_refused": false,
+      "expected_node_ids": [
+        "degree_btech_be"
+      ],
+      "expected_chunk_ids": [
+        "chunk_degree_btech_be_roi_private"
+      ],
+      "required_fact_keywords": [
+        "600,000",
+        "1,800,000",
+        "540,000"
+      ],
+      "source_url": "https://www.nirfindia.org/",
+      "collected_at": "2026-02-01",
+      "is_mock": false
+    },
+    {
+      "case_id": "rag_12",
+      "category": "grounded",
+      "question": "What is the tuition range, duration, and entry salary for Central / Public University B.Sc / BS Data Science?",
+      "node_id": null,
+      "expected_refused": false,
+      "expected_node_ids": [
+        "degree_bsc_ds_cs"
+      ],
+      "expected_chunk_ids": [
+        "chunk_degree_bsc_ds_cs_roi_govt"
+      ],
+      "required_fact_keywords": [
+        "36 months",
+        "45,000",
+        "500,000"
+      ],
+      "source_url": "https://study.iitm.ac.in/ds/",
+      "collected_at": "2026-02-01",
+      "is_mock": false
+    },
+    {
+      "case_id": "rag_13",
+      "category": "grounded",
+      "question": "What core SQL topics and estimated learning weeks are in the SQL skill?",
+      "node_id": "skill_sql",
+      "expected_refused": false,
+      "expected_node_ids": [
+        "skill_sql"
+      ],
+      "expected_chunk_ids": [
+        "chunk_skill_sql_overview"
+      ],
+      "required_fact_keywords": [
+        "CTEs",
+        "Window Functions",
+        "3"
+      ],
+      "source_url": "https://www.postgresql.org/docs/",
+      "collected_at": "2026-02-01",
+      "is_mock": false
+    },
+    {
+      "case_id": "rag_14",
+      "category": "grounded",
+      "question": "What core topics are in Power BI and which starter project does it build to?",
+      "node_id": "skill_power_bi",
+      "expected_refused": false,
+      "expected_node_ids": [
+        "skill_power_bi"
+      ],
+      "expected_chunk_ids": [
+        "chunk_skill_power_bi_overview"
+      ],
+      "required_fact_keywords": [
+        "DAX",
+        "UPI Cohort Retention Dashboard"
+      ],
+      "source_url": "https://learn.microsoft.com/en-us/power-bi/",
+      "collected_at": "2026-02-01",
+      "is_mock": false
+    },
+    {
+      "case_id": "rag_15",
+      "category": "grounded",
+      "question": "What are the deliverables and estimated weeks for the UPI Cohort Retention Dashboard project?",
+      "node_id": null,
+      "expected_refused": false,
+      "expected_node_ids": [
+        "proj_upi_cohort_dashboard"
+      ],
+      "expected_chunk_ids": [
+        "chunk_proj_upi_cohort_dashboard_overview"
+      ],
+      "required_fact_keywords": [
+        "SQL cohort query script",
+        "Power BI interactive report",
+        "2"
+      ],
+      "source_url": "https://www.ncs.gov.in/",
+      "collected_at": "2026-02-01",
+      "is_mock": false
+    },
+    {
+      "case_id": "rag_21",
+      "category": "grounded",
+      "question": "What core skills and projects are required for a VLSI / RTL Verification Engineer?",
+      "node_id": "role_vlsi_verification_engineer",
+      "expected_refused": false,
+      "expected_node_ids": [
+        "role_vlsi_verification_engineer"
+      ],
+      "expected_chunk_ids": [
+        "chunk_role_vlsi_verification_engineer_overview_p1",
+        "chunk_role_vlsi_verification_engineer_overview_p2"
+      ],
+      "required_fact_keywords": [
+        "SystemVerilog assertions",
+        "AXI-Lite UVM Verification Testbench"
+      ],
+      "source_url": "https://developer.arm.com/documentation",
+      "collected_at": "2026-12-31",
+      "is_mock": false
+    },
+    {
+      "case_id": "rag_22",
+      "category": "grounded",
+      "question": "What is the Market Momentum score, tier, and 2026 demand forecast for Embedded Firmware / IoT Engineer?",
+      "node_id": "role_embedded_firmware_iot",
+      "expected_refused": false,
+      "expected_node_ids": [
+        "role_embedded_firmware_iot"
+      ],
+      "expected_chunk_ids": [
+        "chunk_role_embedded_firmware_iot_momentum"
+      ],
+      "required_fact_keywords": [
+        "65.43",
+        "orange",
+        "4.21%"
+      ],
+      "source_url": "https://www.weforum.org/publications/the-future-of-jobs-report-2025/",
+      "collected_at": "2026-12-31",
+      "is_mock": false
+    },
+    {
+      "case_id": "rag_23",
+      "category": "grounded",
+      "question": "What is the Market Momentum score, tier, and holdout MAPE for GenAI / LLM Engineer?",
+      "node_id": "role_genai_llm_engineer",
+      "expected_refused": false,
+      "expected_node_ids": [
+        "role_genai_llm_engineer"
+      ],
+      "expected_chunk_ids": [
+        "chunk_role_genai_llm_engineer_momentum"
+      ],
+      "required_fact_keywords": [
+        "81.63",
+        "green",
+        "7.19%"
+      ],
+      "source_url": "https://www.weforum.org/publications/the-future-of-jobs-report-2025/",
+      "collected_at": "2026-12-31",
+      "is_mock": false
+    },
+    {
+      "case_id": "rag_24",
+      "category": "grounded",
+      "question": "What core tools and starter project are linked to an Analytics Engineer?",
+      "node_id": "role_analytics_engineer",
+      "expected_refused": false,
+      "expected_node_ids": [
+        "role_analytics_engineer"
+      ],
+      "expected_chunk_ids": [
+        "chunk_role_analytics_engineer_overview_p1",
+        "chunk_role_analytics_engineer_overview_p2"
+      ],
+      "required_fact_keywords": [
+        "Great Expectations",
+        "dbt Semantic Mart"
+      ],
+      "source_url": "https://docs.getdbt.com/",
+      "collected_at": "2026-12-31",
+      "is_mock": false
+    },
+    {
+      "case_id": "rag_25",
+      "category": "grounded",
+      "question": "What is the tuition range and median entry salary for the Public Quantitative track Risk & Quantitative Analyst?",
+      "node_id": "role_risk_quantitative_analyst",
+      "expected_refused": false,
+      "expected_node_ids": [
+        "role_risk_quantitative_analyst"
+      ],
+      "expected_chunk_ids": [
+        "chunk_role_risk_quantitative_analyst_roi_govt"
+      ],
+      "required_fact_keywords": [
+        "80,000",
+        "500,000",
+        "840,000"
+      ],
+      "source_url": "https://www.nirfindia.org/",
+      "collected_at": "2026-12-31",
+      "is_mock": false
+    },
+    {
+      "case_id": "rag_26",
+      "category": "grounded",
+      "question": "What hub cities and optimization skills are required for a Supply Chain & Operations Analyst?",
+      "node_id": "role_supply_chain_analyst",
+      "expected_refused": false,
+      "expected_node_ids": [
+        "role_supply_chain_analyst"
+      ],
+      "expected_chunk_ids": [
+        "chunk_role_supply_chain_analyst_overview_p1",
+        "chunk_role_supply_chain_analyst_overview_p2"
+      ],
+      "required_fact_keywords": [
+        "Operations Research",
+        "Multi-Warehouse Reorder"
+      ],
+      "source_url": "https://www.ncs.gov.in/",
+      "collected_at": "2026-12-31",
+      "is_mock": false
+    },
+    {
+      "case_id": "rag_27",
+      "category": "grounded",
+      "question": "What is the entry salary P25 to P75 for the Public Engineering SRE / Platform Engineer route?",
+      "node_id": "role_sre_platform_engineer",
+      "expected_refused": false,
+      "expected_node_ids": [
+        "role_sre_platform_engineer"
+      ],
+      "expected_chunk_ids": [
+        "chunk_role_sre_platform_engineer_roi_govt"
+      ],
+      "required_fact_keywords": [
+        "600,000",
+        "880,000",
+        "1,400,000"
+      ],
+      "source_url": "https://www.nirfindia.org/",
+      "collected_at": "2026-12-31",
+      "is_mock": false
+    },
+    {
+      "case_id": "rag_28",
+      "category": "grounded",
+      "question": "What security skills and starter project are required for a DevSecOps Engineer?",
+      "node_id": "role_devsecops_engineer",
+      "expected_refused": false,
+      "expected_node_ids": [
+        "role_devsecops_engineer"
+      ],
+      "expected_chunk_ids": [
+        "chunk_role_devsecops_engineer_overview_p1",
+        "chunk_role_devsecops_engineer_overview_p2"
+      ],
+      "required_fact_keywords": [
+        "SLSA",
+        "SBOM"
+      ],
+      "source_url": "https://slsa.dev/",
+      "collected_at": "2026-12-31",
+      "is_mock": false
+    },
+    {
+      "case_id": "rag_29",
+      "category": "grounded",
+      "question": "What load testing tool, project, and pivot target are linked to a Performance Test Engineer?",
+      "node_id": "role_performance_test_engineer",
+      "expected_refused": false,
+      "expected_node_ids": [
+        "role_performance_test_engineer"
+      ],
+      "expected_chunk_ids": [
+        "chunk_role_performance_test_engineer_overview_p1",
+        "chunk_role_performance_test_engineer_overview_p2"
+      ],
+      "required_fact_keywords": [
+        "Grafana k6",
+        "SRE / Platform Engineer"
+      ],
+      "source_url": "https://grafana.com/docs/k6/latest/",
+      "collected_at": "2026-12-31",
+      "is_mock": false
+    },
+    {
+      "case_id": "rag_30",
+      "category": "grounded",
+      "question": "What is the Market Momentum score, tier, and holdout MAPE for Legacy SysAdmin & L1 Ops?",
+      "node_id": "role_legacy_sysadmin_l1",
+      "expected_refused": false,
+      "expected_node_ids": [
+        "role_legacy_sysadmin_l1"
+      ],
+      "expected_chunk_ids": [
+        "chunk_role_legacy_sysadmin_l1_momentum"
+      ],
+      "required_fact_keywords": [
+        "21.5",
+        "red",
+        "4.96%"
+      ],
+      "source_url": "https://www.weforum.org/publications/the-future-of-jobs-report-2025/",
+      "collected_at": "2026-12-31",
+      "is_mock": false
+    },
+    {
+      "case_id": "rag_31",
+      "category": "grounded",
+      "question": "Which degree programs and exam window apply to NIMCET (NIT MCA Entrance)?",
+      "node_id": "exam_nimcet",
+      "expected_refused": false,
+      "expected_node_ids": [
+        "exam_nimcet"
+      ],
+      "expected_chunk_ids": [
+        "chunk_exam_nimcet_overview"
+      ],
+      "required_fact_keywords": [
+        "NITs",
+        "May\u2013June",
+        "MCA"
+      ],
+      "source_url": "https://nimcet.admissions.nic.in/",
+      "collected_at": "2026-12-31",
+      "is_mock": false
+    },
+    {
+      "case_id": "rag_32",
+      "category": "grounded",
+      "question": "What is the duration, tuition range, and median entry salary for a NIT / State Govt University MCA?",
+      "node_id": "degree_mca",
+      "expected_refused": false,
+      "expected_node_ids": [
+        "degree_mca"
+      ],
+      "expected_chunk_ids": [
+        "chunk_degree_mca_roi_govt"
+      ],
+      "required_fact_keywords": [
+        "36 months",
+        "60,000",
+        "720,000"
+      ],
+      "source_url": "https://nimcet.admissions.nic.in/",
+      "collected_at": "2026-12-31",
+      "is_mock": false
+    },
+    {
+      "case_id": "rag_33",
+      "category": "grounded",
+      "question": "What is the tuition range and median entry salary for a Private Deemed University M.Tech?",
+      "node_id": "degree_mtech_ms",
+      "expected_refused": false,
+      "expected_node_ids": [
+        "degree_mtech_ms"
+      ],
+      "expected_chunk_ids": [
+        "chunk_degree_mtech_ms_roi_private"
+      ],
+      "required_fact_keywords": [
+        "350,000",
+        "950,000",
+        "780,000"
+      ],
+      "source_url": "https://www.nirfindia.org/",
+      "collected_at": "2026-12-31",
+      "is_mock": false
+    },
+    {
+      "case_id": "rag_34",
+      "category": "grounded",
+      "question": "What is the duration and median entry salary for the Self-Paced MLOps Engineer track?",
+      "node_id": "role_mlops_engineer",
+      "expected_refused": false,
+      "expected_node_ids": [
+        "role_mlops_engineer"
+      ],
+      "expected_chunk_ids": [
+        "chunk_role_mlops_engineer_roi_self_paced"
+      ],
+      "required_fact_keywords": [
+        "8 months",
+        "30,000",
+        "880,000"
+      ],
+      "source_url": "https://www.ncs.gov.in/",
+      "collected_at": "2026-12-31",
+      "is_mock": false
+    },
+    {
+      "case_id": "rag_35",
+      "category": "grounded",
+      "question": "What core observability topics and starter project are covered in Prometheus & OpenTelemetry?",
+      "node_id": null,
+      "expected_refused": false,
+      "expected_node_ids": [
+        "tool_prometheus_otel"
+      ],
+      "expected_chunk_ids": [
+        "chunk_tool_prometheus_otel_overview"
+      ],
+      "required_fact_keywords": [
+        "PromQL",
+        "OpenTelemetry & Prometheus SLO Stack"
+      ],
+      "source_url": "https://opentelemetry.io/docs/",
+      "collected_at": "2026-12-31",
+      "is_mock": false
+    },
+    {
+      "case_id": "rag_16",
+      "category": "unanswerable",
+      "question": "What is the NEET MBBS cutoff rank and annual tuition fee for AIIMS Delhi?",
+      "node_id": null,
+      "expected_refused": true,
+      "expected_node_ids": [],
+      "expected_chunk_ids": [],
+      "required_fact_keywords": [],
+      "source_url": "https://www.ncs.gov.in/",
+      "collected_at": "2026-02-01",
+      "is_mock": false
+    },
+    {
+      "case_id": "rag_17",
+      "category": "unanswerable",
+      "question": "What are the optional subjects and interview cutoff marks for UPSC Civil Services?",
+      "node_id": null,
+      "expected_refused": true,
+      "expected_node_ids": [],
+      "expected_chunk_ids": [],
+      "required_fact_keywords": [],
+      "source_url": "https://www.ncs.gov.in/",
+      "collected_at": "2026-02-01",
+      "is_mock": false
+    },
+    {
+      "case_id": "rag_18",
+      "category": "unanswerable",
+      "question": "What is the entry-level salary for a corporate lawyer in Mumbai law firms?",
+      "node_id": null,
+      "expected_refused": true,
+      "expected_node_ids": [],
+      "expected_chunk_ids": [],
+      "required_fact_keywords": [],
+      "source_url": "https://www.ncs.gov.in/",
+      "collected_at": "2026-02-01",
+      "is_mock": false
+    },
+    {
+      "case_id": "rag_19",
+      "category": "unanswerable",
+      "question": "What is the semester fee and CUET cutoff for B.A. History Honours at Delhi University?",
+      "node_id": null,
+      "expected_refused": true,
+      "expected_node_ids": [],
+      "expected_chunk_ids": [],
+      "required_fact_keywords": [],
+      "source_url": "https://cuet.nta.nic.in/",
+      "collected_at": "2026-02-01",
+      "is_mock": false
+    },
+    {
+      "case_id": "rag_20",
+      "category": "unanswerable",
+      "question": "What is the USCIS H-1B visa lottery selection rate and minimum wage threshold in California?",
+      "node_id": null,
+      "expected_refused": true,
+      "expected_node_ids": [],
+      "expected_chunk_ids": [],
+      "required_fact_keywords": [],
+      "source_url": "https://www.ncs.gov.in/",
+      "collected_at": "2026-02-01",
+      "is_mock": false
+    },
+    {
+      "case_id": "rag_36",
+      "category": "unanswerable",
+      "question": "What is the JoSAA opening and closing rank cutoff for B.Tech Civil Engineering at IIT Bombay?",
+      "node_id": null,
+      "expected_refused": true,
+      "expected_node_ids": [],
+      "expected_chunk_ids": [],
+      "required_fact_keywords": [],
+      "source_url": "https://jeeadv.ac.in/",
+      "collected_at": "2026-12-31",
+      "is_mock": false
+    },
+    {
+      "case_id": "rag_37",
+      "category": "unanswerable",
+      "question": "What is the average automotive placement package for B.Tech Mechanical Engineering at NIT Trichy?",
+      "node_id": null,
+      "expected_refused": true,
+      "expected_node_ids": [],
+      "expected_chunk_ids": [],
+      "required_fact_keywords": [],
+      "source_url": "https://www.nirfindia.org/",
+      "collected_at": "2026-12-31",
+      "is_mock": false
+    },
+    {
+      "case_id": "rag_38",
+      "category": "unanswerable",
+      "question": "What is the GATE Aerospace Engineering cutoff score for DRDO and ISRO Scientist B recruitment?",
+      "node_id": null,
+      "expected_refused": true,
+      "expected_node_ids": [],
+      "expected_chunk_ids": [],
+      "required_fact_keywords": [],
+      "source_url": "https://gate2026.iitg.ac.in/",
+      "collected_at": "2026-12-31",
+      "is_mock": false
+    },
+    {
+      "case_id": "rag_39",
+      "category": "unanswerable",
+      "question": "What is the annual tuition fee, GATE BT cutoff, and biotech lab stipend for B.Tech Biotechnology & Bioinformatics in India?",
+      "node_id": null,
+      "expected_refused": true,
+      "expected_node_ids": [],
+      "expected_chunk_ids": [],
+      "required_fact_keywords": [],
+      "source_url": "https://www.nirfindia.org/",
+      "collected_at": "2026-12-31",
+      "is_mock": false
+    },
+    {
+      "case_id": "rag_40",
+      "category": "unanswerable",
+      "question": "What is the USD base salary, H-1B visa quota, and F-1 OPT extension duration for a software engineer in Seattle, USA?",
+      "node_id": null,
+      "expected_refused": true,
+      "expected_node_ids": [],
+      "expected_chunk_ids": [],
+      "required_fact_keywords": [],
+      "source_url": "https://www.ncs.gov.in/",
+      "collected_at": "2026-12-31",
+      "is_mock": false
+    }
+  ]
+}

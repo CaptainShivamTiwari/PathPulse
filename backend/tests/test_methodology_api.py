@@ -432,7 +432,8 @@ def test_load_source_authorities_prefers_cwd_when_root_dir_in_site_packages(
     assert "lib" in fake_site_packages_root.parts
     assert not (fake_site_packages_root / "pipeline" / "raw" / "sources_manifest.json").exists()
 
-    # Copy the real 36-entry manifest into a simulated Render CWD checkout.
+    # Copy the real manifest into a simulated Render CWD checkout.
+    expected_count = len(json.loads(real_manifest.read_text(encoding="utf-8"))["sources"])
     render_cwd = tmp_path / "render_src"
     cwd_manifest = render_cwd / "pipeline" / "raw" / "sources_manifest.json"
     cwd_manifest.parent.mkdir(parents=True)
@@ -449,19 +450,25 @@ def test_load_source_authorities_prefers_cwd_when_root_dir_in_site_packages(
     conn = FakeMethodologyConnection()
     items, origin = load_source_authorities(conn)  # type: ignore[arg-type]
     assert origin == "manifest"
-    assert len(items) == 36
+    assert len(items) == expected_count
+    assert expected_count >= 44
     assert all(item.is_mock is False for item in items)
 
     snapshot = get_methodology_snapshot(conn, Settings(DATABASE_URL="", LLM_API_KEY=""))  # type: ignore[arg-type]
     assert snapshot.sources_origin == "manifest"
-    assert len(snapshot.sources) == 36
-    assert snapshot.health.counts.manifest_sources == 36
+    assert len(snapshot.sources) == expected_count
+    assert snapshot.health.counts.manifest_sources == expected_count
 
 
-def test_real_sources_manifest_loads_all_36_entries() -> None:
+def test_real_sources_manifest_loads_all_entries() -> None:
+    real_manifest = (
+        Path(__file__).resolve().parents[2] / "pipeline" / "raw" / "sources_manifest.json"
+    )
+    expected_count = len(json.loads(real_manifest.read_text(encoding="utf-8"))["sources"])
     conn = FakeMethodologyConnection()
     items, origin = load_source_authorities(conn)  # type: ignore[arg-type]
     assert origin == "manifest"
-    assert len(items) == 36
-    assert len({item.source_id for item in items}) == 36
+    assert len(items) == expected_count
+    assert len({item.source_id for item in items}) == expected_count
+    assert expected_count >= 44
     assert all(item.is_mock is False for item in items)

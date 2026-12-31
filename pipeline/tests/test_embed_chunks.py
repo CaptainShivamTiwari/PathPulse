@@ -183,9 +183,38 @@ def test_build_chunks_dry_run_and_upsert_with_cache_purge(
         executed.append((str(stmt), params))
 
     mock_conn.execute.side_effect = _record_execute
-    upsert_knowledge_chunks(mock_conn, chunks, purge_cache=True)
+    pruned_default = upsert_knowledge_chunks(mock_conn, chunks, purge_cache=True)
+    assert pruned_default == 0
     assert len(executed) == 2
     assert "INSERT INTO knowledge_chunks" in executed[0][0]
     assert "CAST(:embedding AS vector)" in executed[0][0]
     assert ":embedding::vector" not in executed[0][0]
     assert "DELETE FROM rag_cache" in executed[1][0]
+
+    # Full-corpus prune_stale=True deletes superseded un-split IDs and reports pruned count
+    pruned_executed: list[tuple[str, Any]] = []
+    prune_conn = MagicMock()
+
+    def _record_prune_execute(stmt: Any, params: Any = None) -> MagicMock:
+        pruned_executed.append((str(stmt), params))
+        result = MagicMock()
+        result.rowcount = 1 if "DELETE FROM knowledge_chunks" in str(stmt) else 0
+        return result
+
+    prune_conn.execute.side_effect = _record_prune_execute
+    pruned_count = upsert_knowledge_chunks(prune_conn, chunks, purge_cache=True, prune_stale=True)
+    assert pruned_count == 1
+    assert len(pruned_executed) == 3
+    assert "INSERT INTO knowledge_chunks" in pruned_executed[0][0]
+    assert (
+        "DELETE FROM knowledge_chunks WHERE NOT (chunk_id = ANY(:chunk_ids))"
+        in pruned_executed[1][0]
+    )
+    assert pruned_executed[1][1] == {"chunk_ids": [chunk.chunk_id for chunk in chunks]}
+    assert "DELETE FROM rag_cache" in pruned_executed[2][0]
+
+    # Empty chunk list with prune_stale=True must be rejected safely without touching DB
+    empty_conn = MagicMock()
+    with pytest.raises(ValueError, match="empty chunk list"):
+        upsert_knowledge_chunks(empty_conn, [], purge_cache=True, prune_stale=True)
+    empty_conn.execute.assert_not_called()

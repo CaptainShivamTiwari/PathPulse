@@ -21,13 +21,13 @@ def test_generate_backtest_report_writes_markdown_to_tmp_path(tmp_path: Path) ->
     markdown, summary, scores, forecasts = generate_backtest_report(
         raw_dir=DEFAULT_RAW_DIR,
         output_path=output_file,
-        reference_date=date(2026, 12, 15),
+        reference_date=date(2026, 12, 31),
     )
 
     assert output_file.exists()
     assert output_file.read_text(encoding="utf-8") == markdown
-    assert summary.nodes_count >= 50
-    assert 15 <= len(scores) <= 20
+    assert summary.nodes_count >= 90
+    assert len(scores) >= 25
     assert len(forecasts) == len(scores)
     assert "`false`" in markdown
     assert "### Methodology Note" in markdown
@@ -47,7 +47,7 @@ def test_build_backtest_report_handles_empty_forecasts(tmp_path: Path) -> None:
     _, summary, _, _ = generate_backtest_report(
         raw_dir=DEFAULT_RAW_DIR,
         output_path=tmp_path / "seed.md",
-        reference_date=date(2026, 12, 15),
+        reference_date=date(2026, 12, 31),
     )
     empty_md = build_backtest_report_markdown(summary=summary, scores=[], forecasts=[])
     assert "Mean / Max Holdout MAPE:** 0.00% / 0.00%" in empty_md
@@ -67,7 +67,7 @@ def test_backtest_report_cli_success_and_error_paths(
             "--output",
             str(cli_output),
             "--reference-date",
-            "2026-12-15",
+            "2026-12-31",
         ]
     )
     out = capsys.readouterr().out

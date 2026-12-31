@@ -9,7 +9,12 @@
     "entry_salary_p25_inr": 380000,
     "entry_salary_median_inr": 550000,
     "entry_salary_p75_inr": 800000,
-    "hub_cities": ["Bengaluru", "Hyderabad", "Pune", "NCR"],
+    "hub_cities": [
+      "Bengaluru",
+      "Hyderabad",
+      "Pune",
+      "NCR"
+    ],
     "source_url": "https://www.nirfindia.org/",
     "collected_at": "2026-02-01",
     "is_mock": false
@@ -24,7 +29,12 @@
     "entry_salary_p25_inr": 360000,
     "entry_salary_median_inr": 520000,
     "entry_salary_p75_inr": 750000,
-    "hub_cities": ["Bengaluru", "Hyderabad", "Pune", "NCR"],
+    "hub_cities": [
+      "Bengaluru",
+      "Hyderabad",
+      "Pune",
+      "NCR"
+    ],
     "source_url": "https://www.ncs.gov.in/",
     "collected_at": "2026-02-01",
     "is_mock": false
@@ -39,7 +49,12 @@
     "entry_salary_p25_inr": 350000,
     "entry_salary_median_inr": 500000,
     "entry_salary_p75_inr": 720000,
-    "hub_cities": ["Bengaluru", "Hyderabad", "Pune", "NCR"],
+    "hub_cities": [
+      "Bengaluru",
+      "Hyderabad",
+      "Pune",
+      "NCR"
+    ],
     "source_url": "https://www.ncs.gov.in/",
     "collected_at": "2026-02-01",
     "is_mock": false
@@ -54,7 +69,13 @@
     "entry_salary_p25_inr": 500000,
     "entry_salary_median_inr": 780000,
     "entry_salary_p75_inr": 1250000,
-    "hub_cities": ["Bengaluru", "Hyderabad", "Pune", "Chennai", "NCR"],
+    "hub_cities": [
+      "Bengaluru",
+      "Hyderabad",
+      "Pune",
+      "Chennai",
+      "NCR"
+    ],
     "source_url": "https://www.nirfindia.org/",
     "collected_at": "2026-02-01",
     "is_mock": false
@@ -69,7 +90,13 @@
     "entry_salary_p25_inr": 360000,
     "entry_salary_median_inr": 540000,
     "entry_salary_p75_inr": 850000,
-    "hub_cities": ["Bengaluru", "Hyderabad", "Pune", "Chennai", "NCR"],
+    "hub_cities": [
+      "Bengaluru",
+      "Hyderabad",
+      "Pune",
+      "Chennai",
+      "NCR"
+    ],
     "source_url": "https://www.nirfindia.org/",
     "collected_at": "2026-02-01",
     "is_mock": false
@@ -84,7 +111,12 @@
     "entry_salary_p25_inr": 340000,
     "entry_salary_median_inr": 500000,
     "entry_salary_p75_inr": 760000,
-    "hub_cities": ["Chennai", "Delhi NCR", "Bengaluru", "Pune"],
+    "hub_cities": [
+      "Chennai",
+      "Delhi NCR",
+      "Bengaluru",
+      "Pune"
+    ],
     "source_url": "https://study.iitm.ac.in/ds/",
     "collected_at": "2026-02-01",
     "is_mock": false
@@ -99,7 +131,12 @@
     "entry_salary_p25_inr": 300000,
     "entry_salary_median_inr": 450000,
     "entry_salary_p75_inr": 680000,
-    "hub_cities": ["Bengaluru", "Pune", "Mumbai", "NCR"],
+    "hub_cities": [
+      "Bengaluru",
+      "Pune",
+      "Mumbai",
+      "NCR"
+    ],
     "source_url": "https://www.nirfindia.org/",
     "collected_at": "2026-02-01",
     "is_mock": false
@@ -114,7 +151,12 @@
     "entry_salary_p25_inr": 300000,
     "entry_salary_median_inr": 420000,
     "entry_salary_p75_inr": 620000,
-    "hub_cities": ["Bengaluru", "NCR", "Pune", "Jaipur"],
+    "hub_cities": [
+      "Bengaluru",
+      "NCR",
+      "Pune",
+      "Jaipur"
+    ],
     "source_url": "https://www.ugc.gov.in/",
     "collected_at": "2026-12-15",
     "is_mock": false
@@ -129,7 +171,12 @@
     "entry_salary_p25_inr": 280000,
     "entry_salary_median_inr": 400000,
     "entry_salary_p75_inr": 580000,
-    "hub_cities": ["Bengaluru", "NCR", "Pune", "Kochi"],
+    "hub_cities": [
+      "Bengaluru",
+      "NCR",
+      "Pune",
+      "Kochi"
+    ],
     "source_url": "https://www.nirfindia.org/",
     "collected_at": "2026-12-15",
     "is_mock": false
@@ -144,7 +191,12 @@
     "entry_salary_p25_inr": 220000,
     "entry_salary_median_inr": 310000,
     "entry_salary_p75_inr": 450000,
-    "hub_cities": ["Pune", "Chennai", "Bengaluru", "Ahmedabad"],
+    "hub_cities": [
+      "Pune",
+      "Chennai",
+      "Bengaluru",
+      "Ahmedabad"
+    ],
     "source_url": "https://www.aicte-india.org/",
     "collected_at": "2026-12-15",
     "is_mock": false
@@ -159,7 +211,12 @@
     "entry_salary_p25_inr": 200000,
     "entry_salary_median_inr": 285000,
     "entry_salary_p75_inr": 400000,
-    "hub_cities": ["Pune", "Chennai", "NCR", "Ahmedabad"],
+    "hub_cities": [
+      "Pune",
+      "Chennai",
+      "NCR",
+      "Ahmedabad"
+    ],
     "source_url": "https://www.aicte-india.org/",
     "collected_at": "2026-12-15",
     "is_mock": false
@@ -174,7 +231,12 @@
     "entry_salary_p25_inr": 850000,
     "entry_salary_median_inr": 1350000,
     "entry_salary_p75_inr": 2100000,
-    "hub_cities": ["Bengaluru", "Hyderabad", "Mumbai", "Chennai"],
+    "hub_cities": [
+      "Bengaluru",
+      "Hyderabad",
+      "Mumbai",
+      "Chennai"
+    ],
     "source_url": "https://www.nirfindia.org/",
     "collected_at": "2026-12-15",
     "is_mock": false
@@ -189,7 +251,12 @@
     "entry_salary_p25_inr": 600000,
     "entry_salary_median_inr": 850000,
     "entry_salary_p75_inr": 1250000,
-    "hub_cities": ["Bengaluru", "Hyderabad", "NCR", "Pune"],
+    "hub_cities": [
+      "Bengaluru",
+      "Hyderabad",
+      "NCR",
+      "Pune"
+    ],
     "source_url": "https://www.nirfindia.org/",
     "collected_at": "2026-12-15",
     "is_mock": false
@@ -204,7 +271,12 @@
     "entry_salary_p25_inr": 520000,
     "entry_salary_median_inr": 760000,
     "entry_salary_p75_inr": 1100000,
-    "hub_cities": ["Bengaluru", "Hyderabad", "Pune", "NCR"],
+    "hub_cities": [
+      "Bengaluru",
+      "Hyderabad",
+      "Pune",
+      "NCR"
+    ],
     "source_url": "https://www.ncs.gov.in/",
     "collected_at": "2026-12-15",
     "is_mock": false
@@ -219,7 +291,12 @@
     "entry_salary_p25_inr": 700000,
     "entry_salary_median_inr": 1050000,
     "entry_salary_p75_inr": 1650000,
-    "hub_cities": ["Bengaluru", "Hyderabad", "Pune", "NCR"],
+    "hub_cities": [
+      "Bengaluru",
+      "Hyderabad",
+      "Pune",
+      "NCR"
+    ],
     "source_url": "https://www.nirfindia.org/",
     "collected_at": "2026-12-15",
     "is_mock": false
@@ -234,7 +311,12 @@
     "entry_salary_p25_inr": 620000,
     "entry_salary_median_inr": 920000,
     "entry_salary_p75_inr": 1400000,
-    "hub_cities": ["Bengaluru", "Hyderabad", "Pune", "NCR"],
+    "hub_cities": [
+      "Bengaluru",
+      "Hyderabad",
+      "Pune",
+      "NCR"
+    ],
     "source_url": "https://octoverse.github.com/",
     "collected_at": "2026-12-15",
     "is_mock": false
@@ -249,7 +331,12 @@
     "entry_salary_p25_inr": 550000,
     "entry_salary_median_inr": 820000,
     "entry_salary_p75_inr": 1200000,
-    "hub_cities": ["Bengaluru", "Hyderabad", "Pune", "Chennai"],
+    "hub_cities": [
+      "Bengaluru",
+      "Hyderabad",
+      "Pune",
+      "Chennai"
+    ],
     "source_url": "https://www.nirfindia.org/",
     "collected_at": "2026-12-15",
     "is_mock": false
@@ -264,7 +351,12 @@
     "entry_salary_p25_inr": 500000,
     "entry_salary_median_inr": 760000,
     "entry_salary_p75_inr": 1100000,
-    "hub_cities": ["Bengaluru", "Hyderabad", "Pune", "NCR"],
+    "hub_cities": [
+      "Bengaluru",
+      "Hyderabad",
+      "Pune",
+      "NCR"
+    ],
     "source_url": "https://www.ncs.gov.in/",
     "collected_at": "2026-12-15",
     "is_mock": false
@@ -279,7 +371,12 @@
     "entry_salary_p25_inr": 550000,
     "entry_salary_median_inr": 840000,
     "entry_salary_p75_inr": 1350000,
-    "hub_cities": ["Bengaluru", "Hyderabad", "Pune", "NCR"],
+    "hub_cities": [
+      "Bengaluru",
+      "Hyderabad",
+      "Pune",
+      "NCR"
+    ],
     "source_url": "https://www.nirfindia.org/",
     "collected_at": "2026-12-15",
     "is_mock": false
@@ -294,7 +391,12 @@
     "entry_salary_p25_inr": 480000,
     "entry_salary_median_inr": 720000,
     "entry_salary_p75_inr": 1150000,
-    "hub_cities": ["Bengaluru", "Hyderabad", "Pune", "Chennai"],
+    "hub_cities": [
+      "Bengaluru",
+      "Hyderabad",
+      "Pune",
+      "Chennai"
+    ],
     "source_url": "https://survey.stackoverflow.co/2024/",
     "collected_at": "2026-12-15",
     "is_mock": false
@@ -309,7 +411,12 @@
     "entry_salary_p25_inr": 400000,
     "entry_salary_median_inr": 600000,
     "entry_salary_p75_inr": 950000,
-    "hub_cities": ["Bengaluru", "Pune", "NCR", "Hyderabad"],
+    "hub_cities": [
+      "Bengaluru",
+      "Pune",
+      "NCR",
+      "Hyderabad"
+    ],
     "source_url": "https://www.nirfindia.org/",
     "collected_at": "2026-12-15",
     "is_mock": false
@@ -324,7 +431,12 @@
     "entry_salary_p25_inr": 380000,
     "entry_salary_median_inr": 560000,
     "entry_salary_p75_inr": 880000,
-    "hub_cities": ["Bengaluru", "Pune", "NCR", "Mumbai"],
+    "hub_cities": [
+      "Bengaluru",
+      "Pune",
+      "NCR",
+      "Mumbai"
+    ],
     "source_url": "https://survey.stackoverflow.co/2024/",
     "collected_at": "2026-12-15",
     "is_mock": false
@@ -339,7 +451,12 @@
     "entry_salary_p25_inr": 500000,
     "entry_salary_median_inr": 760000,
     "entry_salary_p75_inr": 1200000,
-    "hub_cities": ["Bengaluru", "NCR", "Hyderabad", "Pune"],
+    "hub_cities": [
+      "Bengaluru",
+      "NCR",
+      "Hyderabad",
+      "Pune"
+    ],
     "source_url": "https://www.nirfindia.org/",
     "collected_at": "2026-12-15",
     "is_mock": false
@@ -354,7 +471,12 @@
     "entry_salary_p25_inr": 450000,
     "entry_salary_median_inr": 680000,
     "entry_salary_p75_inr": 1050000,
-    "hub_cities": ["Bengaluru", "NCR", "Pune", "Chennai"],
+    "hub_cities": [
+      "Bengaluru",
+      "NCR",
+      "Pune",
+      "Chennai"
+    ],
     "source_url": "https://survey.stackoverflow.co/2024/",
     "collected_at": "2026-12-15",
     "is_mock": false
@@ -369,7 +491,12 @@
     "entry_salary_p25_inr": 550000,
     "entry_salary_median_inr": 820000,
     "entry_salary_p75_inr": 1250000,
-    "hub_cities": ["Bengaluru", "Hyderabad", "Pune", "Chennai"],
+    "hub_cities": [
+      "Bengaluru",
+      "Hyderabad",
+      "Pune",
+      "Chennai"
+    ],
     "source_url": "https://www.nirfindia.org/",
     "collected_at": "2026-12-15",
     "is_mock": false
@@ -384,7 +511,12 @@
     "entry_salary_p25_inr": 500000,
     "entry_salary_median_inr": 750000,
     "entry_salary_p75_inr": 1150000,
-    "hub_cities": ["Bengaluru", "Hyderabad", "Pune", "NCR"],
+    "hub_cities": [
+      "Bengaluru",
+      "Hyderabad",
+      "Pune",
+      "NCR"
+    ],
     "source_url": "https://www.ncs.gov.in/",
     "collected_at": "2026-12-15",
     "is_mock": false
@@ -399,7 +531,12 @@
     "entry_salary_p25_inr": 520000,
     "entry_salary_median_inr": 800000,
     "entry_salary_p75_inr": 1400000,
-    "hub_cities": ["Bengaluru", "Hyderabad", "Noida", "Chennai"],
+    "hub_cities": [
+      "Bengaluru",
+      "Hyderabad",
+      "Noida",
+      "Chennai"
+    ],
     "source_url": "https://www.nirfindia.org/",
     "collected_at": "2026-12-15",
     "is_mock": false
@@ -414,7 +551,12 @@
     "entry_salary_p25_inr": 450000,
     "entry_salary_median_inr": 680000,
     "entry_salary_p75_inr": 1100000,
-    "hub_cities": ["Bengaluru", "Hyderabad", "Pune", "Noida"],
+    "hub_cities": [
+      "Bengaluru",
+      "Hyderabad",
+      "Pune",
+      "Noida"
+    ],
     "source_url": "https://www.aicte-india.org/",
     "collected_at": "2026-12-15",
     "is_mock": false
@@ -429,7 +571,12 @@
     "entry_salary_p25_inr": 380000,
     "entry_salary_median_inr": 560000,
     "entry_salary_p75_inr": 850000,
-    "hub_cities": ["Bengaluru", "Pune", "Chennai", "Hyderabad"],
+    "hub_cities": [
+      "Bengaluru",
+      "Pune",
+      "Chennai",
+      "Hyderabad"
+    ],
     "source_url": "https://www.ncs.gov.in/",
     "collected_at": "2026-12-15",
     "is_mock": false
@@ -444,7 +591,12 @@
     "entry_salary_p25_inr": 500000,
     "entry_salary_median_inr": 740000,
     "entry_salary_p75_inr": 1150000,
-    "hub_cities": ["Bengaluru", "NCR", "Hyderabad", "Mumbai"],
+    "hub_cities": [
+      "Bengaluru",
+      "NCR",
+      "Hyderabad",
+      "Mumbai"
+    ],
     "source_url": "https://www.nirfindia.org/",
     "collected_at": "2026-12-15",
     "is_mock": false
@@ -459,7 +611,12 @@
     "entry_salary_p25_inr": 450000,
     "entry_salary_median_inr": 660000,
     "entry_salary_p75_inr": 1000000,
-    "hub_cities": ["Bengaluru", "NCR", "Mumbai", "Pune"],
+    "hub_cities": [
+      "Bengaluru",
+      "NCR",
+      "Mumbai",
+      "Pune"
+    ],
     "source_url": "https://www.ncs.gov.in/",
     "collected_at": "2026-12-15",
     "is_mock": false
@@ -474,7 +631,12 @@
     "entry_salary_p25_inr": 380000,
     "entry_salary_median_inr": 550000,
     "entry_salary_p75_inr": 800000,
-    "hub_cities": ["Bengaluru", "Mumbai", "Pune", "Hyderabad"],
+    "hub_cities": [
+      "Bengaluru",
+      "Mumbai",
+      "Pune",
+      "Hyderabad"
+    ],
     "source_url": "https://www.ncs.gov.in/",
     "collected_at": "2026-12-15",
     "is_mock": false
@@ -489,7 +651,12 @@
     "entry_salary_p25_inr": 420000,
     "entry_salary_median_inr": 620000,
     "entry_salary_p75_inr": 950000,
-    "hub_cities": ["Bengaluru", "NCR", "Hyderabad", "Pune"],
+    "hub_cities": [
+      "Bengaluru",
+      "NCR",
+      "Hyderabad",
+      "Pune"
+    ],
     "source_url": "https://developer.android.com/docs",
     "collected_at": "2026-12-15",
     "is_mock": false
@@ -504,7 +671,12 @@
     "entry_salary_p25_inr": 680000,
     "entry_salary_median_inr": 980000,
     "entry_salary_p75_inr": 1500000,
-    "hub_cities": ["Bengaluru", "Hyderabad", "Pune", "NCR"],
+    "hub_cities": [
+      "Bengaluru",
+      "Hyderabad",
+      "Pune",
+      "NCR"
+    ],
     "source_url": "https://www.nirfindia.org/",
     "collected_at": "2026-12-15",
     "is_mock": false
@@ -519,7 +691,12 @@
     "entry_salary_p25_inr": 450000,
     "entry_salary_median_inr": 660000,
     "entry_salary_p75_inr": 980000,
-    "hub_cities": ["Bengaluru", "NCR", "Mumbai", "Hyderabad"],
+    "hub_cities": [
+      "Bengaluru",
+      "NCR",
+      "Mumbai",
+      "Hyderabad"
+    ],
     "source_url": "https://www.ncs.gov.in/",
     "collected_at": "2026-12-15",
     "is_mock": false
@@ -534,7 +711,12 @@
     "entry_salary_p25_inr": 340000,
     "entry_salary_median_inr": 480000,
     "entry_salary_p75_inr": 700000,
-    "hub_cities": ["Bengaluru", "Hyderabad", "Chennai", "Pune"],
+    "hub_cities": [
+      "Bengaluru",
+      "Hyderabad",
+      "Chennai",
+      "Pune"
+    ],
     "source_url": "https://www.ncs.gov.in/",
     "collected_at": "2026-12-15",
     "is_mock": false
@@ -549,9 +731,614 @@
     "entry_salary_p25_inr": 240000,
     "entry_salary_median_inr": 320000,
     "entry_salary_p75_inr": 440000,
-    "hub_cities": ["Pune", "Chennai", "NCR", "Kolkata"],
+    "hub_cities": [
+      "Pune",
+      "Chennai",
+      "NCR",
+      "Kolkata"
+    ],
     "source_url": "https://www.ncs.gov.in/",
     "collected_at": "2026-12-15",
+    "is_mock": false
+  },
+  {
+    "node_id": "degree_mca",
+    "tier_key": "govt",
+    "tier_label": "NIT / State Govt University MCA (NIMCET / CET)",
+    "tuition_min_inr": 60000,
+    "tuition_max_inr": 260000,
+    "duration_months": 36,
+    "entry_salary_p25_inr": 450000,
+    "entry_salary_median_inr": 720000,
+    "entry_salary_p75_inr": 1150000,
+    "hub_cities": [
+      "Bengaluru",
+      "Hyderabad",
+      "Pune",
+      "NCR"
+    ],
+    "source_url": "https://nimcet.admissions.nic.in/",
+    "collected_at": "2026-12-31",
+    "is_mock": false
+  },
+  {
+    "node_id": "degree_mca",
+    "tier_key": "private",
+    "tier_label": "Private University MCA (2-Year UGC Track)",
+    "tuition_min_inr": 220000,
+    "tuition_max_inr": 650000,
+    "duration_months": 24,
+    "entry_salary_p25_inr": 360000,
+    "entry_salary_median_inr": 500000,
+    "entry_salary_p75_inr": 780000,
+    "hub_cities": [
+      "Bengaluru",
+      "Pune",
+      "NCR",
+      "Chennai"
+    ],
+    "source_url": "https://www.ugc.gov.in/",
+    "collected_at": "2026-12-31",
+    "is_mock": false
+  },
+  {
+    "node_id": "degree_mtech_ms",
+    "tier_key": "private",
+    "tier_label": "Private Deemed University M.Tech",
+    "tuition_min_inr": 350000,
+    "tuition_max_inr": 950000,
+    "duration_months": 24,
+    "entry_salary_p25_inr": 520000,
+    "entry_salary_median_inr": 780000,
+    "entry_salary_p75_inr": 1200000,
+    "hub_cities": [
+      "Bengaluru",
+      "Chennai",
+      "Pune",
+      "Hyderabad"
+    ],
+    "source_url": "https://www.nirfindia.org/",
+    "collected_at": "2026-12-31",
+    "is_mock": false
+  },
+  {
+    "node_id": "role_bi_developer",
+    "tier_key": "govt",
+    "tier_label": "Public University CS/Analytics Degree Track",
+    "tuition_min_inr": 60000,
+    "tuition_max_inr": 360000,
+    "duration_months": 36,
+    "entry_salary_p25_inr": 420000,
+    "entry_salary_median_inr": 600000,
+    "entry_salary_p75_inr": 880000,
+    "hub_cities": [
+      "Bengaluru",
+      "Mumbai",
+      "Pune",
+      "Hyderabad"
+    ],
+    "source_url": "https://www.nirfindia.org/",
+    "collected_at": "2026-12-31",
+    "is_mock": false
+  },
+  {
+    "node_id": "role_cloud_support_engineer",
+    "tier_key": "private",
+    "tier_label": "Private BCA / IT Degree + Cloud Support",
+    "tuition_min_inr": 180000,
+    "tuition_max_inr": 600000,
+    "duration_months": 36,
+    "entry_salary_p25_inr": 350000,
+    "entry_salary_median_inr": 500000,
+    "entry_salary_p75_inr": 740000,
+    "hub_cities": [
+      "Bengaluru",
+      "Hyderabad",
+      "Chennai",
+      "Pune"
+    ],
+    "source_url": "https://www.ncs.gov.in/",
+    "collected_at": "2026-12-31",
+    "is_mock": false
+  },
+  {
+    "node_id": "role_manual_qa_tester",
+    "tier_key": "self_paced",
+    "tier_label": "Self-Paced Testing Basics (Pivot to Automation Recommended)",
+    "tuition_min_inr": 0,
+    "tuition_max_inr": 10000,
+    "duration_months": 3,
+    "entry_salary_p25_inr": 220000,
+    "entry_salary_median_inr": 300000,
+    "entry_salary_p75_inr": 400000,
+    "hub_cities": [
+      "Pune",
+      "Chennai",
+      "NCR",
+      "Kolkata"
+    ],
+    "source_url": "https://www.ncs.gov.in/",
+    "collected_at": "2026-12-31",
+    "is_mock": false
+  },
+  {
+    "node_id": "role_mlops_engineer",
+    "tier_key": "self_paced",
+    "tier_label": "Self-Paced MLflow, Docker & Kubernetes Track",
+    "tuition_min_inr": 0,
+    "tuition_max_inr": 30000,
+    "duration_months": 8,
+    "entry_salary_p25_inr": 600000,
+    "entry_salary_median_inr": 880000,
+    "entry_salary_p75_inr": 1350000,
+    "hub_cities": [
+      "Bengaluru",
+      "Hyderabad",
+      "Pune",
+      "NCR"
+    ],
+    "source_url": "https://www.ncs.gov.in/",
+    "collected_at": "2026-12-31",
+    "is_mock": false
+  },
+  {
+    "node_id": "role_mobile_developer",
+    "tier_key": "govt",
+    "tier_label": "Public CS/IT Degree Mobile Track",
+    "tuition_min_inr": 80000,
+    "tuition_max_inr": 450000,
+    "duration_months": 48,
+    "entry_salary_p25_inr": 460000,
+    "entry_salary_median_inr": 680000,
+    "entry_salary_p75_inr": 1050000,
+    "hub_cities": [
+      "Bengaluru",
+      "NCR",
+      "Hyderabad",
+      "Pune"
+    ],
+    "source_url": "https://www.nirfindia.org/",
+    "collected_at": "2026-12-31",
+    "is_mock": false
+  },
+  {
+    "node_id": "role_product_analyst",
+    "tier_key": "govt",
+    "tier_label": "Public Engineering / Quantitative Degree Track",
+    "tuition_min_inr": 100000,
+    "tuition_max_inr": 500000,
+    "duration_months": 48,
+    "entry_salary_p25_inr": 500000,
+    "entry_salary_median_inr": 720000,
+    "entry_salary_p75_inr": 1080000,
+    "hub_cities": [
+      "Bengaluru",
+      "NCR",
+      "Mumbai",
+      "Hyderabad"
+    ],
+    "source_url": "https://www.nirfindia.org/",
+    "collected_at": "2026-12-31",
+    "is_mock": false
+  },
+  {
+    "node_id": "role_qa_automation_engineer",
+    "tier_key": "govt",
+    "tier_label": "Public CS/IT Degree SDET Track",
+    "tuition_min_inr": 80000,
+    "tuition_max_inr": 450000,
+    "duration_months": 48,
+    "entry_salary_p25_inr": 440000,
+    "entry_salary_median_inr": 620000,
+    "entry_salary_p75_inr": 950000,
+    "hub_cities": [
+      "Bengaluru",
+      "Pune",
+      "Chennai",
+      "Hyderabad"
+    ],
+    "source_url": "https://www.nirfindia.org/",
+    "collected_at": "2026-12-31",
+    "is_mock": false
+  },
+  {
+    "node_id": "role_vlsi_verification_engineer",
+    "tier_key": "govt",
+    "tier_label": "Public ECE / M.Tech VLSI Verification Track",
+    "tuition_min_inr": 120000,
+    "tuition_max_inr": 600000,
+    "duration_months": 48,
+    "entry_salary_p25_inr": 600000,
+    "entry_salary_median_inr": 920000,
+    "entry_salary_p75_inr": 1600000,
+    "hub_cities": [
+      "Bengaluru",
+      "Hyderabad",
+      "Noida",
+      "Chennai"
+    ],
+    "source_url": "https://www.nirfindia.org/",
+    "collected_at": "2026-12-31",
+    "is_mock": false
+  },
+  {
+    "node_id": "role_vlsi_verification_engineer",
+    "tier_key": "private",
+    "tier_label": "Private ECE + UVM Finishing Program",
+    "tuition_min_inr": 280000,
+    "tuition_max_inr": 1000000,
+    "duration_months": 48,
+    "entry_salary_p25_inr": 500000,
+    "entry_salary_median_inr": 760000,
+    "entry_salary_p75_inr": 1250000,
+    "hub_cities": [
+      "Bengaluru",
+      "Hyderabad",
+      "Noida",
+      "Pune"
+    ],
+    "source_url": "https://www.aicte-india.org/",
+    "collected_at": "2026-12-31",
+    "is_mock": false
+  },
+  {
+    "node_id": "role_embedded_firmware_iot",
+    "tier_key": "govt",
+    "tier_label": "Public ECE / EEE Degree Firmware Track",
+    "tuition_min_inr": 100000,
+    "tuition_max_inr": 500000,
+    "duration_months": 48,
+    "entry_salary_p25_inr": 450000,
+    "entry_salary_median_inr": 680000,
+    "entry_salary_p75_inr": 1050000,
+    "hub_cities": [
+      "Bengaluru",
+      "Pune",
+      "Chennai",
+      "Hyderabad"
+    ],
+    "source_url": "https://www.nirfindia.org/",
+    "collected_at": "2026-12-31",
+    "is_mock": false
+  },
+  {
+    "node_id": "role_embedded_firmware_iot",
+    "tier_key": "self_paced",
+    "tier_label": "Self-Paced STM32/Arm + MQTT Hardware Kit Track",
+    "tuition_min_inr": 4000,
+    "tuition_max_inr": 25000,
+    "duration_months": 7,
+    "entry_salary_p25_inr": 400000,
+    "entry_salary_median_inr": 600000,
+    "entry_salary_p75_inr": 920000,
+    "hub_cities": [
+      "Bengaluru",
+      "Pune",
+      "Chennai",
+      "Noida"
+    ],
+    "source_url": "https://mosquitto.org/documentation/",
+    "collected_at": "2026-12-31",
+    "is_mock": false
+  },
+  {
+    "node_id": "role_genai_llm_engineer",
+    "tier_key": "govt",
+    "tier_label": "Public CS/AI Degree + Applied LLM Track",
+    "tuition_min_inr": 120000,
+    "tuition_max_inr": 650000,
+    "duration_months": 48,
+    "entry_salary_p25_inr": 720000,
+    "entry_salary_median_inr": 1100000,
+    "entry_salary_p75_inr": 1750000,
+    "hub_cities": [
+      "Bengaluru",
+      "Hyderabad",
+      "NCR",
+      "Pune"
+    ],
+    "source_url": "https://www.nirfindia.org/",
+    "collected_at": "2026-12-31",
+    "is_mock": false
+  },
+  {
+    "node_id": "role_genai_llm_engineer",
+    "tier_key": "self_paced",
+    "tier_label": "Self-Paced RAG, Evals & FastAPI Track",
+    "tuition_min_inr": 0,
+    "tuition_max_inr": 35000,
+    "duration_months": 8,
+    "entry_salary_p25_inr": 620000,
+    "entry_salary_median_inr": 950000,
+    "entry_salary_p75_inr": 1500000,
+    "hub_cities": [
+      "Bengaluru",
+      "Hyderabad",
+      "NCR",
+      "Mumbai"
+    ],
+    "source_url": "https://octoverse.github.com/",
+    "collected_at": "2026-12-31",
+    "is_mock": false
+  },
+  {
+    "node_id": "role_analytics_engineer",
+    "tier_key": "govt",
+    "tier_label": "Public CS/DS Degree Analytics Engineering Track",
+    "tuition_min_inr": 80000,
+    "tuition_max_inr": 450000,
+    "duration_months": 48,
+    "entry_salary_p25_inr": 520000,
+    "entry_salary_median_inr": 760000,
+    "entry_salary_p75_inr": 1120000,
+    "hub_cities": [
+      "Bengaluru",
+      "Hyderabad",
+      "Pune",
+      "NCR"
+    ],
+    "source_url": "https://www.nirfindia.org/",
+    "collected_at": "2026-12-31",
+    "is_mock": false
+  },
+  {
+    "node_id": "role_analytics_engineer",
+    "tier_key": "self_paced",
+    "tier_label": "Self-Paced SQL, dbt & Data Contracts Track",
+    "tuition_min_inr": 0,
+    "tuition_max_inr": 18000,
+    "duration_months": 6,
+    "entry_salary_p25_inr": 460000,
+    "entry_salary_median_inr": 680000,
+    "entry_salary_p75_inr": 1000000,
+    "hub_cities": [
+      "Bengaluru",
+      "Pune",
+      "Mumbai",
+      "Hyderabad"
+    ],
+    "source_url": "https://docs.getdbt.com/",
+    "collected_at": "2026-12-31",
+    "is_mock": false
+  },
+  {
+    "node_id": "role_risk_quantitative_analyst",
+    "tier_key": "govt",
+    "tier_label": "Public Quantitative / Stats / Engg Degree Track",
+    "tuition_min_inr": 80000,
+    "tuition_max_inr": 500000,
+    "duration_months": 48,
+    "entry_salary_p25_inr": 580000,
+    "entry_salary_median_inr": 840000,
+    "entry_salary_p75_inr": 1300000,
+    "hub_cities": [
+      "Mumbai",
+      "Bengaluru",
+      "NCR",
+      "Hyderabad"
+    ],
+    "source_url": "https://www.nirfindia.org/",
+    "collected_at": "2026-12-31",
+    "is_mock": false
+  },
+  {
+    "node_id": "role_risk_quantitative_analyst",
+    "tier_key": "self_paced",
+    "tier_label": "Self-Paced Credit Risk & Statistical Modeling",
+    "tuition_min_inr": 0,
+    "tuition_max_inr": 25000,
+    "duration_months": 7,
+    "entry_salary_p25_inr": 500000,
+    "entry_salary_median_inr": 740000,
+    "entry_salary_p75_inr": 1150000,
+    "hub_cities": [
+      "Mumbai",
+      "Bengaluru",
+      "NCR",
+      "Chennai"
+    ],
+    "source_url": "https://www.ncs.gov.in/",
+    "collected_at": "2026-12-31",
+    "is_mock": false
+  },
+  {
+    "node_id": "role_supply_chain_analyst",
+    "tier_key": "govt",
+    "tier_label": "Public Engineering / Industrial / Stats Degree",
+    "tuition_min_inr": 80000,
+    "tuition_max_inr": 450000,
+    "duration_months": 48,
+    "entry_salary_p25_inr": 440000,
+    "entry_salary_median_inr": 630000,
+    "entry_salary_p75_inr": 940000,
+    "hub_cities": [
+      "Bengaluru",
+      "Mumbai",
+      "NCR",
+      "Chennai"
+    ],
+    "source_url": "https://www.nirfindia.org/",
+    "collected_at": "2026-12-31",
+    "is_mock": false
+  },
+  {
+    "node_id": "role_supply_chain_analyst",
+    "tier_key": "self_paced",
+    "tier_label": "Self-Paced SQL, Forecasting & SciPy Optimization",
+    "tuition_min_inr": 0,
+    "tuition_max_inr": 15000,
+    "duration_months": 5,
+    "entry_salary_p25_inr": 380000,
+    "entry_salary_median_inr": 560000,
+    "entry_salary_p75_inr": 820000,
+    "hub_cities": [
+      "Bengaluru",
+      "Mumbai",
+      "Pune",
+      "NCR"
+    ],
+    "source_url": "https://www.ncs.gov.in/",
+    "collected_at": "2026-12-31",
+    "is_mock": false
+  },
+  {
+    "node_id": "role_sre_platform_engineer",
+    "tier_key": "govt",
+    "tier_label": "Public Engineering + Cloud Platform Track",
+    "tuition_min_inr": 100000,
+    "tuition_max_inr": 550000,
+    "duration_months": 48,
+    "entry_salary_p25_inr": 600000,
+    "entry_salary_median_inr": 880000,
+    "entry_salary_p75_inr": 1400000,
+    "hub_cities": [
+      "Bengaluru",
+      "Hyderabad",
+      "Pune",
+      "NCR"
+    ],
+    "source_url": "https://www.nirfindia.org/",
+    "collected_at": "2026-12-31",
+    "is_mock": false
+  },
+  {
+    "node_id": "role_sre_platform_engineer",
+    "tier_key": "self_paced",
+    "tier_label": "Self-Paced Kubernetes, Terraform & OTel Track",
+    "tuition_min_inr": 0,
+    "tuition_max_inr": 25000,
+    "duration_months": 7,
+    "entry_salary_p25_inr": 540000,
+    "entry_salary_median_inr": 800000,
+    "entry_salary_p75_inr": 1250000,
+    "hub_cities": [
+      "Bengaluru",
+      "Hyderabad",
+      "Pune",
+      "Chennai"
+    ],
+    "source_url": "https://opentelemetry.io/docs/",
+    "collected_at": "2026-12-31",
+    "is_mock": false
+  },
+  {
+    "node_id": "role_devsecops_engineer",
+    "tier_key": "govt",
+    "tier_label": "Public CS/IT Degree + Security Automation Track",
+    "tuition_min_inr": 100000,
+    "tuition_max_inr": 520000,
+    "duration_months": 48,
+    "entry_salary_p25_inr": 560000,
+    "entry_salary_median_inr": 840000,
+    "entry_salary_p75_inr": 1300000,
+    "hub_cities": [
+      "Bengaluru",
+      "Hyderabad",
+      "NCR",
+      "Pune"
+    ],
+    "source_url": "https://www.nirfindia.org/",
+    "collected_at": "2026-12-31",
+    "is_mock": false
+  },
+  {
+    "node_id": "role_devsecops_engineer",
+    "tier_key": "self_paced",
+    "tier_label": "Self-Paced OWASP, SLSA & CI Security Lab Track",
+    "tuition_min_inr": 0,
+    "tuition_max_inr": 30000,
+    "duration_months": 7,
+    "entry_salary_p25_inr": 500000,
+    "entry_salary_median_inr": 760000,
+    "entry_salary_p75_inr": 1150000,
+    "hub_cities": [
+      "Bengaluru",
+      "Mumbai",
+      "NCR",
+      "Pune"
+    ],
+    "source_url": "https://slsa.dev/",
+    "collected_at": "2026-12-31",
+    "is_mock": false
+  },
+  {
+    "node_id": "role_performance_test_engineer",
+    "tier_key": "govt",
+    "tier_label": "Public CS/IT Degree QA Performance Track",
+    "tuition_min_inr": 80000,
+    "tuition_max_inr": 450000,
+    "duration_months": 48,
+    "entry_salary_p25_inr": 460000,
+    "entry_salary_median_inr": 660000,
+    "entry_salary_p75_inr": 1000000,
+    "hub_cities": [
+      "Bengaluru",
+      "Chennai",
+      "Pune",
+      "Hyderabad"
+    ],
+    "source_url": "https://www.nirfindia.org/",
+    "collected_at": "2026-12-31",
+    "is_mock": false
+  },
+  {
+    "node_id": "role_performance_test_engineer",
+    "tier_key": "self_paced",
+    "tier_label": "Self-Paced Grafana k6 & CI Benchmarking Track",
+    "tuition_min_inr": 0,
+    "tuition_max_inr": 15000,
+    "duration_months": 5,
+    "entry_salary_p25_inr": 400000,
+    "entry_salary_median_inr": 580000,
+    "entry_salary_p75_inr": 880000,
+    "hub_cities": [
+      "Bengaluru",
+      "Pune",
+      "Chennai",
+      "Hyderabad"
+    ],
+    "source_url": "https://grafana.com/docs/k6/latest/",
+    "collected_at": "2026-12-31",
+    "is_mock": false
+  },
+  {
+    "node_id": "role_legacy_sysadmin_l1",
+    "tier_key": "private",
+    "tier_label": "Legacy Private Diploma / Server Ops Track",
+    "tuition_min_inr": 35000,
+    "tuition_max_inr": 160000,
+    "duration_months": 6,
+    "entry_salary_p25_inr": 230000,
+    "entry_salary_median_inr": 310000,
+    "entry_salary_p75_inr": 420000,
+    "hub_cities": [
+      "Chennai",
+      "Pune",
+      "NCR",
+      "Kolkata"
+    ],
+    "source_url": "https://www.ncs.gov.in/",
+    "collected_at": "2026-12-31",
+    "is_mock": false
+  },
+  {
+    "node_id": "role_legacy_sysadmin_l1",
+    "tier_key": "self_paced",
+    "tier_label": "Self-Paced Linux Ops (Pivot to Cloud/SRE Recommended)",
+    "tuition_min_inr": 0,
+    "tuition_max_inr": 10000,
+    "duration_months": 4,
+    "entry_salary_p25_inr": 220000,
+    "entry_salary_median_inr": 295000,
+    "entry_salary_p75_inr": 395000,
+    "hub_cities": [
+      "Chennai",
+      "Pune",
+      "NCR",
+      "Kolkata"
+    ],
+    "source_url": "https://www.ncs.gov.in/",
+    "collected_at": "2026-12-31",
     "is_mock": false
   }
 ]

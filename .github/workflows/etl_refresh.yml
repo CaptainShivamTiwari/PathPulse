@@ -56,6 +56,9 @@ jobs:
       - name: Run offline 20-question RAG evaluation gate
         run: python -m pipeline.scripts.eval_rag --offline
 
+      - name: Run offline 40-question expanded RAG evaluation gate
+        run: python -m pipeline.scripts.eval_rag --offline --cases pipeline/eval/rag_golden_40.json
+
       - name: Run offline ETL dry-run (validate -> score -> forecast)
         run: python -m pipeline.scripts.load_db --dry-run
 

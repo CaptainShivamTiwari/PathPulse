@@ -7,9 +7,20 @@
     "node_type": "stage",
     "summary": "Secondary school Mathematics and Science foundation enabling progression to Class 11-12 PCM or 3-year AICTE Polytechnic Engineering Diplomas.",
     "metadata": {
-      "board_examples": ["CBSE", "ICSE", "State Boards"],
-      "core_subjects": ["Mathematics", "Science", "IT / Computer Applications"],
-      "next_gateways": ["Class 12 PCM", "Polytechnic Diploma"]
+      "board_examples": [
+        "CBSE",
+        "ICSE",
+        "State Boards"
+      ],
+      "core_subjects": [
+        "Mathematics",
+        "Science",
+        "IT / Computer Applications"
+      ],
+      "next_gateways": [
+        "Class 12 PCM",
+        "Polytechnic Diploma"
+      ]
     },
     "last_verified": "2026-12-15",
     "source_url": "https://cbseacademic.nic.in/",
@@ -24,9 +35,17 @@
     "node_type": "stage",
     "summary": "Senior secondary foundation in Physics, Chemistry, and Mathematics required for most Indian engineering and quantitative data science undergraduate degrees.",
     "metadata": {
-      "board_examples": ["CBSE", "ISC", "State Boards"],
-      "core_subjects": ["Physics", "Chemistry", "Mathematics"],
-      "typical_eligibility_pct": "60%–75% aggregate depending on institute/exam"
+      "board_examples": [
+        "CBSE",
+        "ISC",
+        "State Boards"
+      ],
+      "core_subjects": [
+        "Physics",
+        "Chemistry",
+        "Mathematics"
+      ],
+      "typical_eligibility_pct": "60%\u201375% aggregate depending on institute/exam"
     },
     "last_verified": "2026-02-01",
     "source_url": "https://ncert.nic.in/textbook.php",
@@ -43,7 +62,11 @@
     "metadata": {
       "conducting_body": "National Testing Agency (NTA)",
       "exam_sessions": "January & April windows",
-      "subjects_tested": ["Physics", "Chemistry", "Mathematics"]
+      "subjects_tested": [
+        "Physics",
+        "Chemistry",
+        "Mathematics"
+      ]
     },
     "last_verified": "2026-02-01",
     "source_url": "https://jeemain.nta.nic.in/",
@@ -76,8 +99,12 @@
     "summary": "Common University Entrance Test conducted by NTA for admission into Central and participating state/private universities offering B.Sc Computer Science, Data Science, and Statistics.",
     "metadata": {
       "conducting_body": "National Testing Agency (NTA)",
-      "exam_window": "May–June",
-      "relevant_domains": ["Mathematics", "Applied Mathematics", "Computer Science / Informatics Practices"]
+      "exam_window": "May\u2013June",
+      "relevant_domains": [
+        "Mathematics",
+        "Applied Mathematics",
+        "Computer Science / Informatics Practices"
+      ]
     },
     "last_verified": "2026-02-01",
     "source_url": "https://cuet.nta.nic.in/",
@@ -92,9 +119,17 @@
     "node_type": "exam",
     "summary": "State-level engineering and technology entrance tests (MHT-CET, KCET, WBJEE, EAPCET) governing state quota seats in public and private engineering colleges.",
     "metadata": {
-      "conducting_bodies": ["State CET Cell Maharashtra", "KEA Karnataka", "WBJEEB"],
-      "exam_window": "April–May",
-      "subjects_tested": ["Physics", "Chemistry", "Mathematics"]
+      "conducting_bodies": [
+        "State CET Cell Maharashtra",
+        "KEA Karnataka",
+        "WBJEEB"
+      ],
+      "exam_window": "April\u2013May",
+      "subjects_tested": [
+        "Physics",
+        "Chemistry",
+        "Mathematics"
+      ]
     },
     "last_verified": "2026-12-15",
     "source_url": "https://cetcell.mahacet.org/",
@@ -111,7 +146,11 @@
     "metadata": {
       "conducting_body": "IIT Organizing Institute / IISc",
       "exam_window": "February",
-      "key_papers": ["CS (Computer Science)", "DA (Data Science & AI)", "EC (Electronics)"]
+      "key_papers": [
+        "CS (Computer Science)",
+        "DA (Data Science & AI)",
+        "EC (Electronics)"
+      ]
     },
     "last_verified": "2026-12-15",
     "source_url": "https://gate2026.iitg.ac.in/",
@@ -127,8 +166,19 @@
     "summary": "Four-year undergraduate engineering degree regulated by AICTE/UGC institutes, providing strong quantitative, programming, and systems foundations for analytics and software careers.",
     "metadata": {
       "duration_years": 4,
-      "hub_cities": ["Bengaluru", "Hyderabad", "Pune", "Chennai", "NCR"],
-      "relevant_branches": ["CSE", "IT", "AI & Data Science", "ECE"]
+      "hub_cities": [
+        "Bengaluru",
+        "Hyderabad",
+        "Pune",
+        "Chennai",
+        "NCR"
+      ],
+      "relevant_branches": [
+        "CSE",
+        "IT",
+        "AI & Data Science",
+        "ECE"
+      ]
     },
     "last_verified": "2026-02-01",
     "source_url": "https://www.aicte-india.org/",
@@ -144,7 +194,13 @@
     "summary": "Three-to-four-year undergraduate science degree focused on probability, statistics, SQL, Python programming, and applied machine learning foundations.",
     "metadata": {
       "duration_years": 3,
-      "hub_cities": ["Chennai", "Delhi NCR", "Bengaluru", "Pune", "Mumbai"],
+      "hub_cities": [
+        "Chennai",
+        "Delhi NCR",
+        "Bengaluru",
+        "Pune",
+        "Mumbai"
+      ],
       "notable_public_route": "IIT Madras BS Data Science qualifier / CUET UG Central Universities"
     },
     "last_verified": "2026-02-01",
@@ -161,8 +217,17 @@
     "summary": "Three-year undergraduate software applications degree covering programming, relational databases, web engineering, and cloud fundamentals with flexible university entry.",
     "metadata": {
       "duration_years": 3,
-      "hub_cities": ["Bengaluru", "Pune", "NCR", "Jaipur", "Kochi"],
-      "entry_routes": ["CUET UG", "University Entrance / Class 12 Merit"]
+      "hub_cities": [
+        "Bengaluru",
+        "Pune",
+        "NCR",
+        "Jaipur",
+        "Kochi"
+      ],
+      "entry_routes": [
+        "CUET UG",
+        "University Entrance / Class 12 Merit"
+      ]
     },
     "last_verified": "2026-12-15",
     "source_url": "https://www.ugc.gov.in/",
@@ -178,7 +243,13 @@
     "summary": "Three-year AICTE-approved applied technical diploma accessible after Class 10, offering early technician/junior engineering roles or direct 2nd-year B.Tech lateral entry.",
     "metadata": {
       "duration_years": 3,
-      "hub_cities": ["Pune", "Chennai", "Bengaluru", "Ahmedabad", "NCR"],
+      "hub_cities": [
+        "Pune",
+        "Chennai",
+        "Bengaluru",
+        "Ahmedabad",
+        "NCR"
+      ],
       "progression": "Direct 2nd-year B.Tech/B.E. lateral entry"
     },
     "last_verified": "2026-12-15",
@@ -195,7 +266,13 @@
     "summary": "Two-year postgraduate engineering and research degree at IITs, IISc, and NITs accessed primarily via GATE, opening specialized AI/ML, Systems, and VLSI R&D roles.",
     "metadata": {
       "duration_years": 2,
-      "hub_cities": ["Bengaluru", "Chennai", "Mumbai", "Hyderabad", "Kanpur"],
+      "hub_cities": [
+        "Bengaluru",
+        "Chennai",
+        "Mumbai",
+        "Hyderabad",
+        "Kanpur"
+      ],
       "entry_exam": "GATE (CS / DA / EC)"
     },
     "last_verified": "2026-12-15",
@@ -211,8 +288,17 @@
     "node_type": "specialization",
     "summary": "Core computer science track emphasizing algorithms, distributed backend services, machine learning, and production AI systems.",
     "metadata": {
-      "core_electives": ["Algorithms", "Distributed Systems", "Machine Learning", "Deep Learning"],
-      "target_roles": ["AI / ML Engineer", "Backend Engineer", "Full-Stack Developer"]
+      "core_electives": [
+        "Algorithms",
+        "Distributed Systems",
+        "Machine Learning",
+        "Deep Learning"
+      ],
+      "target_roles": [
+        "AI / ML Engineer",
+        "Backend Engineer",
+        "Full-Stack Developer"
+      ]
     },
     "last_verified": "2026-12-15",
     "source_url": "https://www.aicte-india.org/",
@@ -227,8 +313,18 @@
     "node_type": "specialization",
     "summary": "Quantitative track combining statistical inference, SQL warehousing, data pipelines, and business decision intelligence.",
     "metadata": {
-      "core_electives": ["Probability & Statistics", "Database Systems", "Statistical Modeling", "BI"],
-      "target_roles": ["Data Analyst", "Data Scientist", "Data Engineer", "BI Developer"]
+      "core_electives": [
+        "Probability & Statistics",
+        "Database Systems",
+        "Statistical Modeling",
+        "BI"
+      ],
+      "target_roles": [
+        "Data Analyst",
+        "Data Scientist",
+        "Data Engineer",
+        "BI Developer"
+      ]
     },
     "last_verified": "2026-12-15",
     "source_url": "https://study.iitm.ac.in/ds/",
@@ -243,8 +339,15 @@
     "node_type": "specialization",
     "summary": "Electronics and semiconductor track focusing on digital RTL design, microcontrollers, RTOS firmware, and SoC verification.",
     "metadata": {
-      "core_electives": ["Digital VLSI", "Embedded C & RTOS", "Computer Architecture", "Verilog/SystemVerilog"],
-      "target_roles": ["Embedded Systems / VLSI Engineer"]
+      "core_electives": [
+        "Digital VLSI",
+        "Embedded C & RTOS",
+        "Computer Architecture",
+        "Verilog/SystemVerilog"
+      ],
+      "target_roles": [
+        "Embedded Systems / VLSI Engineer"
+      ]
     },
     "last_verified": "2026-12-15",
     "source_url": "https://developer.arm.com/documentation",
@@ -259,8 +362,17 @@
     "node_type": "specialization",
     "summary": "Infrastructure and security specialization covering Linux internals, cloud automation, Kubernetes orchestration, and OWASP defense.",
     "metadata": {
-      "core_electives": ["Computer Networks", "Operating Systems", "Cloud Infrastructure", "Application Security"],
-      "target_roles": ["DevOps / Cloud Engineer", "Cybersecurity Analyst", "Cloud Support Engineer"]
+      "core_electives": [
+        "Computer Networks",
+        "Operating Systems",
+        "Cloud Infrastructure",
+        "Application Security"
+      ],
+      "target_roles": [
+        "DevOps / Cloud Engineer",
+        "Cybersecurity Analyst",
+        "Cloud Support Engineer"
+      ]
     },
     "last_verified": "2026-12-15",
     "source_url": "https://owasp.org/www-project-top-ten/",
@@ -275,12 +387,22 @@
     "node_type": "role",
     "summary": "Entry-to-mid-level analytics role translating business questions into SQL queries, statistical analyses, Python notebooks, and interactive BI dashboards.",
     "metadata": {
-      "hub_cities": ["Bengaluru", "Hyderabad", "Pune", "NCR", "Mumbai"],
+      "hub_cities": [
+        "Bengaluru",
+        "Hyderabad",
+        "Pune",
+        "NCR",
+        "Mumbai"
+      ],
       "starter_projects": [
         "UPI Cohort Retention Dashboard",
         "E-Commerce Funnel SQL Audit"
       ],
-      "typical_entry_titles": ["Junior Data Analyst", "Business Data Analyst", "Product Analyst"]
+      "typical_entry_titles": [
+        "Junior Data Analyst",
+        "Business Data Analyst",
+        "Product Analyst"
+      ]
     },
     "last_verified": "2026-02-01",
     "source_url": "https://www.ncs.gov.in/",
@@ -295,9 +417,20 @@
     "node_type": "role",
     "summary": "Applies statistical inference, predictive modeling, and scikit-learn feature engineering to solve pricing, churn, and forecasting problems.",
     "metadata": {
-      "hub_cities": ["Bengaluru", "Hyderabad", "NCR", "Pune", "Mumbai"],
-      "starter_projects": ["Telecom Churn Prediction & SHAP Explainer"],
-      "typical_entry_titles": ["Associate Data Scientist", "Junior ML Analyst"]
+      "hub_cities": [
+        "Bengaluru",
+        "Hyderabad",
+        "NCR",
+        "Pune",
+        "Mumbai"
+      ],
+      "starter_projects": [
+        "Telecom Churn Prediction & SHAP Explainer"
+      ],
+      "typical_entry_titles": [
+        "Associate Data Scientist",
+        "Junior ML Analyst"
+      ]
     },
     "last_verified": "2026-12-15",
     "source_url": "https://www.ncs.gov.in/",
@@ -312,9 +445,20 @@
     "node_type": "role",
     "summary": "Builds, fine-tunes, and deploys deep learning, NLP, and grounded RAG applications into production Python APIs.",
     "metadata": {
-      "hub_cities": ["Bengaluru", "Hyderabad", "Pune", "NCR", "Chennai"],
-      "starter_projects": ["Citation-Locked RAG Knowledge Assistant"],
-      "typical_entry_titles": ["Junior ML Engineer", "Applied AI Engineer"]
+      "hub_cities": [
+        "Bengaluru",
+        "Hyderabad",
+        "Pune",
+        "NCR",
+        "Chennai"
+      ],
+      "starter_projects": [
+        "Citation-Locked RAG Knowledge Assistant"
+      ],
+      "typical_entry_titles": [
+        "Junior ML Engineer",
+        "Applied AI Engineer"
+      ]
     },
     "last_verified": "2026-12-15",
     "source_url": "https://octoverse.github.com/",
@@ -329,9 +473,20 @@
     "node_type": "role",
     "summary": "Designs reliable batch and streaming ETL pipelines, analytical warehouses, and orchestrated Spark/dbt data models.",
     "metadata": {
-      "hub_cities": ["Bengaluru", "Hyderabad", "Pune", "NCR", "Chennai"],
-      "starter_projects": ["Medallion Batch ETL Pipeline"],
-      "typical_entry_titles": ["Junior Data Engineer", "ETL Developer"]
+      "hub_cities": [
+        "Bengaluru",
+        "Hyderabad",
+        "Pune",
+        "NCR",
+        "Chennai"
+      ],
+      "starter_projects": [
+        "Medallion Batch ETL Pipeline"
+      ],
+      "typical_entry_titles": [
+        "Junior Data Engineer",
+        "ETL Developer"
+      ]
     },
     "last_verified": "2026-12-15",
     "source_url": "https://spark.apache.org/docs/latest/",
@@ -346,9 +501,20 @@
     "node_type": "role",
     "summary": "Architects APIs, PostgreSQL schemas, authentication, caching, and fault-tolerant distributed services.",
     "metadata": {
-      "hub_cities": ["Bengaluru", "Hyderabad", "Pune", "NCR", "Chennai"],
-      "starter_projects": ["Rate-Limited FastAPI & PostgreSQL Service"],
-      "typical_entry_titles": ["SDE-1 Backend", "Associate Backend Developer"]
+      "hub_cities": [
+        "Bengaluru",
+        "Hyderabad",
+        "Pune",
+        "NCR",
+        "Chennai"
+      ],
+      "starter_projects": [
+        "Rate-Limited FastAPI & PostgreSQL Service"
+      ],
+      "typical_entry_titles": [
+        "SDE-1 Backend",
+        "Associate Backend Developer"
+      ]
     },
     "last_verified": "2026-12-15",
     "source_url": "https://survey.stackoverflow.co/2024/",
@@ -363,9 +529,20 @@
     "node_type": "role",
     "summary": "Builds accessible, responsive TypeScript, React, and Next.js web applications with strict state and performance budgets.",
     "metadata": {
-      "hub_cities": ["Bengaluru", "Pune", "NCR", "Hyderabad", "Mumbai"],
-      "starter_projects": ["WCAG AA Interactive Next.js PWA"],
-      "typical_entry_titles": ["Frontend Developer", "UI Engineer"]
+      "hub_cities": [
+        "Bengaluru",
+        "Pune",
+        "NCR",
+        "Hyderabad",
+        "Mumbai"
+      ],
+      "starter_projects": [
+        "WCAG AA Interactive Next.js PWA"
+      ],
+      "typical_entry_titles": [
+        "Frontend Developer",
+        "UI Engineer"
+      ]
     },
     "last_verified": "2026-12-15",
     "source_url": "https://react.dev/",
@@ -380,9 +557,20 @@
     "node_type": "role",
     "summary": "Ships end-to-end web products combining TypeScript/React UIs, REST APIs, relational SQL databases, and containerized deployments.",
     "metadata": {
-      "hub_cities": ["Bengaluru", "NCR", "Hyderabad", "Pune", "Chennai"],
-      "starter_projects": ["Full-Stack Placement & ROI Tracker"],
-      "typical_entry_titles": ["Full-Stack Software Engineer", "Product Engineer"]
+      "hub_cities": [
+        "Bengaluru",
+        "NCR",
+        "Hyderabad",
+        "Pune",
+        "Chennai"
+      ],
+      "starter_projects": [
+        "Full-Stack Placement & ROI Tracker"
+      ],
+      "typical_entry_titles": [
+        "Full-Stack Software Engineer",
+        "Product Engineer"
+      ]
     },
     "last_verified": "2026-12-15",
     "source_url": "https://survey.stackoverflow.co/2024/",
@@ -397,9 +585,20 @@
     "node_type": "role",
     "summary": "Automates cloud infrastructure with Terraform, CI/CD pipelines, Docker containers, and Kubernetes observability.",
     "metadata": {
-      "hub_cities": ["Bengaluru", "Hyderabad", "Pune", "NCR", "Chennai"],
-      "starter_projects": ["Terraform + Kubernetes CI/CD Blueprint"],
-      "typical_entry_titles": ["Junior DevOps Engineer", "Cloud Infrastructure Engineer"]
+      "hub_cities": [
+        "Bengaluru",
+        "Hyderabad",
+        "Pune",
+        "NCR",
+        "Chennai"
+      ],
+      "starter_projects": [
+        "Terraform + Kubernetes CI/CD Blueprint"
+      ],
+      "typical_entry_titles": [
+        "Junior DevOps Engineer",
+        "Cloud Infrastructure Engineer"
+      ]
     },
     "last_verified": "2026-12-15",
     "source_url": "https://kubernetes.io/docs/home/",
@@ -414,9 +613,20 @@
     "node_type": "role",
     "summary": "Develops low-level C/RTOS firmware, microcontroller drivers, and RTL/VLSI verification workflows across automotive and semiconductor hubs.",
     "metadata": {
-      "hub_cities": ["Bengaluru", "Hyderabad", "Noida", "Pune", "Chennai"],
-      "starter_projects": ["Arm FreeRTOS Telemetry Node"],
-      "typical_entry_titles": ["Embedded Firmware Engineer", "RTL / Verification Engineer"]
+      "hub_cities": [
+        "Bengaluru",
+        "Hyderabad",
+        "Noida",
+        "Pune",
+        "Chennai"
+      ],
+      "starter_projects": [
+        "Arm FreeRTOS Telemetry Node"
+      ],
+      "typical_entry_titles": [
+        "Embedded Firmware Engineer",
+        "RTL / Verification Engineer"
+      ]
     },
     "last_verified": "2026-12-15",
     "source_url": "https://developer.arm.com/documentation",
@@ -431,9 +641,20 @@
     "node_type": "role",
     "summary": "Builds automated browser E2E suites, API contract tests, and CI regression gates using Playwright and Python/TypeScript.",
     "metadata": {
-      "hub_cities": ["Bengaluru", "Pune", "Chennai", "Hyderabad", "NCR"],
-      "starter_projects": ["Cross-Browser E2E CI Test Harness"],
-      "typical_entry_titles": ["SDET-1", "Automation Test Engineer"]
+      "hub_cities": [
+        "Bengaluru",
+        "Pune",
+        "Chennai",
+        "Hyderabad",
+        "NCR"
+      ],
+      "starter_projects": [
+        "Cross-Browser E2E CI Test Harness"
+      ],
+      "typical_entry_titles": [
+        "SDET-1",
+        "Automation Test Engineer"
+      ]
     },
     "last_verified": "2026-12-15",
     "source_url": "https://playwright.dev/docs/intro",
@@ -448,9 +669,20 @@
     "node_type": "role",
     "summary": "Protects applications and cloud networks via OWASP threat auditing, vulnerability remediation, and SOC incident monitoring.",
     "metadata": {
-      "hub_cities": ["Bengaluru", "NCR", "Hyderabad", "Mumbai", "Pune"],
-      "starter_projects": ["OWASP Audit & SIEM Anomaly Playbook"],
-      "typical_entry_titles": ["Junior SOC Analyst", "Application Security Analyst"]
+      "hub_cities": [
+        "Bengaluru",
+        "NCR",
+        "Hyderabad",
+        "Mumbai",
+        "Pune"
+      ],
+      "starter_projects": [
+        "OWASP Audit & SIEM Anomaly Playbook"
+      ],
+      "typical_entry_titles": [
+        "Junior SOC Analyst",
+        "Application Security Analyst"
+      ]
     },
     "last_verified": "2026-12-15",
     "source_url": "https://owasp.org/www-project-top-ten/",
@@ -465,9 +697,20 @@
     "node_type": "role",
     "summary": "Models star-schema analytical layers with SQL/dbt and builds governed Power BI semantic models for enterprise reporting.",
     "metadata": {
-      "hub_cities": ["Bengaluru", "Mumbai", "Pune", "Hyderabad", "NCR"],
-      "starter_projects": ["dbt Star Schema & Power BI Executive Pack"],
-      "typical_entry_titles": ["Power BI Developer", "Analytics Engineer"]
+      "hub_cities": [
+        "Bengaluru",
+        "Mumbai",
+        "Pune",
+        "Hyderabad",
+        "NCR"
+      ],
+      "starter_projects": [
+        "dbt Star Schema & Power BI Executive Pack"
+      ],
+      "typical_entry_titles": [
+        "Power BI Developer",
+        "Analytics Engineer"
+      ]
     },
     "last_verified": "2026-12-15",
     "source_url": "https://learn.microsoft.com/en-us/power-bi/",
@@ -482,9 +725,20 @@
     "node_type": "role",
     "summary": "Builds offline-capable Android and cross-platform mobile apps with Kotlin, Jetpack Compose, TypeScript, and REST APIs.",
     "metadata": {
-      "hub_cities": ["Bengaluru", "NCR", "Hyderabad", "Pune", "Mumbai"],
-      "starter_projects": ["Offline-First Kotlin Compose Expense Tracker"],
-      "typical_entry_titles": ["Android Developer", "Mobile App Engineer"]
+      "hub_cities": [
+        "Bengaluru",
+        "NCR",
+        "Hyderabad",
+        "Pune",
+        "Mumbai"
+      ],
+      "starter_projects": [
+        "Offline-First Kotlin Compose Expense Tracker"
+      ],
+      "typical_entry_titles": [
+        "Android Developer",
+        "Mobile App Engineer"
+      ]
     },
     "last_verified": "2026-12-15",
     "source_url": "https://developer.android.com/docs",
@@ -499,9 +753,20 @@
     "node_type": "role",
     "summary": "Operationalizes ML lifecycles with reproducible experiment tracking, containerized inference, Kubernetes scaling, and drift monitoring.",
     "metadata": {
-      "hub_cities": ["Bengaluru", "Hyderabad", "Pune", "NCR", "Chennai"],
-      "starter_projects": ["MLflow Model Registry & Drift Monitor"],
-      "typical_entry_titles": ["Junior MLOps Engineer", "ML Platform Engineer"]
+      "hub_cities": [
+        "Bengaluru",
+        "Hyderabad",
+        "Pune",
+        "NCR",
+        "Chennai"
+      ],
+      "starter_projects": [
+        "MLflow Model Registry & Drift Monitor"
+      ],
+      "typical_entry_titles": [
+        "Junior MLOps Engineer",
+        "ML Platform Engineer"
+      ]
     },
     "last_verified": "2026-12-15",
     "source_url": "https://mlflow.org/docs/latest/index.html",
@@ -516,9 +781,20 @@
     "node_type": "role",
     "summary": "Partners with product teams on funnel instrumentation, A/B experimentation, cohort retention, and SQL telemetry audits.",
     "metadata": {
-      "hub_cities": ["Bengaluru", "NCR", "Mumbai", "Hyderabad", "Pune"],
-      "starter_projects": ["Onboarding Funnel A/B Experimentation Pack"],
-      "typical_entry_titles": ["Associate Product Analyst", "Growth Analyst"]
+      "hub_cities": [
+        "Bengaluru",
+        "NCR",
+        "Mumbai",
+        "Hyderabad",
+        "Pune"
+      ],
+      "starter_projects": [
+        "Onboarding Funnel A/B Experimentation Pack"
+      ],
+      "typical_entry_titles": [
+        "Associate Product Analyst",
+        "Growth Analyst"
+      ]
     },
     "last_verified": "2026-12-15",
     "source_url": "https://www.ncs.gov.in/",
@@ -533,9 +809,20 @@
     "node_type": "role",
     "summary": "Diagnoses Linux, networking, container, and IAM incidents for cloud workloads while automating runbooks in Python and Bash.",
     "metadata": {
-      "hub_cities": ["Bengaluru", "Hyderabad", "Chennai", "Pune", "NCR"],
-      "starter_projects": ["Cloud IAM & Incident Triage Runbook"],
-      "typical_entry_titles": ["Cloud Support Associate", "Site Reliability Associate"]
+      "hub_cities": [
+        "Bengaluru",
+        "Hyderabad",
+        "Chennai",
+        "Pune",
+        "NCR"
+      ],
+      "starter_projects": [
+        "Cloud IAM & Incident Triage Runbook"
+      ],
+      "typical_entry_titles": [
+        "Cloud Support Associate",
+        "Site Reliability Associate"
+      ]
     },
     "last_verified": "2026-12-15",
     "source_url": "https://docs.docker.com/",
@@ -550,9 +837,20 @@
     "node_type": "role",
     "summary": "Executes repetitive manual test scripts and legacy ticket triage; entry-level headcount is contracting as teams adopt Playwright CI automation and analytics.",
     "metadata": {
-      "hub_cities": ["Pune", "Chennai", "NCR", "Kolkata"],
-      "recommended_pivots": ["QA Automation Engineer", "Data Analyst"],
-      "typical_entry_titles": ["Manual Test Executive", "L1 Application Support"]
+      "hub_cities": [
+        "Pune",
+        "Chennai",
+        "NCR",
+        "Kolkata"
+      ],
+      "recommended_pivots": [
+        "QA Automation Engineer",
+        "Data Analyst"
+      ],
+      "typical_entry_titles": [
+        "Manual Test Executive",
+        "L1 Application Support"
+      ]
     },
     "last_verified": "2026-12-15",
     "source_url": "https://www.weforum.org/publications/the-future-of-jobs-report-2025/",
@@ -568,7 +866,12 @@
     "summary": "Declarative query language for extracting, joining, aggregating, and auditing relational datasets using CTEs, window functions, and query optimization.",
     "metadata": {
       "estimated_weeks": 3,
-      "core_topics": ["JOINs", "GROUP BY & HAVING", "CTEs", "Window Functions (RANK, LAG)"]
+      "core_topics": [
+        "JOINs",
+        "GROUP BY & HAVING",
+        "CTEs",
+        "Window Functions (RANK, LAG)"
+      ]
     },
     "last_verified": "2026-02-01",
     "source_url": "https://www.postgresql.org/docs/",
@@ -584,7 +887,12 @@
     "summary": "General-purpose programming language widely used with pandas and numpy for automated data cleaning, exploratory analysis, and reproducible reporting.",
     "metadata": {
       "estimated_weeks": 4,
-      "core_topics": ["Data structures", "pandas DataFrames", "numpy", "Data cleaning & EDA"]
+      "core_topics": [
+        "Data structures",
+        "pandas DataFrames",
+        "numpy",
+        "Data cleaning & EDA"
+      ]
     },
     "last_verified": "2026-02-01",
     "source_url": "https://docs.python.org/3/",
@@ -600,7 +908,12 @@
     "summary": "Business intelligence platform for star-schema data modeling, Power Query ETL, DAX measures, and executive self-service KPI dashboards.",
     "metadata": {
       "estimated_weeks": 3,
-      "core_topics": ["Power Query", "Star Schema Modeling", "DAX Measures", "KPI Storytelling"]
+      "core_topics": [
+        "Power Query",
+        "Star Schema Modeling",
+        "DAX Measures",
+        "KPI Storytelling"
+      ]
     },
     "last_verified": "2026-02-01",
     "source_url": "https://learn.microsoft.com/en-us/power-bi/",
@@ -616,7 +929,12 @@
     "summary": "Foundational descriptive statistics, hypothesis testing, A/B experimentation, and spreadsheet modeling (PivotTables, XLOOKUP, cohort tables).",
     "metadata": {
       "estimated_weeks": 3,
-      "core_topics": ["Descriptive Stats", "Confidence Intervals & A/B Tests", "PivotTables", "Cohort Analysis"]
+      "core_topics": [
+        "Descriptive Stats",
+        "Confidence Intervals & A/B Tests",
+        "PivotTables",
+        "Cohort Analysis"
+      ]
     },
     "last_verified": "2026-02-01",
     "source_url": "https://survey.stackoverflow.co/2024/",
@@ -632,7 +950,12 @@
     "summary": "Version control branching, pull-request workflows, Bash scripting, process diagnostics, and SSH/networking fundamentals.",
     "metadata": {
       "estimated_weeks": 2,
-      "core_topics": ["Git branching & rebasing", "Bash scripting", "Linux permissions & systemd", "Networking CLI"]
+      "core_topics": [
+        "Git branching & rebasing",
+        "Bash scripting",
+        "Linux permissions & systemd",
+        "Networking CLI"
+      ]
     },
     "last_verified": "2026-12-15",
     "source_url": "https://git-scm.com/doc",
@@ -648,7 +971,12 @@
     "summary": "Supervised and unsupervised modeling, time-ordered validation, regularization, gradient boosting, and error analysis.",
     "metadata": {
       "estimated_weeks": 5,
-      "core_topics": ["Regression & Classification", "Cross-Validation", "Tree Ensembles", "Model Calibration"]
+      "core_topics": [
+        "Regression & Classification",
+        "Cross-Validation",
+        "Tree Ensembles",
+        "Model Calibration"
+      ]
     },
     "last_verified": "2026-12-15",
     "source_url": "https://scikit-learn.org/stable/",
@@ -664,7 +992,12 @@
     "summary": "Neural architectures, transformer fine-tuning, vector embeddings, and citation-locked retrieval-augmented generation.",
     "metadata": {
       "estimated_weeks": 6,
-      "core_topics": ["PyTorch Autograd", "Transformers", "Vector Search & RAG", "Evaluation Harnesses"]
+      "core_topics": [
+        "PyTorch Autograd",
+        "Transformers",
+        "Vector Search & RAG",
+        "Evaluation Harnesses"
+      ]
     },
     "last_verified": "2026-12-15",
     "source_url": "https://pytorch.org/docs/stable/",
@@ -680,7 +1013,12 @@
     "summary": "Large-scale batch/streaming transformations, Parquet/Iceberg partitioning, and distributed Spark SQL optimization.",
     "metadata": {
       "estimated_weeks": 4,
-      "core_topics": ["Spark DataFrames", "Partitioning & Shuffle Tuning", "Medallion Architecture", "Data Quality Checks"]
+      "core_topics": [
+        "Spark DataFrames",
+        "Partitioning & Shuffle Tuning",
+        "Medallion Architecture",
+        "Data Quality Checks"
+      ]
     },
     "last_verified": "2026-12-15",
     "source_url": "https://spark.apache.org/docs/latest/",
@@ -696,7 +1034,12 @@
     "summary": "DAG-based workflow orchestration paired with SQL-first dbt warehouse transformations, lineage, and schema tests.",
     "metadata": {
       "estimated_weeks": 3,
-      "core_topics": ["Airflow DAGs", "Idempotent Backfills", "dbt Models & Tests", "Data Lineage"]
+      "core_topics": [
+        "Airflow DAGs",
+        "Idempotent Backfills",
+        "dbt Models & Tests",
+        "Data Lineage"
+      ]
     },
     "last_verified": "2026-12-15",
     "source_url": "https://airflow.apache.org/docs/",
@@ -712,7 +1055,12 @@
     "summary": "Type-safe API endpoints, Pydantic validation, connection pooling, rate limiting, and OpenAPI service contracts.",
     "metadata": {
       "estimated_weeks": 4,
-      "core_topics": ["FastAPI & Pydantic", "SQLAlchemy Parameterization", "Caching & Rate Limiting", "REST Contracts"]
+      "core_topics": [
+        "FastAPI & Pydantic",
+        "SQLAlchemy Parameterization",
+        "Caching & Rate Limiting",
+        "REST Contracts"
+      ]
     },
     "last_verified": "2026-12-15",
     "source_url": "https://fastapi.tiangolo.com/",
@@ -728,7 +1076,12 @@
     "summary": "Strict TypeScript UI engineering, React component state, App Router rendering, Tailwind styling, and WCAG AA accessibility.",
     "metadata": {
       "estimated_weeks": 5,
-      "core_topics": ["Strict TypeScript", "React Hooks", "Next.js App Router", "WCAG AA Accessibility"]
+      "core_topics": [
+        "Strict TypeScript",
+        "React Hooks",
+        "Next.js App Router",
+        "WCAG AA Accessibility"
+      ]
     },
     "last_verified": "2026-12-15",
     "source_url": "https://nextjs.org/docs",
@@ -744,7 +1097,12 @@
     "summary": "Container packaging, multi-stage Dockerfiles, Kubernetes pods/deployments, health probes, and horizontal scaling.",
     "metadata": {
       "estimated_weeks": 4,
-      "core_topics": ["Dockerfiles & Compose", "K8s Deployments & Services", "Ingress & Probes", "Resource Limits"]
+      "core_topics": [
+        "Dockerfiles & Compose",
+        "K8s Deployments & Services",
+        "Ingress & Probes",
+        "Resource Limits"
+      ]
     },
     "last_verified": "2026-12-15",
     "source_url": "https://kubernetes.io/docs/home/",
@@ -760,7 +1118,12 @@
     "summary": "Declarative cloud VPC, IAM, and managed database provisioning with reusable Terraform modules and CI plan gates.",
     "metadata": {
       "estimated_weeks": 3,
-      "core_topics": ["HCL Modules", "Remote State", "Cloud IAM Least Privilege", "CI Plan/Apply"]
+      "core_topics": [
+        "HCL Modules",
+        "Remote State",
+        "Cloud IAM Least Privilege",
+        "CI Plan/Apply"
+      ]
     },
     "last_verified": "2026-12-15",
     "source_url": "https://developer.hashicorp.com/terraform/docs",
@@ -776,7 +1139,12 @@
     "summary": "Bare-metal C, FreeRTOS scheduling, SPI/I2C/UART bus protocols, and Verilog/SystemVerilog hardware verification.",
     "metadata": {
       "estimated_weeks": 6,
-      "core_topics": ["Embedded C & Pointers", "FreeRTOS Tasks & ISRs", "SPI/I2C/CAN", "Verilog RTL Simulation"]
+      "core_topics": [
+        "Embedded C & Pointers",
+        "FreeRTOS Tasks & ISRs",
+        "SPI/I2C/CAN",
+        "Verilog RTL Simulation"
+      ]
     },
     "last_verified": "2026-12-15",
     "source_url": "https://developer.arm.com/documentation",
@@ -792,7 +1160,12 @@
     "summary": "Cross-browser E2E test suites, network route interception, deterministic assertions, and GitHub Actions CI gating.",
     "metadata": {
       "estimated_weeks": 3,
-      "core_topics": ["Playwright Locators", "API Route Mocking", "Pytest & Fixtures", "GitHub Actions CI"]
+      "core_topics": [
+        "Playwright Locators",
+        "API Route Mocking",
+        "Pytest & Fixtures",
+        "GitHub Actions CI"
+      ]
     },
     "last_verified": "2026-12-15",
     "source_url": "https://playwright.dev/docs/intro",
@@ -808,7 +1181,12 @@
     "summary": "Web/API threat modeling, OWASP Top 10 remediation, log correlation, and network packet/alert triage.",
     "metadata": {
       "estimated_weeks": 4,
-      "core_topics": ["OWASP Top 10", "Auth & Injection Defense", "SIEM Alert Triage", "TLS & IAM Auditing"]
+      "core_topics": [
+        "OWASP Top 10",
+        "Auth & Injection Defense",
+        "SIEM Alert Triage",
+        "TLS & IAM Auditing"
+      ]
     },
     "last_verified": "2026-12-15",
     "source_url": "https://owasp.org/www-project-top-ten/",
@@ -824,7 +1202,12 @@
     "summary": "Declarative Android UI, Kotlin coroutines/Flow, Room offline persistence, and mobile release optimization.",
     "metadata": {
       "estimated_weeks": 5,
-      "core_topics": ["Kotlin Coroutines", "Jetpack Compose", "Room Offline Cache", "Retrofit APIs"]
+      "core_topics": [
+        "Kotlin Coroutines",
+        "Jetpack Compose",
+        "Room Offline Cache",
+        "Retrofit APIs"
+      ]
     },
     "last_verified": "2026-12-15",
     "source_url": "https://developer.android.com/docs",
@@ -840,7 +1223,12 @@
     "summary": "Experiment lineage, artifact registries, latency benchmarking, and data-drift alerting for production ML models.",
     "metadata": {
       "estimated_weeks": 3,
-      "core_topics": ["MLflow Tracking", "Model Registry", "Batch & Online Serving", "Drift Alerts"]
+      "core_topics": [
+        "MLflow Tracking",
+        "Model Registry",
+        "Batch & Online Serving",
+        "Drift Alerts"
+      ]
     },
     "last_verified": "2026-12-15",
     "source_url": "https://mlflow.org/docs/latest/index.html",
@@ -856,7 +1244,12 @@
     "summary": "North-star KPI trees, event taxonomy design, cohort retention diagnostics, and sample-size/power calculations.",
     "metadata": {
       "estimated_weeks": 3,
-      "core_topics": ["Activation & Retention Funnels", "Power Analysis", "Event Schemas", "Guardrail Metrics"]
+      "core_topics": [
+        "Activation & Retention Funnels",
+        "Power Analysis",
+        "Event Schemas",
+        "Guardrail Metrics"
+      ]
     },
     "last_verified": "2026-12-15",
     "source_url": "https://www.ncs.gov.in/",
@@ -872,7 +1265,11 @@
     "summary": "Spreadsheet-driven test execution, bug reproduction steps, and L1 support escalation checklists.",
     "metadata": {
       "estimated_weeks": 2,
-      "core_topics": ["Test Case Matrices", "Defect Reproduction", "SLA Triage"]
+      "core_topics": [
+        "Test Case Matrices",
+        "Defect Reproduction",
+        "SLA Triage"
+      ]
     },
     "last_verified": "2026-12-15",
     "source_url": "https://www.weforum.org/publications/the-future-of-jobs-report-2025/",
@@ -889,7 +1286,11 @@
     "metadata": {
       "difficulty": "beginner",
       "estimated_weeks": 2,
-      "deliverables": ["SQL cohort query script", "Power BI interactive report", "1-page KPI summary"]
+      "deliverables": [
+        "SQL cohort query script",
+        "Power BI interactive report",
+        "1-page KPI summary"
+      ]
     },
     "last_verified": "2026-02-01",
     "source_url": "https://www.ncs.gov.in/",
@@ -906,7 +1307,11 @@
     "metadata": {
       "difficulty": "beginner",
       "estimated_weeks": 2,
-      "deliverables": ["PostgreSQL funnel audit queries", "Python EDA notebook", "Conversion recommendations memo"]
+      "deliverables": [
+        "PostgreSQL funnel audit queries",
+        "Python EDA notebook",
+        "Conversion recommendations memo"
+      ]
     },
     "last_verified": "2026-02-01",
     "source_url": "https://www.postgresql.org/docs/",
@@ -923,7 +1328,11 @@
     "metadata": {
       "difficulty": "intermediate",
       "estimated_weeks": 3,
-      "deliverables": ["Cross-validated training script", "Calibration & ROC report", "SHAP feature summary"]
+      "deliverables": [
+        "Cross-validated training script",
+        "Calibration & ROC report",
+        "SHAP feature summary"
+      ]
     },
     "last_verified": "2026-12-15",
     "source_url": "https://scikit-learn.org/stable/",
@@ -940,7 +1349,11 @@
     "metadata": {
       "difficulty": "intermediate",
       "estimated_weeks": 3,
-      "deliverables": ["pgvector chunk loader", "Citation verifier", "20-question eval report"]
+      "deliverables": [
+        "pgvector chunk loader",
+        "Citation verifier",
+        "20-question eval report"
+      ]
     },
     "last_verified": "2026-12-15",
     "source_url": "https://pytorch.org/docs/stable/",
@@ -957,7 +1370,11 @@
     "metadata": {
       "difficulty": "intermediate",
       "estimated_weeks": 3,
-      "deliverables": ["Airflow DAG", "PySpark transform job", "dbt test suite"]
+      "deliverables": [
+        "Airflow DAG",
+        "PySpark transform job",
+        "dbt test suite"
+      ]
     },
     "last_verified": "2026-12-15",
     "source_url": "https://spark.apache.org/docs/latest/",
@@ -974,7 +1391,11 @@
     "metadata": {
       "difficulty": "intermediate",
       "estimated_weeks": 2,
-      "deliverables": ["FastAPI OpenAPI spec", "Parameterized SQL layer", "Pytest integration suite"]
+      "deliverables": [
+        "FastAPI OpenAPI spec",
+        "Parameterized SQL layer",
+        "Pytest integration suite"
+      ]
     },
     "last_verified": "2026-12-15",
     "source_url": "https://fastapi.tiangolo.com/",
@@ -991,7 +1412,11 @@
     "metadata": {
       "difficulty": "intermediate",
       "estimated_weeks": 2,
-      "deliverables": ["Strict TypeScript UI", "PWA manifest", "Keyboard accessibility audit"]
+      "deliverables": [
+        "Strict TypeScript UI",
+        "PWA manifest",
+        "Keyboard accessibility audit"
+      ]
     },
     "last_verified": "2026-12-15",
     "source_url": "https://nextjs.org/docs",
@@ -1008,7 +1433,11 @@
     "metadata": {
       "difficulty": "intermediate",
       "estimated_weeks": 3,
-      "deliverables": ["Next.js client", "FastAPI REST API", "Docker Compose stack"]
+      "deliverables": [
+        "Next.js client",
+        "FastAPI REST API",
+        "Docker Compose stack"
+      ]
     },
     "last_verified": "2026-12-15",
     "source_url": "https://www.typescriptlang.org/docs/",
@@ -1025,7 +1454,11 @@
     "metadata": {
       "difficulty": "intermediate",
       "estimated_weeks": 3,
-      "deliverables": ["Terraform modules", "Kubernetes manifests", "GitHub Actions deploy workflow"]
+      "deliverables": [
+        "Terraform modules",
+        "Kubernetes manifests",
+        "GitHub Actions deploy workflow"
+      ]
     },
     "last_verified": "2026-12-15",
     "source_url": "https://developer.hashicorp.com/terraform/docs",
@@ -1042,7 +1475,11 @@
     "metadata": {
       "difficulty": "intermediate",
       "estimated_weeks": 3,
-      "deliverables": ["FreeRTOS C firmware", "Interrupt timing log", "Verilog simulation testbench"]
+      "deliverables": [
+        "FreeRTOS C firmware",
+        "Interrupt timing log",
+        "Verilog simulation testbench"
+      ]
     },
     "last_verified": "2026-12-15",
     "source_url": "https://developer.arm.com/documentation",
@@ -1059,7 +1496,11 @@
     "metadata": {
       "difficulty": "beginner",
       "estimated_weeks": 2,
-      "deliverables": ["Playwright spec suite", "Typed network fixtures", "CI workflow config"]
+      "deliverables": [
+        "Playwright spec suite",
+        "Typed network fixtures",
+        "CI workflow config"
+      ]
     },
     "last_verified": "2026-12-15",
     "source_url": "https://playwright.dev/docs/intro",
@@ -1076,7 +1517,11 @@
     "metadata": {
       "difficulty": "intermediate",
       "estimated_weeks": 2,
-      "deliverables": ["OWASP finding matrix", "Anomaly detection script", "Remediation runbook"]
+      "deliverables": [
+        "OWASP finding matrix",
+        "Anomaly detection script",
+        "Remediation runbook"
+      ]
     },
     "last_verified": "2026-12-15",
     "source_url": "https://owasp.org/www-project-top-ten/",
@@ -1093,7 +1538,11 @@
     "metadata": {
       "difficulty": "beginner",
       "estimated_weeks": 2,
-      "deliverables": ["dbt star-schema models", "Schema test suite", "Power BI DAX scorecard"]
+      "deliverables": [
+        "dbt star-schema models",
+        "Schema test suite",
+        "Power BI DAX scorecard"
+      ]
     },
     "last_verified": "2026-12-15",
     "source_url": "https://docs.getdbt.com/",
@@ -1110,7 +1559,11 @@
     "metadata": {
       "difficulty": "intermediate",
       "estimated_weeks": 3,
-      "deliverables": ["Compose UI screens", "Room persistence layer", "Unit-tested ViewModel"]
+      "deliverables": [
+        "Compose UI screens",
+        "Room persistence layer",
+        "Unit-tested ViewModel"
+      ]
     },
     "last_verified": "2026-12-15",
     "source_url": "https://developer.android.com/docs",
@@ -1127,7 +1580,11 @@
     "metadata": {
       "difficulty": "intermediate",
       "estimated_weeks": 3,
-      "deliverables": ["MLflow experiment registry", "Docker inference container", "Drift alerting notebook"]
+      "deliverables": [
+        "MLflow experiment registry",
+        "Docker inference container",
+        "Drift alerting notebook"
+      ]
     },
     "last_verified": "2026-12-15",
     "source_url": "https://mlflow.org/docs/latest/index.html",
@@ -1144,7 +1601,11 @@
     "metadata": {
       "difficulty": "beginner",
       "estimated_weeks": 2,
-      "deliverables": ["Event tracking spec", "SQL funnel queries", "Statistical readout memo"]
+      "deliverables": [
+        "Event tracking spec",
+        "SQL funnel queries",
+        "Statistical readout memo"
+      ]
     },
     "last_verified": "2026-12-15",
     "source_url": "https://www.ncs.gov.in/",
@@ -1161,11 +1622,761 @@
     "metadata": {
       "difficulty": "beginner",
       "estimated_weeks": 2,
-      "deliverables": ["Linux diagnostic CLI script", "Docker lab scenarios", "Incident postmortem template"]
+      "deliverables": [
+        "Linux diagnostic CLI script",
+        "Docker lab scenarios",
+        "Incident postmortem template"
+      ]
     },
     "last_verified": "2026-12-15",
     "source_url": "https://docs.docker.com/",
     "collected_at": "2026-12-15",
+    "is_mock": false
+  },
+  {
+    "node_id": "exam_nimcet",
+    "slug": "nimcet-mca-entrance",
+    "title": "NIMCET (NIT MCA Entrance)",
+    "mode": "student",
+    "node_type": "exam",
+    "summary": "National entrance examination conducted by rotating NITs for admission into 3-year MCA programs following BCA or eligible B.Sc degrees with Mathematics/Statistics.",
+    "metadata": {
+      "conducting_body": "National Institutes of Technology (Organizing NIT)",
+      "exam_window": "May\u2013June",
+      "subjects_tested": [
+        "Mathematics",
+        "Analytical Ability & Logical Reasoning",
+        "Computer Awareness",
+        "General English"
+      ],
+      "data_basis": "official_authority_fact"
+    },
+    "last_verified": "2026-12-31",
+    "source_url": "https://nimcet.admissions.nic.in/",
+    "collected_at": "2026-12-31",
+    "is_mock": false
+  },
+  {
+    "node_id": "degree_mca",
+    "slug": "mca-computer-applications",
+    "title": "MCA (Master of Computer Applications)",
+    "mode": "student",
+    "node_type": "degree",
+    "summary": "Two-to-three-year postgraduate computer applications degree (2-year UGC framework; 3-year at NITs via NIMCET) bridging BCA/B.Sc graduates into software, AI, cloud, and analytics roles.",
+    "metadata": {
+      "duration_years": 2,
+      "hub_cities": [
+        "Bengaluru",
+        "Pune",
+        "Hyderabad",
+        "NCR",
+        "Chennai"
+      ],
+      "entry_routes": [
+        "NIMCET (NITs)",
+        "CUET PG / State MCA CETs"
+      ],
+      "data_basis": "official_authority_fact"
+    },
+    "last_verified": "2026-12-31",
+    "source_url": "https://www.ugc.gov.in/",
+    "collected_at": "2026-12-31",
+    "is_mock": false
+  },
+  {
+    "node_id": "role_vlsi_verification_engineer",
+    "slug": "vlsi-rtl-verification-engineer",
+    "title": "VLSI / RTL Verification Engineer",
+    "mode": "graduate",
+    "node_type": "role",
+    "summary": "Verifies ASIC and SoC digital designs using SystemVerilog assertions, UVM testbenches, constrained-random simulation, and functional coverage closure.",
+    "metadata": {
+      "hub_cities": [
+        "Bengaluru",
+        "Hyderabad",
+        "Noida",
+        "Chennai",
+        "Pune"
+      ],
+      "starter_projects": [
+        "AXI-Lite UVM Verification Testbench"
+      ],
+      "typical_entry_titles": [
+        "Junior Design Verification Engineer",
+        "RTL Verification Engineer"
+      ],
+      "data_basis": "curated_composite_estimate",
+      "estimation_note": "Composite estimate anchored to published reports; not raw govt CSV."
+    },
+    "last_verified": "2026-12-31",
+    "source_url": "https://developer.arm.com/documentation",
+    "collected_at": "2026-12-31",
+    "is_mock": false
+  },
+  {
+    "node_id": "role_embedded_firmware_iot",
+    "slug": "embedded-firmware-iot-engineer",
+    "title": "Embedded Firmware / IoT Engineer",
+    "mode": "graduate",
+    "node_type": "role",
+    "summary": "Writes bare-metal and RTOS firmware in C/C++ for connected sensors, OTA updates, and MQTT edge telemetry gateways across automotive and industrial IoT.",
+    "metadata": {
+      "hub_cities": [
+        "Bengaluru",
+        "Pune",
+        "Chennai",
+        "Hyderabad",
+        "Noida"
+      ],
+      "starter_projects": [
+        "MQTT Edge Sensor Telemetry Gateway"
+      ],
+      "typical_entry_titles": [
+        "Firmware Engineer",
+        "IoT Embedded Developer"
+      ],
+      "data_basis": "curated_composite_estimate",
+      "estimation_note": "Composite estimate anchored to published reports; not raw govt CSV."
+    },
+    "last_verified": "2026-12-31",
+    "source_url": "https://mosquitto.org/documentation/",
+    "collected_at": "2026-12-31",
+    "is_mock": false
+  },
+  {
+    "node_id": "role_genai_llm_engineer",
+    "slug": "genai-llm-engineer",
+    "title": "GenAI / LLM Engineer",
+    "mode": "graduate",
+    "node_type": "role",
+    "summary": "Architects citation-locked RAG assistants, tool-calling agent workflows, structured outputs, and automated hallucination evaluation harnesses in production APIs.",
+    "metadata": {
+      "hub_cities": [
+        "Bengaluru",
+        "Hyderabad",
+        "NCR",
+        "Pune",
+        "Mumbai"
+      ],
+      "starter_projects": [
+        "Multi-Doc RAG & Evaluation Harness"
+      ],
+      "typical_entry_titles": [
+        "Associate GenAI Engineer",
+        "LLM Application Engineer"
+      ],
+      "data_basis": "curated_composite_estimate",
+      "estimation_note": "Composite estimate anchored to published reports; not raw govt CSV."
+    },
+    "last_verified": "2026-12-31",
+    "source_url": "https://octoverse.github.com/",
+    "collected_at": "2026-12-31",
+    "is_mock": false
+  },
+  {
+    "node_id": "role_analytics_engineer",
+    "slug": "analytics-engineer",
+    "title": "Analytics Engineer",
+    "mode": "graduate",
+    "node_type": "role",
+    "summary": "Owns SQL-first dbt semantic layers, automated data quality contracts, versioned warehouse metrics, and self-service governance between Data Engineering and BI.",
+    "metadata": {
+      "hub_cities": [
+        "Bengaluru",
+        "Hyderabad",
+        "Pune",
+        "NCR",
+        "Mumbai"
+      ],
+      "starter_projects": [
+        "dbt Semantic Mart & Data Contract Suite"
+      ],
+      "typical_entry_titles": [
+        "Junior Analytics Engineer",
+        "BI & dbt Engineer"
+      ],
+      "data_basis": "curated_composite_estimate",
+      "estimation_note": "Composite estimate anchored to published reports; not raw govt CSV."
+    },
+    "last_verified": "2026-12-31",
+    "source_url": "https://docs.getdbt.com/",
+    "collected_at": "2026-12-31",
+    "is_mock": false
+  },
+  {
+    "node_id": "role_risk_quantitative_analyst",
+    "slug": "risk-quantitative-analyst",
+    "title": "Risk & Quantitative Analyst",
+    "mode": "graduate",
+    "node_type": "role",
+    "summary": "Builds credit probability-of-default scorecards, fraud risk models, stress tests, and statistical validation packs for Indian fintechs, banks, and GCCs.",
+    "metadata": {
+      "hub_cities": [
+        "Mumbai",
+        "Bengaluru",
+        "NCR",
+        "Hyderabad",
+        "Chennai"
+      ],
+      "starter_projects": [
+        "Credit PD Scorecard & Calibration Pack"
+      ],
+      "typical_entry_titles": [
+        "Junior Risk Analyst",
+        "Credit Analytics Associate"
+      ],
+      "data_basis": "curated_composite_estimate",
+      "estimation_note": "Composite estimate anchored to published reports; not raw govt CSV."
+    },
+    "last_verified": "2026-12-31",
+    "source_url": "https://www.ncs.gov.in/",
+    "collected_at": "2026-12-31",
+    "is_mock": false
+  },
+  {
+    "node_id": "role_supply_chain_analyst",
+    "slug": "supply-chain-operations-analyst",
+    "title": "Supply Chain & Operations Analyst",
+    "mode": "graduate",
+    "node_type": "role",
+    "summary": "Applies SQL forecasting, inventory safety-stock math, and linear optimization to reduce fulfillment cost and stockouts across e-commerce, logistics, and manufacturing.",
+    "metadata": {
+      "hub_cities": [
+        "Bengaluru",
+        "Mumbai",
+        "NCR",
+        "Chennai",
+        "Pune"
+      ],
+      "starter_projects": [
+        "Multi-Warehouse Reorder Optimization Model"
+      ],
+      "typical_entry_titles": [
+        "Supply Chain Analyst",
+        "Operations Research Associate"
+      ],
+      "data_basis": "curated_composite_estimate",
+      "estimation_note": "Composite estimate anchored to published reports; not raw govt CSV."
+    },
+    "last_verified": "2026-12-31",
+    "source_url": "https://www.ncs.gov.in/",
+    "collected_at": "2026-12-31",
+    "is_mock": false
+  },
+  {
+    "node_id": "role_sre_platform_engineer",
+    "slug": "sre-platform-engineer",
+    "title": "SRE / Platform Engineer",
+    "mode": "graduate",
+    "node_type": "role",
+    "summary": "Maintains service reliability via SLO error budgets, OpenTelemetry tracing, Prometheus alerting, Kubernetes autoscaling, and paved-road developer platforms.",
+    "metadata": {
+      "hub_cities": [
+        "Bengaluru",
+        "Hyderabad",
+        "Pune",
+        "NCR",
+        "Chennai"
+      ],
+      "starter_projects": [
+        "OpenTelemetry & Prometheus SLO Stack"
+      ],
+      "typical_entry_titles": [
+        "Junior SRE",
+        "Internal Platform Engineer"
+      ],
+      "data_basis": "curated_composite_estimate",
+      "estimation_note": "Composite estimate anchored to published reports; not raw govt CSV."
+    },
+    "last_verified": "2026-12-31",
+    "source_url": "https://opentelemetry.io/docs/",
+    "collected_at": "2026-12-31",
+    "is_mock": false
+  },
+  {
+    "node_id": "role_devsecops_engineer",
+    "slug": "devsecops-engineer",
+    "title": "DevSecOps Engineer",
+    "mode": "graduate",
+    "node_type": "role",
+    "summary": "Embeds automated SAST/DAST scanning, SBOM generation, SLSA build provenance, and least-privilege Terraform IAM guardrails directly into CI/CD pipelines.",
+    "metadata": {
+      "hub_cities": [
+        "Bengaluru",
+        "Hyderabad",
+        "NCR",
+        "Pune",
+        "Mumbai"
+      ],
+      "starter_projects": [
+        "SLSA SBOM & CI Security Gate Pipeline"
+      ],
+      "typical_entry_titles": [
+        "Junior DevSecOps Engineer",
+        "Cloud Security Engineer"
+      ],
+      "data_basis": "curated_composite_estimate",
+      "estimation_note": "Composite estimate anchored to published reports; not raw govt CSV."
+    },
+    "last_verified": "2026-12-31",
+    "source_url": "https://slsa.dev/",
+    "collected_at": "2026-12-31",
+    "is_mock": false
+  },
+  {
+    "node_id": "role_performance_test_engineer",
+    "slug": "performance-test-engineer",
+    "title": "Performance Test Engineer",
+    "mode": "graduate",
+    "node_type": "role",
+    "summary": "Benchmarks API throughput, p95/p99 latency regressions, database bottlenecks, and soak stability under peak traffic using Grafana k6 and CI thresholds.",
+    "metadata": {
+      "hub_cities": [
+        "Bengaluru",
+        "Chennai",
+        "Pune",
+        "Hyderabad",
+        "NCR"
+      ],
+      "starter_projects": [
+        "API Load & p95 Latency Regression Suite"
+      ],
+      "typical_entry_titles": [
+        "Performance Engineer",
+        "Load Test SDET"
+      ],
+      "data_basis": "curated_composite_estimate",
+      "estimation_note": "Composite estimate anchored to published reports; not raw govt CSV."
+    },
+    "last_verified": "2026-12-31",
+    "source_url": "https://grafana.com/docs/k6/latest/",
+    "collected_at": "2026-12-31",
+    "is_mock": false
+  },
+  {
+    "node_id": "role_legacy_sysadmin_l1",
+    "slug": "legacy-sysadmin-l1-ops",
+    "title": "Legacy SysAdmin & L1 Ops",
+    "mode": "graduate",
+    "node_type": "role",
+    "summary": "Handles manual on-premises server patching, shift ticket queues, and static checklist restarts; headcount is contracting rapidly as workloads shift to automated cloud and SRE platforms.",
+    "metadata": {
+      "hub_cities": [
+        "Chennai",
+        "Pune",
+        "NCR",
+        "Kolkata"
+      ],
+      "recommended_pivots": [
+        "Cloud Support Engineer",
+        "SRE / Platform Engineer"
+      ],
+      "typical_entry_titles": [
+        "L1 Infrastructure Executive",
+        "Junior Server Administrator"
+      ],
+      "data_basis": "curated_composite_estimate",
+      "estimation_note": "Composite estimate anchored to published reports; not raw govt CSV."
+    },
+    "last_verified": "2026-12-31",
+    "source_url": "https://www.weforum.org/publications/the-future-of-jobs-report-2025/",
+    "collected_at": "2026-12-31",
+    "is_mock": false
+  },
+  {
+    "node_id": "skill_systemverilog_uvm",
+    "slug": "systemverilog-uvm-verification",
+    "title": "SystemVerilog & UVM",
+    "mode": "graduate",
+    "node_type": "skill",
+    "summary": "Hardware verification language and Universal Verification Methodology for constrained-random simulation, scoreboards, SVA assertions, and functional coverage.",
+    "metadata": {
+      "estimated_weeks": 6,
+      "core_topics": [
+        "SystemVerilog OOP",
+        "UVM Drivers & Monitors",
+        "SVA Assertions",
+        "Coverage Closure"
+      ],
+      "data_basis": "official_authority_fact"
+    },
+    "last_verified": "2026-12-31",
+    "source_url": "https://developer.arm.com/documentation",
+    "collected_at": "2026-12-31",
+    "is_mock": false
+  },
+  {
+    "node_id": "skill_iot_protocols",
+    "slug": "iot-telemetry-mqtt",
+    "title": "MQTT & Edge IoT Protocols",
+    "mode": "graduate",
+    "node_type": "skill",
+    "summary": "Publish/subscribe messaging, QoS levels, TLS device provisioning, and power-efficient edge telemetry over MQTT brokers such as Eclipse Mosquitto.",
+    "metadata": {
+      "estimated_weeks": 3,
+      "core_topics": [
+        "MQTT Topics & QoS",
+        "Mosquitto Broker",
+        "TLS Device Auth",
+        "OTA Firmware Basics"
+      ],
+      "data_basis": "official_authority_fact"
+    },
+    "last_verified": "2026-12-31",
+    "source_url": "https://mosquitto.org/documentation/",
+    "collected_at": "2026-12-31",
+    "is_mock": false
+  },
+  {
+    "node_id": "skill_rag_eval_agents",
+    "slug": "rag-grounding-evals-agents",
+    "title": "RAG Grounding, Evals & Agents",
+    "mode": "graduate",
+    "node_type": "skill",
+    "summary": "Citation locking, cosine threshold calibration, refusal evaluation suites, structured JSON tool calling, and prompt-injection defenses for LLM apps.",
+    "metadata": {
+      "estimated_weeks": 4,
+      "core_topics": [
+        "Hybrid & Vector Retrieval",
+        "Citation Verification",
+        "Golden Refusal Evals",
+        "Tool Calling"
+      ],
+      "data_basis": "official_authority_fact"
+    },
+    "last_verified": "2026-12-31",
+    "source_url": "https://pytorch.org/docs/stable/",
+    "collected_at": "2026-12-31",
+    "is_mock": false
+  },
+  {
+    "node_id": "tool_data_quality_contracts",
+    "slug": "great-expectations-data-contracts",
+    "title": "Great Expectations & Data Contracts",
+    "mode": "graduate",
+    "node_type": "tool",
+    "summary": "Automated dataset expectation suites, schema drift gates, null/range invariants, and freshness alerts inside analytical warehouse CI pipelines.",
+    "metadata": {
+      "estimated_weeks": 3,
+      "core_topics": [
+        "Expectation Suites",
+        "Schema Contracts",
+        "Freshness SLAs",
+        "CI Data Gates"
+      ],
+      "data_basis": "official_authority_fact"
+    },
+    "last_verified": "2026-12-31",
+    "source_url": "https://docs.greatexpectations.io/docs/home/",
+    "collected_at": "2026-12-31",
+    "is_mock": false
+  },
+  {
+    "node_id": "skill_risk_modeling",
+    "slug": "credit-risk-quant-modeling",
+    "title": "Credit Risk & Quantitative Modeling",
+    "mode": "graduate",
+    "node_type": "skill",
+    "summary": "Probability-of-default scorecards, WOE/IV feature binning, Gini/KS validation, calibration diagnostics, and regulatory stress-testing frameworks.",
+    "metadata": {
+      "estimated_weeks": 4,
+      "core_topics": [
+        "WOE & IV Binning",
+        "PD Logistic Scorecards",
+        "KS / AUC / Gini",
+        "PSI Stability"
+      ],
+      "data_basis": "official_authority_fact"
+    },
+    "last_verified": "2026-12-31",
+    "source_url": "https://scikit-learn.org/stable/",
+    "collected_at": "2026-12-31",
+    "is_mock": false
+  },
+  {
+    "node_id": "skill_or_optimization",
+    "slug": "operations-research-scipy",
+    "title": "Operations Research & Optimization",
+    "mode": "graduate",
+    "node_type": "skill",
+    "summary": "Linear and mixed-integer programming, EOQ/safety-stock inventory math, and route/supply allocation modeling using SciPy optimization.",
+    "metadata": {
+      "estimated_weeks": 4,
+      "core_topics": [
+        "Linear Programming",
+        "MILP Inventory Models",
+        "Safety Stock Math",
+        "Sensitivity Analysis"
+      ],
+      "data_basis": "official_authority_fact"
+    },
+    "last_verified": "2026-12-31",
+    "source_url": "https://docs.scipy.org/doc/scipy/",
+    "collected_at": "2026-12-31",
+    "is_mock": false
+  },
+  {
+    "node_id": "tool_prometheus_otel",
+    "slug": "prometheus-opentelemetry",
+    "title": "Prometheus & OpenTelemetry",
+    "mode": "graduate",
+    "node_type": "tool",
+    "summary": "Unified observability telemetry collecting traces, metrics, and structured logs with OpenTelemetry instrumentation, PromQL queries, and SLO burn-rate alerts.",
+    "metadata": {
+      "estimated_weeks": 3,
+      "core_topics": [
+        "OTel SDK & Collectors",
+        "PromQL Queries",
+        "SLO Burn Alerts",
+        "Latency Histograms"
+      ],
+      "data_basis": "official_authority_fact"
+    },
+    "last_verified": "2026-12-31",
+    "source_url": "https://opentelemetry.io/docs/",
+    "collected_at": "2026-12-31",
+    "is_mock": false
+  },
+  {
+    "node_id": "tool_ci_sec_scanning",
+    "slug": "sbom-slsa-ci-security",
+    "title": "SBOM, SLSA & CI Security Scanning",
+    "mode": "graduate",
+    "node_type": "tool",
+    "summary": "Automated dependency auditing, container image scanning, Software Bill of Materials generation, and SLSA provenance verification in CI/CD workflows.",
+    "metadata": {
+      "estimated_weeks": 3,
+      "core_topics": [
+        "SLSA Provenance Levels",
+        "SBOM Attestations",
+        "SAST / Container Scans",
+        "Secret Scanning"
+      ],
+      "data_basis": "official_authority_fact"
+    },
+    "last_verified": "2026-12-31",
+    "source_url": "https://slsa.dev/",
+    "collected_at": "2026-12-31",
+    "is_mock": false
+  },
+  {
+    "node_id": "tool_load_testing",
+    "slug": "grafana-k6-load-testing",
+    "title": "Grafana k6 Load Testing",
+    "mode": "graduate",
+    "node_type": "tool",
+    "summary": "Scriptable JavaScript load tests modeling virtual-user ramps, soak profiles, p95/p99 latency thresholds, and automated CI regression checks.",
+    "metadata": {
+      "estimated_weeks": 2,
+      "core_topics": [
+        "VU Ramping Scenarios",
+        "p95/p99 Thresholds",
+        "Soak & Spike Tests",
+        "CI Regression Gates"
+      ],
+      "data_basis": "official_authority_fact"
+    },
+    "last_verified": "2026-12-31",
+    "source_url": "https://grafana.com/docs/k6/latest/",
+    "collected_at": "2026-12-31",
+    "is_mock": false
+  },
+  {
+    "node_id": "proj_axi_uvm_testbench",
+    "slug": "axi-lite-uvm-testbench",
+    "title": "AXI-Lite UVM Verification Testbench",
+    "mode": "graduate",
+    "node_type": "project",
+    "summary": "Verify an AXI-Lite slave RTL block using SystemVerilog sequences, UVM scoreboard checks, protocol assertions, and functional coverage reporting.",
+    "metadata": {
+      "difficulty": "intermediate",
+      "estimated_weeks": 3,
+      "deliverables": [
+        "UVM driver & monitor",
+        "SVA protocol assertions",
+        "Coverage closure summary"
+      ],
+      "data_basis": "official_authority_fact"
+    },
+    "last_verified": "2026-12-31",
+    "source_url": "https://developer.arm.com/documentation",
+    "collected_at": "2026-12-31",
+    "is_mock": false
+  },
+  {
+    "node_id": "proj_mqtt_edge_gateway",
+    "slug": "mqtt-edge-sensor-gateway",
+    "title": "MQTT Edge Sensor Telemetry Gateway",
+    "mode": "graduate",
+    "node_type": "project",
+    "summary": "Stream simulated microcontroller sensor payloads over TLS-authenticated MQTT to a Mosquitto broker with offline buffering and reconnect tests.",
+    "metadata": {
+      "difficulty": "intermediate",
+      "estimated_weeks": 3,
+      "deliverables": [
+        "Embedded C publisher",
+        "Mosquitto TLS config",
+        "Reconnect reliability log"
+      ],
+      "data_basis": "official_authority_fact"
+    },
+    "last_verified": "2026-12-31",
+    "source_url": "https://mosquitto.org/documentation/",
+    "collected_at": "2026-12-31",
+    "is_mock": false
+  },
+  {
+    "node_id": "proj_multidoc_eval_assistant",
+    "slug": "multidoc-rag-eval-assistant",
+    "title": "Multi-Doc RAG & Evaluation Harness",
+    "mode": "graduate",
+    "node_type": "project",
+    "summary": "Build a citation-locked multi-document LLM assistant with automated golden refusal evals, threshold sweep plots, and inline source verification.",
+    "metadata": {
+      "difficulty": "intermediate",
+      "estimated_weeks": 3,
+      "deliverables": [
+        "Vector retrieval API",
+        "Citation-lock verifier",
+        "40-question eval report"
+      ],
+      "data_basis": "official_authority_fact"
+    },
+    "last_verified": "2026-12-31",
+    "source_url": "https://pytorch.org/docs/stable/",
+    "collected_at": "2026-12-31",
+    "is_mock": false
+  },
+  {
+    "node_id": "proj_dbt_warehouse_metrics",
+    "slug": "dbt-semantic-mart-contracts",
+    "title": "dbt Semantic Mart & Data Contract Suite",
+    "mode": "graduate",
+    "node_type": "project",
+    "summary": "Model governed PostgreSQL star schemas in dbt and enforce Great Expectations schema, uniqueness, and freshness contracts on every CI run.",
+    "metadata": {
+      "difficulty": "intermediate",
+      "estimated_weeks": 2,
+      "deliverables": [
+        "dbt semantic models",
+        "Great Expectations suite",
+        "CI contract workflow"
+      ],
+      "data_basis": "official_authority_fact"
+    },
+    "last_verified": "2026-12-31",
+    "source_url": "https://docs.greatexpectations.io/docs/home/",
+    "collected_at": "2026-12-31",
+    "is_mock": false
+  },
+  {
+    "node_id": "proj_credit_pd_scorecard",
+    "slug": "credit-pd-scorecard-pack",
+    "title": "Credit PD Scorecard & Calibration Pack",
+    "mode": "graduate",
+    "node_type": "project",
+    "summary": "Develop a transparent probability-of-default scorecard with WOE binning, KS/AUC diagnostics, out-of-time PSI drift checks, and calibration curves.",
+    "metadata": {
+      "difficulty": "intermediate",
+      "estimated_weeks": 3,
+      "deliverables": [
+        "WOE/IV binning notebook",
+        "Calibrated PD model",
+        "Validation & PSI memo"
+      ],
+      "data_basis": "official_authority_fact"
+    },
+    "last_verified": "2026-12-31",
+    "source_url": "https://scikit-learn.org/stable/",
+    "collected_at": "2026-12-31",
+    "is_mock": false
+  },
+  {
+    "node_id": "proj_inventory_reorder_optimizer",
+    "slug": "warehouse-reorder-optimizer",
+    "title": "Multi-Warehouse Reorder Optimization Model",
+    "mode": "graduate",
+    "node_type": "project",
+    "summary": "Solve SKU safety-stock and replenishment allocation using SciPy linear programming over simulated Indian warehouse lead times and demand variance.",
+    "metadata": {
+      "difficulty": "beginner",
+      "estimated_weeks": 2,
+      "deliverables": [
+        "SciPy LP solver script",
+        "Safety-stock sensitivity sheet",
+        "Cost-vs-stockout memo"
+      ],
+      "data_basis": "official_authority_fact"
+    },
+    "last_verified": "2026-12-31",
+    "source_url": "https://docs.scipy.org/doc/scipy/",
+    "collected_at": "2026-12-31",
+    "is_mock": false
+  },
+  {
+    "node_id": "proj_slo_alerting_stack",
+    "slug": "otel-prometheus-slo-stack",
+    "title": "OpenTelemetry & Prometheus SLO Stack",
+    "mode": "graduate",
+    "node_type": "project",
+    "summary": "Instrument a containerized FastAPI service with OpenTelemetry traces/metrics, scrape via Prometheus, and fire multi-window SLO burn-rate alerts.",
+    "metadata": {
+      "difficulty": "intermediate",
+      "estimated_weeks": 2,
+      "deliverables": [
+        "OTel collector config",
+        "PromQL SLO alert rules",
+        "Incident runbook"
+      ],
+      "data_basis": "official_authority_fact"
+    },
+    "last_verified": "2026-12-31",
+    "source_url": "https://prometheus.io/docs/introduction/overview/",
+    "collected_at": "2026-12-31",
+    "is_mock": false
+  },
+  {
+    "node_id": "proj_sbom_pipeline_gate",
+    "slug": "slsa-sbom-ci-gate",
+    "title": "SLSA SBOM & CI Security Gate Pipeline",
+    "mode": "graduate",
+    "node_type": "project",
+    "summary": "Harden a container build pipeline with automated vulnerability checks, SBOM generation, and SLSA build-provenance attestations blocking critical CVEs.",
+    "metadata": {
+      "difficulty": "intermediate",
+      "estimated_weeks": 2,
+      "deliverables": [
+        "CI security workflow",
+        "Generated SBOM artifact",
+        "SLSA provenance policy"
+      ],
+      "data_basis": "official_authority_fact"
+    },
+    "last_verified": "2026-12-31",
+    "source_url": "https://slsa.dev/",
+    "collected_at": "2026-12-31",
+    "is_mock": false
+  },
+  {
+    "node_id": "proj_api_load_benchmark",
+    "slug": "k6-api-load-benchmark",
+    "title": "API Load & p95 Latency Regression Suite",
+    "mode": "graduate",
+    "node_type": "project",
+    "summary": "Execute spike, ramp, and soak tests against a REST API with Grafana k6, asserting p95/p99 latency and error-rate budgets inside CI.",
+    "metadata": {
+      "difficulty": "beginner",
+      "estimated_weeks": 2,
+      "deliverables": [
+        "k6 scenario scripts",
+        "Latency threshold report",
+        "Bottleneck triage note"
+      ],
+      "data_basis": "official_authority_fact"
+    },
+    "last_verified": "2026-12-31",
+    "source_url": "https://grafana.com/docs/k6/latest/",
+    "collected_at": "2026-12-31",
     "is_mock": false
   }
 ]

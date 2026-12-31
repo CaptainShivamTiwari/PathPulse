@@ -62,6 +62,7 @@ UPSERT_KNOWLEDGE_CHUNKS_SQL = text("""
 """)
 
 PURGE_RAG_CACHE_SQL = text("DELETE FROM rag_cache")
+PRUNE_STALE_CHUNKS_SQL = text("DELETE FROM knowledge_chunks WHERE NOT (chunk_id = ANY(:chunk_ids))")
 
 
 class EmbeddingProvider(Protocol):
@@ -122,6 +123,7 @@ class EmbedSummary:
     provider_name: str
     chunk_count: int
     cache_purged: bool
+    pruned_chunks: int = 0
 
 
 def validate_embedding_vector(values: Sequence[float]) -> list[float]:
@@ -564,12 +566,24 @@ def upsert_knowledge_chunks(
     chunks: Sequence[KnowledgeChunkRecord],
     *,
     purge_cache: bool = True,
-) -> None:
-    """Idempotently upsert `knowledge_chunks` and purge stale `rag_cache` entries."""
+    prune_stale: bool = False,
+) -> int:
+    """Idempotently upsert `knowledge_chunks`, optionally prune stale IDs, and purge cache."""
+    if prune_stale and not chunks:
+        raise ValueError("Refusing to prune knowledge_chunks with an empty chunk list.")
     if chunks:
         conn.execute(UPSERT_KNOWLEDGE_CHUNKS_SQL, [chunk.to_db_dict() for chunk in chunks])
+    pruned_count = 0
+    if prune_stale:
+        active_chunk_ids = [chunk.chunk_id for chunk in chunks]
+        result = conn.execute(PRUNE_STALE_CHUNKS_SQL, {"chunk_ids": active_chunk_ids})
+        raw_rowcount = getattr(result, "rowcount", 0)
+        if isinstance(raw_rowcount, int) and raw_rowcount > 0:
+            pruned_count = raw_rowcount
+        logger.info("Pruned %d stale knowledge_chunks rows.", pruned_count)
     if purge_cache:
         conn.execute(PURGE_RAG_CACHE_SQL)
+    return pruned_count
 
 
 def resolve_embedding_provider(
@@ -621,6 +635,7 @@ def embed_and_load(
             provider_name=str(provider_name),
             chunk_count=len(chunks),
             cache_purged=False,
+            pruned_chunks=0,
         )
 
     target_engine = engine
@@ -630,9 +645,15 @@ def embed_and_load(
         target_engine = create_engine(resolved_url, pool_pre_ping=True)
         owns_engine = True
 
+    pruned_chunks = 0
     try:
         with target_engine.begin() as conn:
-            upsert_knowledge_chunks(conn, chunks, purge_cache=True)
+            pruned_chunks = upsert_knowledge_chunks(
+                conn,
+                chunks,
+                purge_cache=True,
+                prune_stale=True,
+            )
     finally:
         if owns_engine:
             target_engine.dispose()
@@ -642,6 +663,7 @@ def embed_and_load(
         provider_name=str(provider_name),
         chunk_count=len(chunks),
         cache_purged=True,
+        pruned_chunks=pruned_chunks,
     )
 
 
@@ -679,8 +701,8 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     mode_label = "DRY RUN PASSED" if summary.dry_run else "DB CHUNK UPSERT PASSED"
     print(
-        f"{mode_label}: chunks={summary.chunk_count}, provider={summary.provider_name}, "
-        f"cache_purged={summary.cache_purged}"
+        f"{mode_label}: chunks={summary.chunk_count}, pruned_chunks={summary.pruned_chunks}, "
+        f"provider={summary.provider_name}, cache_purged={summary.cache_purged}"
     )
     return 0
 

@@ -126,7 +126,7 @@ class GoldenRagCase(BaseModel):
 
 
 class GoldenRagDataset(BaseModel):
-    """Validated 20-question golden RAG dataset (15 grounded + 5 unanswerable)."""
+    """Validated golden RAG dataset (at least 20 cases: >=15 grounded + >=5 unanswerable)."""
 
     model_config = ConfigDict(extra="forbid")
 
@@ -137,11 +137,17 @@ class GoldenRagDataset(BaseModel):
     @field_validator("cases")
     @classmethod
     def _validate_case_counts(cls, cases: list[GoldenRagCase]) -> list[GoldenRagCase]:
+        seen_ids: set[str] = set()
+        for case in cases:
+            if case.case_id in seen_ids:
+                raise ValueError(f"Duplicate case_id in golden RAG dataset: {case.case_id}")
+            seen_ids.add(case.case_id)
         grounded = [case for case in cases if case.category == "grounded"]
         unanswerable = [case for case in cases if case.category == "unanswerable"]
-        if len(cases) != 20 or len(grounded) != 15 or len(unanswerable) != 5:
+        if len(cases) < 20 or len(grounded) < 15 or len(unanswerable) < 5:
             raise ValueError(
-                "Golden RAG dataset must contain exactly 20 cases (15 grounded + 5 unanswerable)."
+                "Golden RAG dataset must contain at least 20 cases "
+                "(>=15 grounded + >=5 unanswerable)."
             )
         for case in grounded:
             if case.expected_refused:
@@ -693,7 +699,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         "--cases",
         type=Path,
         default=DEFAULT_GOLDEN_CASES_PATH,
-        help="Path to golden 20-question JSON file (default: pipeline/eval/rag_golden_20.json).",
+        help="Path to golden RAG JSON file (default: pipeline/eval/rag_golden_20.json).",
     )
     parser.add_argument(
         "--raw-dir",

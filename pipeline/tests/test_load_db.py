@@ -65,7 +65,7 @@ def test_build_upsert_bundle_shapes() -> None:
     assert bundle.counts["nodes"] >= 60
     assert bundle.counts["edges"] >= 120
     assert bundle.counts["roi_profiles"] >= 30
-    assert 15 <= bundle.counts["market_scores"] <= 20
+    assert bundle.counts["market_scores"] >= 25
     assert len(forecasts) == bundle.counts["market_scores"]
     assert bundle.counts["demand_timeseries"] == len(forecasts) * 9  # 6 historical + 3 forecast
     assert all(row["is_mock"] is False for row in bundle.nodes)

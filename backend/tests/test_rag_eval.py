@@ -96,8 +96,27 @@ def test_golden_dataset_provenance_and_split() -> None:
     raw_payload: dict[str, Any] = json.loads(DEFAULT_GOLDEN_CASES_PATH.read_text(encoding="utf-8"))
     bad_payload = dict(raw_payload)
     bad_payload["cases"] = raw_payload["cases"][:10]
-    with pytest.raises(ValueError, match="15 grounded \\+ 5 unanswerable"):
+    with pytest.raises(ValueError, match=">=15 grounded \\+ >=5 unanswerable"):
         GoldenRagDataset.model_validate(bad_payload)
+
+    expanded_path = DEFAULT_GOLDEN_CASES_PATH.parent / "rag_golden_40.json"
+    expanded = load_golden_dataset(expanded_path)
+    assert len(expanded.cases) == 40
+    assert sum(1 for case in expanded.cases if case.category == "grounded") == 30
+    assert sum(1 for case in expanded.cases if case.category == "unanswerable") == 10
+
+
+def test_offline_expanded_40_rag_eval_passes() -> None:
+    """Verify expanded 40-question offline eval achieves >=95% adherence and 100% refusal."""
+    expanded_path = DEFAULT_GOLDEN_CASES_PATH.parent / "rag_golden_40.json"
+    report = evaluate_rag_offline(cases_path=expanded_path)
+    assert report.passed is True
+    assert report.total_cases == 40
+    assert report.grounded_total == 30
+    assert report.unanswerable_total == 10
+    assert report.grounded_citation_adherence_pct >= 95.0
+    assert report.unanswerable_refusal_rate_pct == 100.0
+    assert app.dependency_overrides == {}
 
 
 def test_offline_golden_rag_eval_passes_and_cli_exits_zero(

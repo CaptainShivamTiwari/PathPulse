@@ -117,10 +117,13 @@ def build_backtest_report_markdown(
         "centered annual periods (`2020–2025`, `n = 6`), evaluated via strict time-ordered "
         "2-year holdout backtest (`2024–2025`) before refitting on all 6 years for 1–3 year "
         "projections (`2026–2028`) with Student-*t* 95% prediction intervals.",
-        "- **Data Anchors:** All curated records reference canonical public authorities registered "
-        "in `pipeline/raw/sources_manifest.json` (NCERT/CBSE, NTA JEE/CUET, GATE, State CETs, "
-        "AICTE, UGC, NIRF, IITM BS DS, NCS India, Stack Overflow Survey, GitHub Octoverse, WEF "
-        "Future of Jobs, and official language/framework docs).",
+        "- **Data Anchors & Estimation Disclosure:** All curated records reference canonical "
+        "public authorities registered in `pipeline/raw/sources_manifest.json` (NCERT/CBSE, "
+        "NTA JEE/CUET, NIMCET, GATE, State CETs, AICTE, UGC, NIRF, IITM BS DS, NCS India, "
+        "Stack Overflow Survey, GitHub Octoverse, WEF Future of Jobs, and official docs). "
+        "Indexed 2020–2025 demand series (`index_base_100`) and fresher INR P25/Med/P75 bands are "
+        "curated composite estimates anchored to these published reports rather than verbatim "
+        "raw government CSV tables.",
         "",
     ]
     lines.extend(_format_momentum_table(scores))

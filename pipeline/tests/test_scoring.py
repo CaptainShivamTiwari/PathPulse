@@ -311,8 +311,8 @@ def test_end_to_end_real_raw_data_and_cli(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     """End-to-end scoring on pipeline/raw/ computes verified roles across all tiers."""
-    records = score_raw_directory(DEFAULT_RAW_DIR, reference_date=date(2026, 12, 15))
-    assert 15 <= len(records) <= 20
+    records = score_raw_directory(DEFAULT_RAW_DIR, reference_date=date(2026, 12, 31))
+    assert len(records) >= 25
     assert all(rec.is_mock is False for rec in records)
 
     by_id = {rec.node_id: rec for rec in records}
@@ -359,7 +359,7 @@ def test_end_to_end_real_raw_data_and_cli(
     )
     edges_path.write_text(json.dumps(edges, indent=2), encoding="utf-8")
     pivot_records = {
-        rec.node_id: rec for rec in score_raw_directory(raw_copy, reference_date=date(2026, 12, 15))
+        rec.node_id: rec for rec in score_raw_directory(raw_copy, reference_date=date(2026, 12, 31))
     }
     assert pivot_records["role_data_analyst"].pivot_node_ids == ["skill_sql"]
 
