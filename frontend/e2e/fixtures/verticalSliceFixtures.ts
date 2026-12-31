@@ -5,6 +5,7 @@ import type {
   ContentFlagCreateRequest,
   ContentFlagCreateResponse,
   HealthResponse,
+  MethodologyResponse,
   NodeDetailResponse,
   NodeForecastResponse,
   RoadmapResponse,
@@ -852,6 +853,265 @@ function computeMockAdvisor(payload: AdvisorQueryRequest): {
   return { status: 200, body: response };
 }
 
+export const METHODOLOGY_FIXTURE: MethodologyResponse = {
+  generated_at: "2026-02-10T10:15:00Z",
+  health: {
+    database_status: "connected",
+    pgvector_enabled: true,
+    last_etl_update: "2026-02-01T08:00:00Z",
+    has_mock_data: true,
+    mock_table_flags: {
+      nodes: false,
+      edges: false,
+      roi_profiles: true,
+      market_scores: false,
+      demand_timeseries: false,
+      knowledge_chunks: false,
+    },
+    counts: {
+      nodes: 70,
+      student_nodes: 16,
+      graduate_nodes: 54,
+      edges: 140,
+      roi_profiles: 37,
+      scored_roles: 3,
+      demand_timeseries_rows: 27,
+      knowledge_chunks: 124,
+      manifest_sources: 3,
+    },
+    historical_year_span: "2020–2025",
+  },
+  formula: {
+    formula_version: "v1.0",
+    formula_expression: "0.30*G + 0.25*C + 0.20*S + 0.15*A + 0.10*D",
+    default_weights: { G: 0.3, C: 0.25, S: 0.2, A: 0.15, D: 0.1 },
+    factors: [
+      {
+        key: "G",
+        name: "Hiring Growth Velocity",
+        weight: 0.3,
+        rationale:
+          "3-year historical demand CAGR linearly normalized over [-10%, +25%] annual bounds.",
+      },
+      {
+        key: "C",
+        name: "Supply / Competition Balance",
+        weight: 0.25,
+        rationale:
+          "Demand-to-supply ratio ([0.50, 1.50]) and 3-year demand-minus-supply CAGR spread.",
+      },
+      {
+        key: "S",
+        name: "Entry Salary Trajectory",
+        weight: 0.2,
+        rationale:
+          "Real INR median entry salary (3.0–12.0+ LPA, 60%) plus 3-year salary CAGR (40%).",
+      },
+      {
+        key: "A",
+        name: "Automation & Tooling Resilience",
+        weight: 0.15,
+        rationale:
+          "Resistance to routine task displacement and AI complementarity benchmark [0, 100].",
+      },
+      {
+        key: "D",
+        name: "Data Confidence & Freshness",
+        weight: 0.1,
+        rationale:
+          "Independent source count (60 pts), sample length (40 pts), minus freshness decay.",
+      },
+    ],
+    cagr_bounds_pct: [-10, 25],
+    salary_band_inr: [300000, 1200000],
+    salary_cagr_bounds_pct: [-5, 15],
+    thresholds: {
+      green_composite_min: 70.0,
+      green_growth_min: 55.0,
+      orange_composite_min: 45.0,
+      low_confidence_threshold: 40.0,
+    },
+    guardrail_rules: [
+      "Green tier requires composite score >= 70.0 AND Hiring Growth (G) >= 55.0. Roles meeting the composite threshold with lower G are capped at Orange.",
+      "Orange tier covers composite scores in [45.0, 70.0) or high-composite roles capped by the G guardrail.",
+      "Red tier applies when composite score < 45.0 and must link at least one adjacent pivot target.",
+      "Scores with Data Confidence (D) < 40.0 carry a 'Limited Data Coverage' warning regardless of tier.",
+    ],
+    tier_labels: {
+      green: "High Growth & Resilient",
+      orange: "Volatile / Skill-Dependent",
+      red: "Contracting / Pivot Recommended",
+    },
+  },
+  forecast: {
+    model_type: "ridge_linear_v1",
+    alpha: 1.0,
+    min_sample_size: 4,
+    max_horizon_years: 3,
+    ci_level_pct: 95,
+    holdout_policy_note:
+      "Time-ordered holdout split without lookahead leakage: n >= 6 holds out final 2 years; 4 <= n < 6 holds out final 1 year.",
+    persisted_metrics: [
+      "backtest_mape",
+      "sample_size",
+      "model_type",
+      "ci_lower",
+      "ci_upper",
+    ],
+    offline_only_metrics: ["rmse", "mae"],
+  },
+  rag: {
+    embedding_model: "gemini-embedding-001",
+    embedding_dimension: 768,
+    generation_model: "gemini-3.5-flash-lite",
+    similarity_threshold: 0.65,
+    top_k_chunks: 5,
+    cache_ttl_days: 7,
+    refusal_message:
+      "This specific information is not yet verified in the PathPulse database, so I cannot provide an estimate without guessing.",
+    refusal_policy_note:
+      "Queries embed with gemini-embedding-001 (768-d L2-normalized vectors) and retrieve up to 5 pgvector chunks above cosine similarity 0.65.",
+    caches_gate_refusals: false,
+  },
+  backtest_summary: {
+    forecasted_roles_count: 3,
+    mean_mape: 4.18,
+    max_mape: 9.49,
+    min_sample_size: 6,
+    max_sample_size: 6,
+    metrics_note:
+      "Holdout MAPE and sample sizes are aggregated once per distinct scored role from PostgreSQL demand_timeseries. RMSE and MAE are logged in docs/backtest_report.md.",
+  },
+  roles: [
+    {
+      node_id: "role_ai_ml_engineer",
+      slug: "ai-ml-engineer",
+      title: "AI / ML Engineer",
+      official_rank: 1,
+      momentum_score: 83.03,
+      tier: "green",
+      growth_score: 76.46,
+      competition_score: 84.98,
+      salary_score: 76.74,
+      resilience_score: 90.0,
+      confidence_score: 100.0,
+      low_confidence_warning: false,
+      pivot_node_ids: [],
+      source_url: "https://www.weforum.org/",
+      collected_at: "2026-02-01",
+      is_mock: false,
+      forecast_available: true,
+      model_type: "ridge_linear_v1",
+      sample_size: 6,
+      backtest_mape: 9.49,
+      latest_year: 2025,
+      latest_demand_index: 220.0,
+      forecast_end_year: 2028,
+      forecast_end_index: 303.06,
+      forecast_ci_lower: 281.76,
+      forecast_ci_upper: 324.37,
+      forecast_limitation_note: "Time-ordered holdout backtest across n=6 years.",
+    },
+    {
+      node_id: "role_data_analyst",
+      slug: "data-analyst",
+      title: "Data Analyst",
+      official_rank: 2,
+      momentum_score: 52.71,
+      tier: "orange",
+      growth_score: 41.39,
+      competition_score: 47.44,
+      salary_score: 34.77,
+      resilience_score: 85.0,
+      confidence_score: 85.0,
+      low_confidence_warning: false,
+      pivot_node_ids: [],
+      source_url: "https://www.ncs.gov.in/",
+      collected_at: "2026-02-01",
+      is_mock: false,
+      forecast_available: true,
+      model_type: "ridge_linear_v1",
+      sample_size: 6,
+      backtest_mape: 0.53,
+      latest_year: 2025,
+      latest_demand_index: 128.0,
+      forecast_end_year: 2028,
+      forecast_end_index: 152.96,
+      forecast_ci_lower: 143.67,
+      forecast_ci_upper: 162.25,
+      forecast_limitation_note: "Time-ordered holdout backtest across n=6 years.",
+    },
+    {
+      node_id: "role_manual_qa_tester",
+      slug: "manual-qa-tester",
+      title: "Manual QA Tester",
+      official_rank: 3,
+      momentum_score: 21.28,
+      tier: "red",
+      growth_score: 7.73,
+      competition_score: 11.63,
+      salary_score: 9.29,
+      resilience_score: 28.0,
+      confidence_score: 100.0,
+      low_confidence_warning: false,
+      pivot_node_ids: ["role_data_analyst"],
+      source_url: "https://www.ncs.gov.in/",
+      collected_at: "2026-02-01",
+      is_mock: false,
+      forecast_available: true,
+      model_type: "ridge_linear_v1",
+      sample_size: 6,
+      backtest_mape: 2.52,
+      latest_year: 2025,
+      latest_demand_index: 75.0,
+      forecast_end_year: 2028,
+      forecast_end_index: 58.5,
+      forecast_ci_lower: 52.83,
+      forecast_ci_upper: 64.16,
+      forecast_limitation_note: "Time-ordered holdout backtest across n=6 years.",
+    },
+  ],
+  sources_origin: "manifest",
+  sources: [
+    {
+      source_id: "nirf_india",
+      title: "NIRF India Rankings & Median Placement Data",
+      publisher: "Ministry of Education, Government of India",
+      source_url: "https://www.nirfindia.org/",
+      collected_at: "2026-02-01",
+      license_or_type: "Public Government Open Report",
+      refresh_cadence: "annual",
+      target_tables: ["nodes", "roi_profiles", "market_scores"],
+      notes: "Anchor source for public vs. private fee and placement salary bands.",
+      is_mock: false,
+    },
+    {
+      source_id: "ncs_india",
+      title: "National Career Service — STEM & Tech Role Profiles",
+      publisher: "Ministry of Labour & Employment, Government of India",
+      source_url: "https://www.ncs.gov.in/",
+      collected_at: "2026-02-01",
+      license_or_type: "Public Government Career Portal",
+      refresh_cadence: "quarterly",
+      target_tables: ["nodes", "edges", "demand_timeseries"],
+      notes: "Indian entry-level role definitions and demand anchors.",
+      is_mock: false,
+    },
+    {
+      source_id: "wef_future_jobs_2025",
+      title: "World Economic Forum — The Future of Jobs Report 2025",
+      publisher: "World Economic Forum",
+      source_url: "https://www.weforum.org/publications/the-future-of-jobs-report-2025/",
+      collected_at: "2026-02-01",
+      license_or_type: "Public Research Report",
+      refresh_cadence: "biennial",
+      target_tables: ["demand_timeseries", "market_scores"],
+      notes: "Demand growth and automation resilience benchmarks.",
+      is_mock: false,
+    },
+  ],
+};
+
 export async function mockPathPulseApi(page: Page): Promise<MockApiRecorder> {
   const recorder: MockApiRecorder = {
     submittedFlags: [],
@@ -886,6 +1146,13 @@ export async function mockPathPulseApi(page: Page): Promise<MockApiRecorder> {
         return;
       }
       await fulfillJson(route, 200, GRADUATE_ROADMAP_FIXTURE);
+      return;
+    }
+
+    if (pathname === "/api/v1/methodology" && request.method() === "GET") {
+      await fulfillJson(route, 200, METHODOLOGY_FIXTURE, {
+        "Cache-Control": "no-store",
+      });
       return;
     }
 

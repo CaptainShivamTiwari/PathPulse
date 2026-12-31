@@ -375,3 +375,176 @@ class SearchResponse(StrictSchema):
     query: str
     has_mock_data: bool
     results: list[SearchResultItem]
+
+
+FactorKey = Literal["G", "C", "S", "A", "D"]
+SourcesOrigin = Literal["manifest", "database_fallback"]
+
+
+class MethodologyFactorSpec(StrictSchema):
+    """Canonical Market Momentum factor metadata imported from `pipeline/scripts/scoring.py`."""
+
+    key: FactorKey
+    name: str
+    weight: float
+    rationale: str
+
+
+class MethodologyTierThresholds(StrictSchema):
+    """Canonical Market Momentum tier threshold boundaries."""
+
+    green_composite_min: float
+    green_growth_min: float
+    orange_composite_min: float
+    low_confidence_threshold: float
+
+
+class MethodologyFormulaConfig(StrictSchema):
+    """Glass-box Market Momentum formula parameters and guardrail rules."""
+
+    formula_version: str
+    formula_expression: str
+    default_weights: dict[FactorKey, float]
+    factors: list[MethodologyFactorSpec]
+    cagr_bounds_pct: list[float]
+    salary_band_inr: list[int]
+    salary_cagr_bounds_pct: list[float]
+    thresholds: MethodologyTierThresholds
+    guardrail_rules: list[str]
+    tier_labels: dict[MomentumTier, str]
+
+
+class MethodologyForecastConfig(StrictSchema):
+    """Canonical forecasting estimator, horizon, and backtesting policy."""
+
+    model_type: str
+    alpha: float
+    min_sample_size: int
+    max_horizon_years: int
+    ci_level_pct: int
+    holdout_policy_note: str
+    persisted_metrics: list[str]
+    offline_only_metrics: list[str]
+
+
+class MethodologyRagConfig(StrictSchema):
+    """Active non-secret RAG grounding configuration and refusal policy."""
+
+    embedding_model: str
+    embedding_dimension: int
+    generation_model: str
+    similarity_threshold: float
+    top_k_chunks: int
+    cache_ttl_days: int
+    refusal_message: str
+    refusal_policy_note: str
+    caches_gate_refusals: bool
+
+
+class MethodologyCounts(StrictSchema):
+    """Live row counts from PostgreSQL and loaded source authority count."""
+
+    nodes: int
+    student_nodes: int
+    graduate_nodes: int
+    edges: int
+    roi_profiles: int
+    scored_roles: int
+    demand_timeseries_rows: int
+    knowledge_chunks: int
+    manifest_sources: int
+
+
+class MethodologyMockFlags(StrictSchema):
+    """Per-table `is_mock` provenance summary."""
+
+    nodes: bool
+    edges: bool
+    roi_profiles: bool
+    market_scores: bool
+    demand_timeseries: bool
+    knowledge_chunks: bool
+
+
+class MethodologyHealthSummary(StrictSchema):
+    """Database freshness, pgvector availability, counts, and mock provenance flags."""
+
+    database_status: Literal["connected"]
+    pgvector_enabled: bool
+    last_etl_update: datetime | None = None
+    has_mock_data: bool
+    mock_table_flags: MethodologyMockFlags
+    counts: MethodologyCounts
+    historical_year_span: str | None = None
+
+
+class MethodologyBacktestSummary(StrictSchema):
+    """Aggregated holdout accuracy metrics computed strictly once per distinct scored role."""
+
+    forecasted_roles_count: int
+    mean_mape: float | None = None
+    max_mape: float | None = None
+    min_sample_size: int | None = None
+    max_sample_size: int | None = None
+    metrics_note: str
+
+
+class MethodologyRoleRow(StrictSchema):
+    """Per-role Momentum sub-scores and holdout backtest summary for sandbox & scorecard."""
+
+    node_id: str
+    slug: str
+    title: str
+    official_rank: int
+    momentum_score: float
+    tier: MomentumTier
+    growth_score: float
+    competition_score: float
+    salary_score: float
+    resilience_score: float
+    confidence_score: float
+    low_confidence_warning: bool
+    pivot_node_ids: list[str]
+    source_url: str
+    collected_at: date
+    is_mock: bool
+    forecast_available: bool
+    model_type: str | None = None
+    sample_size: int | None = None
+    backtest_mape: float | None = None
+    latest_year: int | None = None
+    latest_demand_index: float | None = None
+    forecast_end_year: int | None = None
+    forecast_end_index: float | None = None
+    forecast_ci_lower: float | None = None
+    forecast_ci_upper: float | None = None
+    forecast_limitation_note: str | None = None
+
+
+class SourceAuthorityItem(StrictSchema):
+    """Canonical public data authority entry from manifest or DB fallback."""
+
+    source_id: str
+    title: str
+    publisher: str
+    source_url: str
+    collected_at: date
+    license_or_type: str
+    refresh_cadence: str
+    target_tables: list[str]
+    notes: str
+    is_mock: bool
+
+
+class MethodologyResponse(StrictSchema):
+    """Response contract for `GET /api/v1/methodology`."""
+
+    generated_at: datetime
+    health: MethodologyHealthSummary
+    formula: MethodologyFormulaConfig
+    forecast: MethodologyForecastConfig
+    rag: MethodologyRagConfig
+    backtest_summary: MethodologyBacktestSummary
+    roles: list[MethodologyRoleRow]
+    sources_origin: SourcesOrigin
+    sources: list[SourceAuthorityItem]

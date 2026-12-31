@@ -5,7 +5,7 @@ from __future__ import annotations
 import hashlib
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response, status
 from pipeline.scripts.embed_chunks import EmbeddingProvider
 from sqlalchemy.engine import Connection
 
@@ -23,6 +23,7 @@ from app.models.schemas import (
     AudienceMode,
     ContentFlagCreateRequest,
     ContentFlagCreateResponse,
+    MethodologyResponse,
     MomentumTier,
     NodeDetailResponse,
     NodeForecastResponse,
@@ -40,6 +41,7 @@ from app.services.advisor_service import (
     get_query_embedding_provider,
     query_advisor,
 )
+from app.services.methodology_service import get_methodology_snapshot
 from app.services.roadmap_service import (
     EntityNotFoundError,
     calculate_node_roi,
@@ -59,6 +61,17 @@ def _hash_client_ip(request: Request) -> str | None:
     if raw_ip == "unknown":
         return None
     return hashlib.sha256(raw_ip.encode("utf-8")).hexdigest()
+
+
+@router.get("/methodology", response_model=MethodologyResponse)
+def read_methodology(
+    response: Response,
+    conn: Annotated[Connection, Depends(get_db)],
+    settings: Annotated[Settings, Depends(get_settings)],
+) -> MethodologyResponse:
+    """Return live data health, formula specs, RAG policy, backtests, and source authorities."""
+    response.headers["Cache-Control"] = "no-store"
+    return get_methodology_snapshot(conn, settings)
 
 
 @router.get("/roadmaps", response_model=RoadmapResponse)

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import Link from "next/link";
 import {
   AlertCircle,
   AlertTriangle,
@@ -478,26 +479,39 @@ export function ScoreBreakdownModal({
               )}
 
               {/* Provenance Footer */}
-              <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 pt-4 text-xs text-slate-600">
-                <div className="flex flex-wrap items-center gap-4">
-                  <span className="inline-flex items-center gap-1.5">
-                    <Calendar className="h-3.5 w-3.5 text-slate-400" />
-                    Collected: <strong>{score.collected_at}</strong>
-                  </span>
-                  <span>
-                    Last Verified: <strong>{detail.last_verified}</strong>
-                  </span>
+              <footer className="space-y-3 border-t border-slate-200 pt-4 text-xs text-slate-600">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex flex-wrap items-center gap-4">
+                    <span className="inline-flex items-center gap-1.5">
+                      <Calendar className="h-3.5 w-3.5 text-slate-400" />
+                      Collected: <strong>{score.collected_at}</strong>
+                    </span>
+                    <span>
+                      Last Verified: <strong>{detail.last_verified}</strong>
+                    </span>
+                  </div>
+
+                  <a
+                    href={score.source_url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 font-semibold text-[#0F172A] transition hover:bg-slate-100"
+                  >
+                    <span>Primary Source</span>
+                    <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                  </a>
                 </div>
 
-                <a
-                  href={score.source_url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 font-semibold text-[#0F172A] transition hover:bg-slate-100"
-                >
-                  <span>Primary Source</span>
-                  <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-                </a>
+                <div>
+                  <Link
+                    href="/methodology"
+                    onClick={onClose}
+                    data-testid="modal-methodology-link"
+                    className="inline-flex min-h-[44px] items-center text-xs font-semibold text-sky-800 underline decoration-sky-300 underline-offset-2 transition hover:text-sky-950 hover:decoration-sky-700"
+                  >
+                    Explore full methodology &amp; weight sandbox &rarr;
+                  </Link>
+                </div>
               </footer>
             </>
           )}

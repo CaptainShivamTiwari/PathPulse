@@ -2,8 +2,10 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { KeyboardEvent } from "react";
+import Link from "next/link";
 import {
   AlertTriangle,
+  BookOpenCheck,
   Briefcase,
   Calculator,
   Check,
@@ -1455,6 +1457,15 @@ export function AppShell() {
                 </span>
               </span>
 
+              <Link
+                href="/methodology"
+                data-testid="methodology-toolbar-link"
+                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-2.5 text-xs font-semibold text-slate-800 transition hover:border-slate-900 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
+              >
+                <BookOpenCheck className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                <span>Methodology</span>
+              </Link>
+
               <button
                 type="button"
                 data-testid="copy-share-link-button"
@@ -1462,7 +1473,7 @@ export function AppShell() {
                   void handleCopyShareLink();
                 }}
                 aria-label="Copy shareable link to current view"
-                className="inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-2.5 text-xs font-semibold text-slate-800 transition hover:border-slate-900 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900 sm:min-h-[36px]"
+                className="inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-2.5 text-xs font-semibold text-slate-800 transition hover:border-slate-900 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
               >
                 <Link2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                 <span>Copy Share Link</span>

@@ -333,10 +333,10 @@ Every entry in `sources_manifest.json` MUST follow:
   "sources": [
     {
       "source_id": "nirf_india",
-      "name": "NIRF India Rankings & Placement Data",
+      "title": "NIRF India Rankings & Placement Data",
       "publisher": "Ministry of Education, Government of India",
       "source_url": "https://www.nirfindia.org/",
-      "license_or_terms": "Public Government Open Report",
+      "license_or_type": "Public Government Open Report",
       "refresh_cadence": "annual",
       "collected_at": "2026-01-15",
       "target_tables": ["nodes", "roi_profiles", "knowledge_chunks"]
@@ -605,3 +605,8 @@ Every entry in `sources_manifest.json` MUST follow:
     "created_at": "2026-02-10T10:15:00Z"
   }
   ```
+
+#### 10. `GET /api/v1/methodology`
+- **Purpose:** Transparent read-only snapshot powering `/methodology` — live PostgreSQL health/counts/`pgvector` status, `last_etl_update`, per-table `is_mock` flags, canonical Market Momentum `v1.0` formula weights & guardrail rules (imported from `pipeline/scripts/scoring.py`), forecasting policy (imported from `pipeline/scripts/forecast.py`), non-secret RAG configuration (`gemini-embedding-001` 768-d, threshold `0.65`, refusal policy), per-role holdout backtest scorecard (aggregated once per distinct `node_id`), and verified source authorities (`manifest` with safe DB provenance fallback).
+- **Headers:** Returns `Cache-Control: no-store` so fresh ETL updates appear immediately.
+- **Security:** Never exposes `llm_api_key`, `database_url`, `cors_origins`, local filesystem paths, or raw manifest load exceptions.

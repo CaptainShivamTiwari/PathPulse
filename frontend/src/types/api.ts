@@ -292,3 +292,150 @@ export interface AdvisorQueryResponse {
   citations: AdvisorCitationItem[];
   has_mock_data: boolean;
 }
+
+export type SourcesOrigin = "manifest" | "database_fallback";
+
+export interface MethodologyFactorSpec {
+  key: FactorKey;
+  name: string;
+  weight: number;
+  rationale: string;
+}
+
+export interface MethodologyTierThresholds {
+  green_composite_min: number;
+  green_growth_min: number;
+  orange_composite_min: number;
+  low_confidence_threshold: number;
+}
+
+export interface MethodologyFormulaConfig {
+  formula_version: string;
+  formula_expression: string;
+  default_weights: Record<FactorKey, number>;
+  factors: MethodologyFactorSpec[];
+  cagr_bounds_pct: number[];
+  salary_band_inr: number[];
+  salary_cagr_bounds_pct: number[];
+  thresholds: MethodologyTierThresholds;
+  guardrail_rules: string[];
+  tier_labels: Record<MomentumTier, string>;
+}
+
+export interface MethodologyForecastConfig {
+  model_type: string;
+  alpha: number;
+  min_sample_size: number;
+  max_horizon_years: number;
+  ci_level_pct: number;
+  holdout_policy_note: string;
+  persisted_metrics: string[];
+  offline_only_metrics: string[];
+}
+
+export interface MethodologyRagConfig {
+  embedding_model: string;
+  embedding_dimension: number;
+  generation_model: string;
+  similarity_threshold: number;
+  top_k_chunks: number;
+  cache_ttl_days: number;
+  refusal_message: string;
+  refusal_policy_note: string;
+  caches_gate_refusals: boolean;
+}
+
+export interface MethodologyCounts {
+  nodes: number;
+  student_nodes: number;
+  graduate_nodes: number;
+  edges: number;
+  roi_profiles: number;
+  scored_roles: number;
+  demand_timeseries_rows: number;
+  knowledge_chunks: number;
+  manifest_sources: number;
+}
+
+export interface MethodologyMockFlags {
+  nodes: boolean;
+  edges: boolean;
+  roi_profiles: boolean;
+  market_scores: boolean;
+  demand_timeseries: boolean;
+  knowledge_chunks: boolean;
+}
+
+export interface MethodologyHealthSummary {
+  database_status: "connected";
+  pgvector_enabled: boolean;
+  last_etl_update: string | null;
+  has_mock_data: boolean;
+  mock_table_flags: MethodologyMockFlags;
+  counts: MethodologyCounts;
+  historical_year_span: string | null;
+}
+
+export interface MethodologyBacktestSummary {
+  forecasted_roles_count: number;
+  mean_mape: number | null;
+  max_mape: number | null;
+  min_sample_size: number | null;
+  max_sample_size: number | null;
+  metrics_note: string;
+}
+
+export interface MethodologyRoleRow {
+  node_id: string;
+  slug: string;
+  title: string;
+  official_rank: number;
+  momentum_score: number;
+  tier: MomentumTier;
+  growth_score: number;
+  competition_score: number;
+  salary_score: number;
+  resilience_score: number;
+  confidence_score: number;
+  low_confidence_warning: boolean;
+  pivot_node_ids: string[];
+  source_url: string;
+  collected_at: string;
+  is_mock: boolean;
+  forecast_available: boolean;
+  model_type: string | null;
+  sample_size: number | null;
+  backtest_mape: number | null;
+  latest_year: number | null;
+  latest_demand_index: number | null;
+  forecast_end_year: number | null;
+  forecast_end_index: number | null;
+  forecast_ci_lower: number | null;
+  forecast_ci_upper: number | null;
+  forecast_limitation_note: string | null;
+}
+
+export interface SourceAuthorityItem {
+  source_id: string;
+  title: string;
+  publisher: string;
+  source_url: string;
+  collected_at: string;
+  license_or_type: string;
+  refresh_cadence: string;
+  target_tables: string[];
+  notes: string;
+  is_mock: boolean;
+}
+
+export interface MethodologyResponse {
+  generated_at: string;
+  health: MethodologyHealthSummary;
+  formula: MethodologyFormulaConfig;
+  forecast: MethodologyForecastConfig;
+  rag: MethodologyRagConfig;
+  backtest_summary: MethodologyBacktestSummary;
+  roles: MethodologyRoleRow[];
+  sources_origin: SourcesOrigin;
+  sources: SourceAuthorityItem[];
+}

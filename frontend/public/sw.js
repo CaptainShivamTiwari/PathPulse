@@ -1,6 +1,8 @@
-const CACHE_NAME = "pathpulse-shell-v1";
+const CACHE_NAME = "pathpulse-shell-v2";
+const CACHED_NAVIGATION_PATHS = new Set(["/", "/methodology"]);
 const PRECACHE_URLS = [
   "/",
+  "/methodology",
   "/manifest.json",
   "/icons/icon.svg",
   "/icons/icon-192x192.png",
@@ -44,6 +46,13 @@ function isStaticAssetPath(pathname) {
   );
 }
 
+function isRscRequest(request, url) {
+  return (
+    request.headers.get("RSC") !== null ||
+    url.searchParams.has("_rsc")
+  );
+}
+
 self.addEventListener("fetch", (event) => {
   const { request } = event;
   if (request.method !== "GET") {
@@ -58,25 +67,32 @@ self.addEventListener("fetch", (event) => {
   if (
     url.pathname === "/health" ||
     url.pathname.startsWith("/api/") ||
-    url.pathname.startsWith("/_next/webpack-hmr")
+    url.pathname.startsWith("/_next/webpack-hmr") ||
+    isRscRequest(request, url)
   ) {
     return;
   }
 
   if (request.mode === "navigate") {
+    const cacheKey = CACHED_NAVIGATION_PATHS.has(url.pathname)
+      ? url.pathname
+      : null;
+
     event.respondWith(
       (async () => {
         try {
           const networkResponse = await fetch(request);
-          if (networkResponse.ok && networkResponse.type === "basic") {
+          if (cacheKey && networkResponse.ok && networkResponse.type === "basic") {
             const cache = await caches.open(CACHE_NAME);
-            await cache.put("/", networkResponse.clone());
+            await cache.put(cacheKey, networkResponse.clone());
           }
           return networkResponse;
         } catch {
-          const cachedExact = await caches.match(request);
-          if (cachedExact) {
-            return cachedExact;
+          if (cacheKey) {
+            const cachedRoute = await caches.match(cacheKey);
+            if (cachedRoute) {
+              return cachedRoute;
+            }
           }
           const cachedShell = await caches.match("/");
           if (cachedShell) {

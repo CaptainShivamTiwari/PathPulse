@@ -5,6 +5,9 @@ import type {
   AudienceMode,
   ContentFlagCreateRequest,
   ContentFlagCreateResponse,
+  FactorKey,
+  MethodologyResponse,
+  MethodologyRoleRow,
   MomentumTier,
   NodeDetailResponse,
   NodeForecastResponse,
@@ -15,6 +18,7 @@ import type {
   SearchResultItem,
   SkillGapSimulateRequest,
   SkillGapSimulateResponse,
+  SourceAuthorityItem,
 } from "@/types/api";
 
 export type ApiErrorKind = "http" | "network" | "timeout" | "invalid_payload";
@@ -265,6 +269,102 @@ function isAdvisorQueryResponse(value: unknown): value is AdvisorQueryResponse {
   );
 }
 
+const FACTOR_KEYS: readonly FactorKey[] = ["G", "C", "S", "A", "D"];
+
+function isValidTier(value: unknown): value is MomentumTier {
+  return value === "green" || value === "orange" || value === "red";
+}
+
+function isFiniteNumber(value: unknown): value is number {
+  return typeof value === "number" && Number.isFinite(value);
+}
+
+function isNullableNumber(value: unknown): value is number | null {
+  return value === null || isFiniteNumber(value);
+}
+
+function isMethodologyRoleRow(value: unknown): value is MethodologyRoleRow {
+  if (!isRecord(value)) {
+    return false;
+  }
+  return (
+    typeof value.node_id === "string" &&
+    typeof value.title === "string" &&
+    isFiniteNumber(value.official_rank) &&
+    isFiniteNumber(value.momentum_score) &&
+    isValidTier(value.tier) &&
+    isFiniteNumber(value.growth_score) &&
+    isFiniteNumber(value.competition_score) &&
+    isFiniteNumber(value.salary_score) &&
+    isFiniteNumber(value.resilience_score) &&
+    isFiniteNumber(value.confidence_score) &&
+    typeof value.low_confidence_warning === "boolean" &&
+    typeof value.forecast_available === "boolean" &&
+    isNullableNumber(value.backtest_mape) &&
+    isNullableNumber(value.sample_size)
+  );
+}
+
+function isSourceAuthorityItem(value: unknown): value is SourceAuthorityItem {
+  if (!isRecord(value)) {
+    return false;
+  }
+  return (
+    typeof value.source_id === "string" &&
+    typeof value.title === "string" &&
+    typeof value.publisher === "string" &&
+    typeof value.source_url === "string" &&
+    typeof value.collected_at === "string" &&
+    isStringArray(value.target_tables) &&
+    typeof value.is_mock === "boolean"
+  );
+}
+
+function isMethodologyResponse(value: unknown): value is MethodologyResponse {
+  if (!isRecord(value)) {
+    return false;
+  }
+  if (
+    !isRecord(value.health) ||
+    !isRecord(value.health.counts) ||
+    !isRecord(value.formula) ||
+    !isRecord(value.formula.default_weights) ||
+    !isRecord(value.formula.thresholds) ||
+    !isRecord(value.forecast) ||
+    !isRecord(value.rag) ||
+    !isRecord(value.backtest_summary)
+  ) {
+    return false;
+  }
+
+  const weights = value.formula.default_weights;
+  const hasAllWeights = FACTOR_KEYS.every((key) => isFiniteNumber(weights[key]));
+  const thresholds = value.formula.thresholds;
+  const hasThresholds =
+    isFiniteNumber(thresholds.green_composite_min) &&
+    isFiniteNumber(thresholds.green_growth_min) &&
+    isFiniteNumber(thresholds.orange_composite_min) &&
+    isFiniteNumber(thresholds.low_confidence_threshold);
+
+  return (
+    typeof value.generated_at === "string" &&
+    value.health.database_status === "connected" &&
+    typeof value.health.has_mock_data === "boolean" &&
+    typeof value.health.pgvector_enabled === "boolean" &&
+    hasAllWeights &&
+    hasThresholds &&
+    Array.isArray(value.formula.factors) &&
+    typeof value.rag.embedding_model === "string" &&
+    isFiniteNumber(value.rag.similarity_threshold) &&
+    (value.sources_origin === "manifest" ||
+      value.sources_origin === "database_fallback") &&
+    Array.isArray(value.roles) &&
+    value.roles.every(isMethodologyRoleRow) &&
+    Array.isArray(value.sources) &&
+    value.sources.every(isSourceAuthorityItem)
+  );
+}
+
 interface RequestOptions {
   method?: "GET" | "POST";
   body?: string;
@@ -497,5 +597,16 @@ export async function queryAdvisor(
       signal,
       timeoutMs: 30000,
     }
+  );
+}
+
+export async function fetchMethodology(
+  signal?: AbortSignal
+): Promise<MethodologyResponse> {
+  const baseUrl = resolveApiBaseUrl();
+  return requestJsonWithTimeout(
+    `${baseUrl}/api/v1/methodology`,
+    isMethodologyResponse,
+    { signal }
   );
 }
