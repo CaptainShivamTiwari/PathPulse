@@ -21,15 +21,13 @@ import {
   resolveSkillGapOverlayState,
 } from "@/lib/roadmapLayout";
 import type { RoadmapFlowNode } from "@/lib/roadmapLayout";
+import type { TierFilterValue } from "@/lib/urlState";
 import type {
   AudienceMode,
   EdgeType,
-  MomentumTier,
   RoadmapResponse,
   SkillGapSimulateResponse,
 } from "@/types/api";
-
-type TierFilterValue = "all" | MomentumTier;
 
 const TIER_FILTER_OPTIONS: ReadonlyArray<{
   value: TierFilterValue;
@@ -109,7 +107,11 @@ export interface RoadmapCanvasProps {
   mode: AudienceMode;
   roadmap: RoadmapResponse | null;
   loading: boolean;
+  waking: boolean;
+  wakeStartedAt: number | null;
   error: string | null;
+  tierFilter: TierFilterValue;
+  onTierFilterChange: (tier: TierFilterValue) => void;
   selectedNodeId: string | null;
   focusRequest: CanvasFocusRequest | null;
   skillGapResult: SkillGapSimulateResponse | null;
@@ -189,11 +191,77 @@ function FitViewActionBridge({
   return null;
 }
 
+function RoadmapWakingCard({
+  wakeStartedAt,
+  onTryNow,
+}: {
+  wakeStartedAt: number;
+  onTryNow: () => void;
+}) {
+  const [elapsedSeconds, setElapsedSeconds] = useState<number>(0);
+
+  useEffect(() => {
+    const updateElapsed = () => {
+      setElapsedSeconds(
+        Math.max(0, Math.floor((Date.now() - wakeStartedAt) / 1000))
+      );
+    };
+    const frameId = window.requestAnimationFrame(updateElapsed);
+    const timerId = window.setInterval(updateElapsed, 1000);
+    return () => {
+      window.cancelAnimationFrame(frameId);
+      window.clearInterval(timerId);
+    };
+  }, [wakeStartedAt]);
+
+  return (
+    <div
+      role="status"
+      aria-live="polite"
+      data-testid="roadmap-waking-card"
+      className="absolute inset-0 z-20 flex flex-col items-center justify-center bg-slate-50/92 p-6 text-center backdrop-blur-xs"
+    >
+      <div className="max-w-md rounded-2xl border border-amber-300 bg-amber-50 p-5 text-amber-950 shadow-xs">
+        <Loader2
+          className="mx-auto h-7 w-7 animate-spin text-amber-700"
+          aria-hidden="true"
+        />
+        <h2 className="mt-2.5 text-base font-bold text-[#0F172A]">
+          Waking up live server...
+        </h2>
+        <p className="mt-1 text-xs leading-relaxed text-amber-900">
+          Free-tier servers pause when idle. Retrying automatically — usually
+          ready within 30–60 seconds.
+        </p>
+        <p
+          data-testid="roadmap-waking-elapsed"
+          className="mt-2 font-mono text-xs font-semibold text-amber-950"
+        >
+          Elapsed: {elapsedSeconds}s
+        </p>
+        <button
+          type="button"
+          data-testid="roadmap-waking-retry-button"
+          onClick={onTryNow}
+          className="mt-4 inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-xl border border-amber-400 bg-white px-4 text-xs font-semibold text-slate-900 transition hover:bg-amber-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
+        >
+          <RefreshCw className="h-4 w-4" aria-hidden="true" />
+          <span>Try now</span>
+        </button>
+      </div>
+    </div>
+  );
+}
+
 function RoadmapCanvasInner({
   mode,
   roadmap,
   loading,
+  waking,
+  wakeStartedAt,
   error,
+  tierFilter,
+  onTierFilterChange,
   selectedNodeId,
   focusRequest,
   skillGapResult,
@@ -202,7 +270,6 @@ function RoadmapCanvasInner({
   onRetry,
 }: RoadmapCanvasProps) {
   const [hoveredNodeId, setHoveredNodeId] = useState<string | null>(null);
-  const [tierFilter, setTierFilter] = useState<TierFilterValue>("all");
   const fitViewActionRef = useRef<(() => void) | null>(null);
 
   const activeTierFilter: TierFilterValue =
@@ -401,7 +468,7 @@ function RoadmapCanvasInner({
                     type="button"
                     aria-pressed={selected}
                     data-testid={`tier-filter-${option.value}`}
-                    onClick={() => setTierFilter(option.value)}
+                    onClick={() => onTierFilterChange(option.value)}
                     className={`inline-flex min-h-[36px] cursor-pointer items-center rounded-full border px-2.5 text-xs font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900 sm:min-h-[32px] ${
                       selected
                         ? option.activeClass
@@ -475,7 +542,7 @@ function RoadmapCanvasInner({
         data-testid="roadmap-canvas"
         className="relative h-[520px] w-full bg-slate-50/50 sm:h-[580px] lg:h-[calc(100vh-195px)] lg:min-h-[480px] lg:max-h-[760px]"
       >
-        {loading && (
+        {loading && !waking && (
           <div
             aria-busy="true"
             className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-3 bg-white/85 backdrop-blur-xs"
@@ -490,7 +557,11 @@ function RoadmapCanvasInner({
           </div>
         )}
 
-        {!loading && error && (
+        {waking && wakeStartedAt !== null && (
+          <RoadmapWakingCard wakeStartedAt={wakeStartedAt} onTryNow={onRetry} />
+        )}
+
+        {!loading && !waking && error && (
           <div className="flex h-full flex-col items-center justify-center p-6 text-center">
             <div className="max-w-md rounded-2xl border border-red-200 bg-red-50 p-5 text-red-950">
               <AlertCircle
@@ -515,7 +586,7 @@ function RoadmapCanvasInner({
           </div>
         )}
 
-        {!loading && !error && roadmap && roadmap.nodes.length === 0 && (
+        {!loading && !waking && !error && roadmap && roadmap.nodes.length === 0 && (
           <div className="flex h-full flex-col items-center justify-center p-6 text-center">
             <p className="text-sm font-semibold text-slate-700">
               No roadmap nodes returned for{" "}

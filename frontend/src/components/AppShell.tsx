@@ -6,9 +6,11 @@ import {
   AlertTriangle,
   Briefcase,
   Calculator,
+  Check,
   GitBranch,
   GraduationCap,
   HelpCircle,
+  Link2,
   RefreshCw,
   Sparkles,
   Target,
@@ -23,18 +25,41 @@ import { GlobalSearchBar } from "@/components/GlobalSearchBar";
 import { NodeInspectorDrawer } from "@/components/NodeInspectorDrawer";
 import type { DrawerTab } from "@/components/NodeInspectorDrawer";
 import { OfflineBanner } from "@/components/OfflineBanner";
+import { PrintCareerPlan } from "@/components/PrintCareerPlan";
+import type { PrintScope, RoiPrintSnapshot } from "@/components/PrintCareerPlan";
 import { RoadmapCanvas } from "@/components/RoadmapCanvas";
 import type { CanvasFocusRequest } from "@/components/RoadmapCanvas";
+import { SavedBookmarksPopover } from "@/components/SavedBookmarksPopover";
 import { ScoreBreakdownModal } from "@/components/ScoreBreakdownModal";
 import { SkillGapSimulatorModal } from "@/components/SkillGapSimulatorModal";
 import { SkillGapSummaryBar } from "@/components/SkillGapSummaryBar";
 import {
   ApiClientError,
+  COLD_START_RETRY_DELAY_MS,
+  COLD_START_WINDOW_MS,
   fetchNodeDetail,
   fetchNodeForecast,
   fetchRoadmap,
+  isBrowserOffline,
+  isColdStartRetryableError,
   simulateSkillGap,
 } from "@/lib/api";
+import {
+  copyTextToClipboard,
+  createBookmarkFromNode,
+  loadBookmarks,
+  MAX_BOOKMARKS,
+  refreshBookmarksFromNodes,
+  saveBookmarks,
+} from "@/lib/bookmarks";
+import type { SavedBookmark } from "@/lib/bookmarks";
+import {
+  buildRoadmapUrlSearch,
+  buildShareableUrl,
+  normalizeSkillIdList,
+  parseRoadmapUrlParams,
+} from "@/lib/urlState";
+import type { TierFilterValue } from "@/lib/urlState";
 import type {
   AudienceMode,
   NodeDetailResponse,
@@ -48,6 +73,46 @@ import type {
 } from "@/types/api";
 
 const ONBOARDING_STORAGE_KEY = "pathpulse_onboarding_dismissed_v1";
+const WAKING_BANNER_DELAY_MS = 4_000;
+
+interface PrintJobState {
+  scope: PrintScope;
+  nonce: number;
+  ready: boolean;
+  generatedAt: string;
+}
+
+interface ToastState {
+  message: string;
+  tone: "success" | "error";
+}
+
+function formatPrintTimestamp(date: Date = new Date()): string {
+  const yyyy = date.getFullYear();
+  const mm = String(date.getMonth() + 1).padStart(2, "0");
+  const dd = String(date.getDate()).padStart(2, "0");
+  const hh = String(date.getHours()).padStart(2, "0");
+  const min = String(date.getMinutes()).padStart(2, "0");
+  return `${yyyy}-${mm}-${dd} ${hh}:${min}`;
+}
+
+function sleepWithAbort(ms: number, signal: AbortSignal): Promise<boolean> {
+  return new Promise((resolve) => {
+    if (signal.aborted) {
+      resolve(false);
+      return;
+    }
+    const timerId = window.setTimeout(() => {
+      signal.removeEventListener("abort", onAbort);
+      resolve(true);
+    }, ms);
+    const onAbort = () => {
+      window.clearTimeout(timerId);
+      resolve(false);
+    };
+    signal.addEventListener("abort", onAbort, { once: true });
+  });
+}
 
 interface ModeDescriptor {
   label: string;
@@ -150,12 +215,25 @@ function formatApiErrorMessage(error: unknown): string {
 
 export function AppShell() {
   const [mode, setMode] = useState<AudienceMode>("graduate");
+  const [tierFilter, setTierFilter] = useState<TierFilterValue>("all");
+  const [urlHydrated, setUrlHydrated] = useState<boolean>(false);
   const [advisorOpen, setAdvisorOpen] = useState<boolean>(false);
+  const [savedOpen, setSavedOpen] = useState<boolean>(false);
   const [scoreInfoOpen, setScoreInfoOpen] = useState<boolean>(false);
   const [onboardingVisible, setOnboardingVisible] = useState<boolean>(false);
+  const [bookmarks, setBookmarks] = useState<SavedBookmark[]>([]);
+  const [toast, setToast] = useState<ToastState | null>(null);
+  const [printJob, setPrintJob] = useState<PrintJobState | null>(null);
+  const [roiSnapshotsById, setRoiSnapshotsById] = useState<
+    Record<string, RoiPrintSnapshot>
+  >({});
 
   const [roadmap, setRoadmap] = useState<RoadmapResponse | null>(null);
   const [roadmapLoading, setRoadmapLoading] = useState<boolean>(true);
+  const [roadmapWaking, setRoadmapWaking] = useState<boolean>(false);
+  const [roadmapWakeStartedAt, setRoadmapWakeStartedAt] = useState<
+    number | null
+  >(null);
   const [roadmapError, setRoadmapError] = useState<string | null>(null);
   const [roadmapReloadNonce, setRoadmapReloadNonce] = useState<number>(0);
   const [healthRefreshSignal, setHealthRefreshSignal] = useState<number>(0);
@@ -208,22 +286,65 @@ export function AppShell() {
   const studentTabRef = useRef<HTMLButtonElement | null>(null);
   const graduateTabRef = useRef<HTMLButtonElement | null>(null);
   const pendingStarterGoalRef = useRef<StarterGoalConfig | null>(null);
+  const pendingUrlNodeRef = useRef<string | null>(null);
+  const pendingUrlSkillsRef = useRef<string[] | null>(null);
+  const toastTimerRef = useRef<number | null>(null);
+  const lastPrintedNonceRef = useRef<number>(0);
 
-  // Hydration-safe onboarding visibility check
-  useEffect(() => {
-    try {
-      const dismissed = window.localStorage.getItem(ONBOARDING_STORAGE_KEY);
-      if (dismissed !== "1") {
-        // Defer via microtask/rAF to avoid synchronous setState-in-effect warnings.
-        const frameId = window.requestAnimationFrame(() => {
-          setOnboardingVisible(true);
-        });
-        return () => window.cancelAnimationFrame(frameId);
+  const showToast = useCallback(
+    (message: string, tone: ToastState["tone"] = "success") => {
+      setToast({ message, tone });
+      if (toastTimerRef.current !== null) {
+        window.clearTimeout(toastTimerRef.current);
       }
+      toastTimerRef.current = window.setTimeout(() => {
+        setToast(null);
+        toastTimerRef.current = null;
+      }, 2400);
+    },
+    []
+  );
+
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current !== null) {
+        window.clearTimeout(toastTimerRef.current);
+      }
+    };
+  }, []);
+
+  // Hydration-safe onboarding, bookmarks, and URL state initialization
+  useEffect(() => {
+    const parsedUrl = parseRoadmapUrlParams(window.location.search);
+    const storedBookmarks = loadBookmarks();
+    let showOnboarding = false;
+    try {
+      showOnboarding =
+        window.localStorage.getItem(ONBOARDING_STORAGE_KEY) !== "1";
     } catch {
       // Ignore storage access errors in restricted browsing contexts.
     }
-    return undefined;
+
+    const frameId = window.requestAnimationFrame(() => {
+      if (showOnboarding) {
+        setOnboardingVisible(true);
+      }
+      setBookmarks(storedBookmarks);
+      pendingUrlNodeRef.current = parsedUrl.nodeId;
+      if (parsedUrl.skills.length > 0) {
+        pendingUrlSkillsRef.current = parsedUrl.skills;
+        setSkillGapKnownSkillIds(parsedUrl.skills);
+      }
+      if (parsedUrl.tier) {
+        setTierFilter(parsedUrl.tier);
+      }
+      if (parsedUrl.mode && parsedUrl.mode !== "graduate") {
+        setMode(parsedUrl.mode);
+      }
+      setUrlHydrated(true);
+    });
+
+    return () => window.cancelAnimationFrame(frameId);
   }, []);
 
   const handleDismissOnboarding = useCallback(() => {
@@ -243,48 +364,192 @@ export function AppShell() {
   >(() => {});
 
   useEffect(() => {
+    if (!urlHydrated) {
+      return;
+    }
+
     const controller = new AbortController();
+    const startedAt = Date.now();
+    let enteredWaking = false;
 
-    void fetchRoadmap(mode, controller.signal)
-      .then((payload) => {
-        if (controller.signal.aborted) {
-          return;
-        }
-        setRoadmap(payload);
-        setRoadmapError(null);
-        setRoadmapLoading(false);
-        setHealthRefreshSignal((n) => n + 1);
+    const wakingNoticeTimer = window.setTimeout(() => {
+      if (!controller.signal.aborted && !enteredWaking && !isBrowserOffline()) {
+        enteredWaking = true;
+        setRoadmapWaking(true);
+        setRoadmapWakeStartedAt(startedAt);
+      }
+    }, WAKING_BANNER_DELAY_MS);
 
-        const pendingGoal = pendingStarterGoalRef.current;
-        if (pendingGoal && pendingGoal.targetMode === payload.mode) {
-          pendingStarterGoalRef.current = null;
-          const targetId = resolveStarterNodeId(payload.nodes, pendingGoal);
-          if (targetId) {
-            setSelectedNodeId(targetId);
-            setDrawerTab(pendingGoal.targetTab);
-            setRoiResultHasMock(false);
-            setFocusRequest((prev) => ({
-              nodeId: targetId,
-              nonce: (prev?.nonce ?? 0) + 1,
-            }));
-            loadNodeDetailRef.current(targetId);
-            loadNodeForecastRef.current(targetId);
+    const runRoadmapLoad = async () => {
+      try {
+        while (!controller.signal.aborted) {
+          try {
+            const payload = await fetchRoadmap(mode, controller.signal);
+            if (controller.signal.aborted) {
+              return;
+            }
+            window.clearTimeout(wakingNoticeTimer);
+            setRoadmap(payload);
+            setRoadmapError(null);
+            setRoadmapLoading(false);
+            setRoadmapWaking(false);
+            setRoadmapWakeStartedAt(null);
+            setHealthRefreshSignal((n) => n + 1);
+
+            // Refresh saved bookmark labels/tiers/scores when live graph loads.
+            setBookmarks((prev) => {
+              const refreshed = refreshBookmarksFromNodes(prev, payload.nodes);
+              if (refreshed.changed) {
+                saveBookmarks(refreshed.bookmarks);
+                return refreshed.bookmarks;
+              }
+              return prev;
+            });
+
+            // Only validate/prune URL skills when graduate graph is loaded.
+            if (payload.mode === "graduate" && pendingUrlSkillsRef.current) {
+              const validSkillIds = new Set(
+                payload.nodes
+                  .filter(
+                    (node) =>
+                      node.node_type === "skill" || node.node_type === "tool"
+                  )
+                  .map((node) => node.node_id)
+              );
+              const validatedSkills = normalizeSkillIdList(
+                pendingUrlSkillsRef.current.filter((id) =>
+                  validSkillIds.has(id)
+                )
+              );
+              pendingUrlSkillsRef.current = null;
+              setSkillGapKnownSkillIds(validatedSkills);
+            }
+
+            // Validate pending URL node against loaded graph before selecting.
+            const pendingUrlNodeId = pendingUrlNodeRef.current;
+            if (pendingUrlNodeId !== null) {
+              pendingUrlNodeRef.current = null;
+              if (
+                payload.nodes.some((node) => node.node_id === pendingUrlNodeId)
+              ) {
+                setSelectedNodeId(pendingUrlNodeId);
+                setDrawerTab("overview");
+                setRoiResultHasMock(false);
+                setFocusRequest((prev) => ({
+                  nodeId: pendingUrlNodeId,
+                  nonce: (prev?.nonce ?? 0) + 1,
+                }));
+                loadNodeDetailRef.current(pendingUrlNodeId);
+                loadNodeForecastRef.current(pendingUrlNodeId);
+              }
+              return;
+            }
+
+            const pendingGoal = pendingStarterGoalRef.current;
+            if (pendingGoal && pendingGoal.targetMode === payload.mode) {
+              pendingStarterGoalRef.current = null;
+              const targetId = resolveStarterNodeId(payload.nodes, pendingGoal);
+              if (targetId) {
+                setSelectedNodeId(targetId);
+                setDrawerTab(pendingGoal.targetTab);
+                setRoiResultHasMock(false);
+                setFocusRequest((prev) => ({
+                  nodeId: targetId,
+                  nonce: (prev?.nonce ?? 0) + 1,
+                }));
+                loadNodeDetailRef.current(targetId);
+                loadNodeForecastRef.current(targetId);
+              }
+            }
+            return;
+          } catch (error: unknown) {
+            if (controller.signal.aborted) {
+              return;
+            }
+            const elapsedMs = Date.now() - startedAt;
+            const canRetry =
+              isColdStartRetryableError(error) &&
+              elapsedMs < COLD_START_WINDOW_MS;
+
+            if (!canRetry) {
+              window.clearTimeout(wakingNoticeTimer);
+              setRoadmap(null);
+              setRoadmapWaking(false);
+              setRoadmapWakeStartedAt(null);
+              setRoadmapError(formatApiErrorMessage(error));
+              setRoadmapLoading(false);
+              return;
+            }
+
+            if (!enteredWaking) {
+              enteredWaking = true;
+              setRoadmapWaking(true);
+              setRoadmapWakeStartedAt(startedAt);
+            }
+
+            const remainingMs = Math.max(0, COLD_START_WINDOW_MS - elapsedMs);
+            const delayMs = Math.min(COLD_START_RETRY_DELAY_MS, remainingMs);
+            if (delayMs <= 0) {
+              window.clearTimeout(wakingNoticeTimer);
+              setRoadmap(null);
+              setRoadmapWaking(false);
+              setRoadmapWakeStartedAt(null);
+              setRoadmapError(formatApiErrorMessage(error));
+              setRoadmapLoading(false);
+              return;
+            }
+
+            const continued = await sleepWithAbort(delayMs, controller.signal);
+            if (!continued) {
+              return;
+            }
           }
         }
-      })
-      .catch((error: unknown) => {
-        if (controller.signal.aborted) {
-          return;
-        }
-        setRoadmap(null);
-        setRoadmapError(formatApiErrorMessage(error));
-        setRoadmapLoading(false);
-      });
+      } finally {
+        window.clearTimeout(wakingNoticeTimer);
+      }
+    };
+
+    void runRoadmapLoad();
 
     return () => {
+      window.clearTimeout(wakingNoticeTimer);
       controller.abort();
     };
-  }, [mode, roadmapReloadNonce]);
+  }, [mode, roadmapReloadNonce, urlHydrated]);
+
+  // Sync shareable URL state via replaceState without polluting browser Back history
+  useEffect(() => {
+    if (!urlHydrated || roadmapLoading) {
+      return;
+    }
+    if (pendingUrlNodeRef.current !== null) {
+      return;
+    }
+    if (mode === "graduate" && pendingUrlSkillsRef.current !== null) {
+      return;
+    }
+    const nextSearch = buildRoadmapUrlSearch({
+      mode,
+      nodeId: selectedNodeId,
+      tier: tierFilter,
+      skills: skillGapKnownSkillIds,
+    });
+    if (nextSearch !== window.location.search) {
+      window.history.replaceState(
+        null,
+        "",
+        `${window.location.pathname}${nextSearch}${window.location.hash}`
+      );
+    }
+  }, [
+    mode,
+    roadmapLoading,
+    selectedNodeId,
+    skillGapKnownSkillIds,
+    tierFilter,
+    urlHydrated,
+  ]);
 
   const loadNodeDetail = useCallback(
     (nodeId: string, forceRefresh = false) => {
@@ -372,7 +637,9 @@ export function AppShell() {
 
   const handleModeChange = useCallback((nextMode: AudienceMode) => {
     pendingStarterGoalRef.current = null;
+    pendingUrlNodeRef.current = null;
     setMode(nextMode);
+    setTierFilter("all");
     setSelectedNodeId(null);
     setDrawerTab("overview");
     setCompareOpen(false);
@@ -384,14 +651,214 @@ export function AppShell() {
     setSkillGapResult(null);
     setSkillGapError(null);
     setRoadmapLoading(true);
+    setRoadmapWaking(false);
+    setRoadmapWakeStartedAt(null);
     setRoadmapError(null);
   }, []);
 
   const handleRetryRoadmap = useCallback(() => {
     setRoadmapLoading(true);
+    setRoadmapWaking(false);
+    setRoadmapWakeStartedAt(null);
     setRoadmapError(null);
     setRoadmapReloadNonce((n) => n + 1);
   }, []);
+
+  const handleCopyShareLink = useCallback(async () => {
+    const shareUrl = buildShareableUrl(window.location.href, {
+      mode,
+      nodeId: selectedNodeId,
+      tier: tierFilter,
+      skills: skillGapKnownSkillIds,
+    });
+    const copied = await copyTextToClipboard(shareUrl);
+    if (copied) {
+      showToast("Share link copied!", "success");
+    } else {
+      showToast("Could not copy share link — please copy URL manually.", "error");
+    }
+  }, [mode, selectedNodeId, showToast, skillGapKnownSkillIds, tierFilter]);
+
+  const handleRoiSnapshotChange = useCallback((snapshot: RoiPrintSnapshot) => {
+    setRoiSnapshotsById((prev) => ({
+      ...prev,
+      [snapshot.nodeId]: snapshot,
+    }));
+  }, []);
+
+  const handleToggleBookmarkForNode = useCallback(
+    (node: RoadmapNodeItem) => {
+      const exists = bookmarks.some((item) => item.node_id === node.node_id);
+      if (exists) {
+        const next = bookmarks.filter((item) => item.node_id !== node.node_id);
+        setBookmarks(next);
+        saveBookmarks(next);
+        showToast(`Removed ${node.title} from saved`, "success");
+        return;
+      }
+      if (bookmarks.length >= MAX_BOOKMARKS) {
+        showToast(`Saved list limit reached (${MAX_BOOKMARKS} max).`, "error");
+        return;
+      }
+      const next = [createBookmarkFromNode(node), ...bookmarks];
+      setBookmarks(next);
+      saveBookmarks(next);
+      showToast(`Saved ${node.title} to bookmarks`, "success");
+    },
+    [bookmarks, showToast]
+  );
+
+  const handleRemoveBookmark = useCallback(
+    (nodeId: string) => {
+      setBookmarks((prev) => {
+        const next = prev.filter((item) => item.node_id !== nodeId);
+        saveBookmarks(next);
+        return next;
+      });
+      showToast("Removed from saved bookmarks", "success");
+    },
+    [showToast]
+  );
+
+  const handleClearAllBookmarks = useCallback(() => {
+    setBookmarks([]);
+    saveBookmarks([]);
+    showToast("Cleared saved bookmarks", "success");
+  }, [showToast]);
+
+  const handleRequestPrintNode = useCallback(
+    (nodeId: string) => {
+      const nonce = Date.now();
+      const generatedAt = formatPrintTimestamp();
+      setPrintJob({ scope: "node", nonce, ready: false, generatedAt });
+
+      const tasks: Promise<void>[] = [];
+      if (!nodeDetailsById[nodeId]) {
+        tasks.push(
+          fetchNodeDetail(nodeId)
+            .then((detail) => {
+              setNodeDetailsById((prev) => ({ ...prev, [nodeId]: detail }));
+            })
+            .catch(() => {
+              // Fall back gracefully to loaded roadmap node metadata.
+            })
+        );
+      }
+      if (!Object.prototype.hasOwnProperty.call(forecastsById, nodeId)) {
+        tasks.push(
+          fetchNodeForecast(nodeId)
+            .then((forecast) => {
+              setForecastsById((prev) => ({ ...prev, [nodeId]: forecast }));
+            })
+            .catch(() => {
+              // Forecast table omitted cleanly if unavailable.
+            })
+        );
+      }
+
+      if (tasks.length === 0) {
+        setPrintJob({ scope: "node", nonce, ready: true, generatedAt });
+        return;
+      }
+
+      void Promise.allSettled(tasks).then(() => {
+        setPrintJob((current) =>
+          current && current.nonce === nonce
+            ? { ...current, ready: true }
+            : current
+        );
+      });
+    },
+    [forecastsById, nodeDetailsById]
+  );
+
+  const handleRequestPrintSaved = useCallback(() => {
+    setSavedOpen(false);
+    const nonce = Date.now();
+    const generatedAt = formatPrintTimestamp();
+    setPrintJob({ scope: "saved", nonce, ready: false, generatedAt });
+
+    const tasks: Promise<void>[] = [];
+    for (const bookmark of bookmarks) {
+      if (!nodeDetailsById[bookmark.node_id]) {
+        tasks.push(
+          fetchNodeDetail(bookmark.node_id)
+            .then((detail) => {
+              setNodeDetailsById((prev) => ({
+                ...prev,
+                [bookmark.node_id]: detail,
+              }));
+            })
+            .catch(() => {
+              // Fall back gracefully to saved bookmark snapshot metadata.
+            })
+        );
+      }
+      if (
+        !Object.prototype.hasOwnProperty.call(forecastsById, bookmark.node_id)
+      ) {
+        tasks.push(
+          fetchNodeForecast(bookmark.node_id)
+            .then((forecast) => {
+              setForecastsById((prev) => ({
+                ...prev,
+                [bookmark.node_id]: forecast,
+              }));
+            })
+            .catch(() => {
+              // Omit forecast line cleanly if fetch fails.
+            })
+        );
+      }
+    }
+
+    if (tasks.length === 0) {
+      setPrintJob({ scope: "saved", nonce, ready: true, generatedAt });
+      return;
+    }
+
+    void Promise.allSettled(tasks).then(() => {
+      setPrintJob((current) =>
+        current && current.nonce === nonce
+          ? { ...current, ready: true }
+          : current
+      );
+    });
+  }, [bookmarks, forecastsById, nodeDetailsById]);
+
+  useEffect(() => {
+    const handleAfterPrint = () => {
+      setPrintJob(null);
+    };
+    window.addEventListener("afterprint", handleAfterPrint);
+    return () => {
+      window.removeEventListener("afterprint", handleAfterPrint);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!printJob || !printJob.ready) {
+      return;
+    }
+    if (lastPrintedNonceRef.current === printJob.nonce) {
+      return;
+    }
+    lastPrintedNonceRef.current = printJob.nonce;
+
+    let innerFrameId = 0;
+    const outerFrameId = window.requestAnimationFrame(() => {
+      innerFrameId = window.requestAnimationFrame(() => {
+        window.print();
+      });
+    });
+
+    return () => {
+      window.cancelAnimationFrame(outerFrameId);
+      if (innerFrameId) {
+        window.cancelAnimationFrame(innerFrameId);
+      }
+    };
+  }, [printJob]);
 
   const handleSelectNode = useCallback(
     (nodeId: string) => {
@@ -559,8 +1026,24 @@ export function AppShell() {
     [loadNodeDetail, loadNodeForecast, mode, roadmap]
   );
 
+  const handleJumpToBookmark = useCallback(
+    (bookmark: SavedBookmark) => {
+      setSavedOpen(false);
+      void handleJumpToCitationNode(bookmark.node_id).then((errorMessage) => {
+        if (errorMessage) {
+          showToast(errorMessage, "error");
+        }
+      });
+    },
+    [handleJumpToCitationNode, showToast]
+  );
+
   const handleCloseAdvisor = useCallback(() => {
     setAdvisorOpen(false);
+  }, []);
+
+  const handleCloseSaved = useCallback(() => {
+    setSavedOpen(false);
   }, []);
 
   const handleModeKeyDown = (
@@ -752,8 +1235,23 @@ export function AppShell() {
     return latest;
   }, [roadmap]);
 
+  const isSelectedNodeBookmarked = useMemo(() => {
+    if (!selectedNodeId) {
+      return false;
+    }
+    return bookmarks.some((item) => item.node_id === selectedNodeId);
+  }, [bookmarks, selectedNodeId]);
+
+  const activeRoiSnapshot = selectedNodeId
+    ? (roiSnapshotsById[selectedNodeId] ?? null)
+    : null;
+
   return (
-    <div className="min-h-screen bg-[#F8FAFC] text-[#0F172A]">
+    <>
+      <div
+        data-print-hide="true"
+        className="min-h-screen bg-[#F8FAFC] text-[#0F172A]"
+      >
       {/* Top Application Header */}
       <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
@@ -851,10 +1349,22 @@ export function AppShell() {
                 advisorOpen ||
                 skillGapOpen ||
                 modalNodeId !== null ||
-                compareOpen
+                compareOpen ||
+                savedOpen
               }
               onSelectResult={handleSelectSearchResult}
               onSearchMockChange={setSearchResultHasMock}
+            />
+
+            <SavedBookmarksPopover
+              isOpen={savedOpen}
+              bookmarks={bookmarks}
+              onToggleOpen={() => setSavedOpen((prev) => !prev)}
+              onClose={handleCloseSaved}
+              onJumpToBookmark={handleJumpToBookmark}
+              onRemoveBookmark={handleRemoveBookmark}
+              onClearAll={handleClearAllBookmarks}
+              onPrintSaved={handleRequestPrintSaved}
             />
 
             {mode === "graduate" && (
@@ -944,6 +1454,19 @@ export function AppShell() {
                   <span>Red: Pivot Recommended</span>
                 </span>
               </span>
+
+              <button
+                type="button"
+                data-testid="copy-share-link-button"
+                onClick={() => {
+                  void handleCopyShareLink();
+                }}
+                aria-label="Copy shareable link to current view"
+                className="inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-2.5 text-xs font-semibold text-slate-800 transition hover:border-slate-900 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900 sm:min-h-[36px]"
+              >
+                <Link2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                <span>Copy Share Link</span>
+              </button>
 
               <button
                 type="button"
@@ -1054,7 +1577,11 @@ export function AppShell() {
             mode={mode}
             roadmap={roadmap}
             loading={roadmapLoading}
+            waking={roadmapWaking}
+            wakeStartedAt={roadmapWakeStartedAt}
             error={roadmapError}
+            tierFilter={tierFilter}
+            onTierFilterChange={setTierFilter}
             selectedNodeId={selectedNodeId}
             focusRequest={focusRequest}
             skillGapResult={mode === "graduate" ? skillGapResult : null}
@@ -1079,11 +1606,27 @@ export function AppShell() {
               forecastError={
                 forecastErrorsById[selectedRoadmapNode.node_id] ?? null
               }
-              isModalOpen={modalNodeId !== null || advisorOpen || compareOpen}
+              isModalOpen={
+                modalNodeId !== null ||
+                advisorOpen ||
+                compareOpen ||
+                savedOpen ||
+                skillGapOpen
+              }
               activeTab={drawerTab}
               onTabChange={setDrawerTab}
               canCompare={canCompareSelectedNode}
               onOpenCompare={() => setCompareOpen(true)}
+              isBookmarked={isSelectedNodeBookmarked}
+              onToggleBookmark={() =>
+                handleToggleBookmarkForNode(selectedRoadmapNode)
+              }
+              onCopyShareLink={() => {
+                void handleCopyShareLink();
+              }}
+              onPrintSummary={() =>
+                handleRequestPrintNode(selectedRoadmapNode.node_id)
+              }
               onClose={() => {
                 setSelectedNodeId(null);
                 setCompareOpen(false);
@@ -1098,6 +1641,7 @@ export function AppShell() {
               onInspectMomentum={handleInspectMomentum}
               onSelectNode={handleSelectNode}
               onRoiResultMockChange={setRoiResultHasMock}
+              onRoiSnapshotChange={handleRoiSnapshotChange}
             />
           )}
         </div>
@@ -1166,6 +1710,41 @@ export function AppShell() {
           onClose={() => setCompareOpen(false)}
         />
       )}
+      {/* Confirmation Toast */}
+      {toast && (
+        <div
+          role="status"
+          aria-live="polite"
+          data-testid="app-toast"
+          className={`fixed bottom-5 left-1/2 z-[60] flex -translate-x-1/2 items-center gap-2 rounded-full border px-4 py-2.5 text-xs font-semibold shadow-lg ${
+            toast.tone === "success"
+              ? "border-[#059669] bg-[#0F172A] text-white"
+              : "border-red-300 bg-red-50 text-red-950"
+          }`}
+        >
+          {toast.tone === "success" && (
+            <Check className="h-3.5 w-3.5 shrink-0 text-emerald-400" aria-hidden="true" />
+          )}
+          <span>{toast.message}</span>
+        </div>
+      )}
     </div>
+
+    {/* Print-Only Career Plan (Mounted outside overflow/fixed wrappers) */}
+    <PrintCareerPlan
+      scope={printJob?.scope ?? (selectedRoadmapNode ? "node" : "saved")}
+      generatedAt={printJob?.generatedAt ?? ""}
+      selectedNode={selectedRoadmapNode}
+      selectedDetail={activeDetail}
+      selectedForecast={activeForecast}
+      selectedRoiSnapshot={activeRoiSnapshot}
+      allNodes={roadmap?.nodes ?? []}
+      allEdges={roadmap?.edges ?? []}
+      skillGapResult={mode === "graduate" ? skillGapResult : null}
+      bookmarks={bookmarks}
+      nodeDetailsById={nodeDetailsById}
+      forecastsById={forecastsById}
+    />
+  </>
   );
 }

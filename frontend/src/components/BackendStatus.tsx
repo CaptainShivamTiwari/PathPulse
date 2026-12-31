@@ -1,16 +1,21 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Activity, Database, RefreshCw, WifiOff } from "lucide-react";
-import { resolveApiBaseUrl } from "@/lib/api";
+import { Activity, Database, Loader2, RefreshCw, WifiOff } from "lucide-react";
+import {
+  COLD_START_RETRY_DELAY_MS,
+  COLD_START_WINDOW_MS,
+  isBrowserOffline,
+  resolveApiBaseUrl,
+} from "@/lib/api";
 import type { HealthResponse } from "@/types/api";
 
-const HEALTH_TIMEOUT_MS = 10000;
-const COLD_START_RETRY_DELAY_MS = 2500;
-const MAX_COLD_START_RETRIES = 2;
+const HEALTH_TIMEOUT_MS = 10_000;
+const WAKING_BANNER_DELAY_MS = 4_000;
 
 type ConnectivityState =
   | { kind: "checking" }
+  | { kind: "waking"; startedAt: number }
   | { kind: "online"; data: HealthResponse }
   | { kind: "offline"; message: string };
 
@@ -33,7 +38,7 @@ function isHealthResponse(value: unknown): value is HealthResponse {
 async function fetchHealthOnce(
   apiBaseUrl: string,
   parentSignal: AbortSignal
-): Promise<ConnectivityState> {
+): Promise<{ state: ConnectivityState; retryable: boolean }> {
   const attemptController = new AbortController();
   const abortAttempt = () => attemptController.abort();
   parentSignal.addEventListener("abort", abortAttempt, { once: true });
@@ -53,27 +58,42 @@ async function fetchHealthOnce(
     });
 
     if (!response.ok) {
+      const retryableStatus =
+        response.status === 502 ||
+        response.status === 503 ||
+        response.status === 504;
       return {
-        kind: "offline",
-        message: `API HTTP ${response.status}`,
+        state: {
+          kind: "offline",
+          message: `API HTTP ${response.status}`,
+        },
+        retryable: retryableStatus && !isBrowserOffline(),
       };
     }
 
     const payload: unknown = await response.json();
     if (!isHealthResponse(payload)) {
       return {
-        kind: "offline",
-        message: "Unexpected /health payload",
+        state: {
+          kind: "offline",
+          message: "Unexpected /health payload",
+        },
+        retryable: false,
       };
     }
 
-    return { kind: "online", data: payload };
+    return {
+      state: { kind: "online", data: payload },
+      retryable: payload.database === "disconnected" && !isBrowserOffline(),
+    };
   } catch (error: unknown) {
-    const reason =
-      error instanceof Error && error.name === "AbortError" && didTimeout
-        ? "Health check timed out"
-        : "Backend offline";
-    return { kind: "offline", message: reason };
+    const isTimeout =
+      error instanceof Error && error.name === "AbortError" && didTimeout;
+    const reason = isTimeout ? "Health check timed out" : "Backend offline";
+    return {
+      state: { kind: "offline", message: reason },
+      retryable: !isBrowserOffline(),
+    };
   } finally {
     window.clearTimeout(timeoutId);
     parentSignal.removeEventListener("abort", abortAttempt);
@@ -100,38 +120,65 @@ function sleepWithAbort(ms: number, signal: AbortSignal): Promise<boolean> {
 
 async function fetchHealthWithColdStartRetry(
   apiBaseUrl: string,
-  signal: AbortSignal
+  signal: AbortSignal,
+  startedAt: number,
+  onEnterWaking: (wakingStartedAt: number) => void
 ): Promise<ConnectivityState> {
   let latest: ConnectivityState = { kind: "offline", message: "Backend offline" };
+  let notifiedWaking = false;
 
-  for (let attempt = 0; attempt <= MAX_COLD_START_RETRIES; attempt += 1) {
-    if (signal.aborted) {
-      return latest;
+  const wakingNoticeTimer = window.setTimeout(() => {
+    if (!signal.aborted && !notifiedWaking && !isBrowserOffline()) {
+      notifiedWaking = true;
+      onEnterWaking(startedAt);
     }
+  }, WAKING_BANNER_DELAY_MS);
 
-    latest = await fetchHealthOnce(apiBaseUrl, signal);
+  try {
+    while (!signal.aborted) {
+      const attempt = await fetchHealthOnce(apiBaseUrl, signal);
+      latest = attempt.state;
 
-    const isHealthy =
-      latest.kind === "online" &&
-      latest.data.status === "ok" &&
-      latest.data.database === "connected";
-    if (isHealthy) {
-      return latest;
+      if (signal.aborted) {
+        return latest;
+      }
+
+      const isHealthy =
+        latest.kind === "online" &&
+        latest.data.status === "ok" &&
+        latest.data.database === "connected";
+      if (isHealthy) {
+        return latest;
+      }
+
+      const elapsedMs = Date.now() - startedAt;
+      const canRetry =
+        attempt.retryable &&
+        !isBrowserOffline() &&
+        elapsedMs < COLD_START_WINDOW_MS;
+
+      if (!canRetry) {
+        return latest;
+      }
+
+      if (!notifiedWaking) {
+        notifiedWaking = true;
+        onEnterWaking(startedAt);
+      }
+
+      const remainingMs = Math.max(0, COLD_START_WINDOW_MS - elapsedMs);
+      const delayMs = Math.min(COLD_START_RETRY_DELAY_MS, remainingMs);
+      if (delayMs <= 0) {
+        return latest;
+      }
+
+      const continued = await sleepWithAbort(delayMs, signal);
+      if (!continued) {
+        return latest;
+      }
     }
-
-    const canRetryColdStart =
-      attempt < MAX_COLD_START_RETRIES &&
-      ((latest.kind === "online" && latest.data.database === "disconnected") ||
-        (latest.kind === "offline" && latest.message === "Health check timed out"));
-
-    if (!canRetryColdStart) {
-      return latest;
-    }
-
-    const continued = await sleepWithAbort(COLD_START_RETRY_DELAY_MS, signal);
-    if (!continued) {
-      return latest;
-    }
+  } finally {
+    window.clearTimeout(wakingNoticeTimer);
   }
 
   return latest;
@@ -140,28 +187,68 @@ async function fetchHealthWithColdStartRetry(
 export function BackendStatus({ refreshSignal = 0 }: BackendStatusProps) {
   const [status, setStatus] = useState<ConnectivityState>({ kind: "checking" });
   const [manualNonce, setManualNonce] = useState<number>(0);
+  const [nowMs, setNowMs] = useState<number>(0);
   const apiBaseUrl = resolveApiBaseUrl();
 
   const handleManualRefresh = useCallback(() => {
     setStatus({ kind: "checking" });
+    setNowMs(Date.now());
     setManualNonce((n) => n + 1);
   }, []);
 
   useEffect(() => {
     const controller = new AbortController();
+    const startedAt = Date.now();
 
-    void fetchHealthWithColdStartRetry(apiBaseUrl, controller.signal).then(
-      (next) => {
+    if (isBrowserOffline()) {
+      const frameId = window.requestAnimationFrame(() => {
         if (!controller.signal.aborted) {
-          setStatus(next);
+          setStatus({ kind: "offline", message: "Backend offline" });
+        }
+      });
+      return () => {
+        window.cancelAnimationFrame(frameId);
+        controller.abort();
+      };
+    }
+
+    void fetchHealthWithColdStartRetry(
+      apiBaseUrl,
+      controller.signal,
+      startedAt,
+      (wakingStartedAt) => {
+        if (!controller.signal.aborted) {
+          setNowMs(Date.now());
+          setStatus({ kind: "waking", startedAt: wakingStartedAt });
         }
       }
-    );
+    ).then((next) => {
+      if (!controller.signal.aborted) {
+        setStatus(next);
+      }
+    });
 
     return () => {
       controller.abort();
     };
   }, [apiBaseUrl, refreshSignal, manualNonce]);
+
+  useEffect(() => {
+    if (status.kind !== "waking") {
+      return;
+    }
+    const timerId = window.setInterval(() => {
+      setNowMs(Date.now());
+    }, 1000);
+    return () => {
+      window.clearInterval(timerId);
+    };
+  }, [status.kind]);
+
+  const elapsedSeconds =
+    status.kind === "waking"
+      ? Math.max(0, Math.floor((nowMs - status.startedAt) / 1000))
+      : 0;
 
   return (
     <div
@@ -177,6 +264,19 @@ export function BackendStatus({ refreshSignal = 0 }: BackendStatusProps) {
             aria-hidden="true"
           />
           <span>Checking API...</span>
+        </span>
+      )}
+
+      {status.kind === "waking" && (
+        <span
+          data-testid="backend-status-waking"
+          className="inline-flex items-center gap-1.5 rounded-full border border-amber-300 bg-amber-50 px-3 py-1.5 font-medium text-amber-900"
+        >
+          <Loader2
+            className="h-3.5 w-3.5 shrink-0 animate-spin text-amber-700"
+            aria-hidden="true"
+          />
+          <span>Waking up live server... ({elapsedSeconds}s)</span>
         </span>
       )}
 
@@ -199,7 +299,10 @@ export function BackendStatus({ refreshSignal = 0 }: BackendStatusProps) {
       )}
 
       {status.kind === "offline" && (
-        <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-300 bg-slate-100 px-3 py-1.5 font-medium text-slate-700">
+        <span
+          data-testid="backend-status-offline"
+          className="inline-flex items-center gap-1.5 rounded-full border border-slate-300 bg-slate-100 px-3 py-1.5 font-medium text-slate-700"
+        >
           <WifiOff
             className="h-3.5 w-3.5 shrink-0 text-slate-600"
             aria-hidden="true"

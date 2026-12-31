@@ -6,18 +6,23 @@ import {
   AlertTriangle,
   ArrowLeftRight,
   ArrowRightLeft,
+  Bookmark,
+  BookmarkCheck,
   Calculator,
   Calendar,
   ExternalLink,
   FolderGit2,
   LayoutList,
   LineChart,
+  Link2,
   MapPin,
+  Printer,
   X,
 } from "lucide-react";
 import { DemandForecastChart } from "@/components/DemandForecastChart";
 import { FlagOutdatedForm } from "@/components/FlagOutdatedForm";
 import { MomentumBadge } from "@/components/MomentumBadge";
+import type { RoiPrintSnapshot } from "@/components/PrintCareerPlan";
 import { RoiCalculatorTab } from "@/components/RoiCalculatorTab";
 import type {
   NodeDetailResponse,
@@ -49,12 +54,17 @@ export interface NodeInspectorDrawerProps {
   onTabChange: (tab: DrawerTab) => void;
   canCompare?: boolean;
   onOpenCompare?: () => void;
+  isBookmarked?: boolean;
+  onToggleBookmark?: () => void;
+  onCopyShareLink?: () => void;
+  onPrintSummary?: () => void;
   onClose: () => void;
   onRetryDetail: () => void;
   onRetryForecast: () => void;
   onInspectMomentum: (nodeId: string) => void;
   onSelectNode: (nodeId: string) => void;
   onRoiResultMockChange?: (hasMockData: boolean) => void;
+  onRoiSnapshotChange?: (snapshot: RoiPrintSnapshot) => void;
 }
 
 function readStringListMetadata(
@@ -101,12 +111,17 @@ export function NodeInspectorDrawer({
   onTabChange,
   canCompare = false,
   onOpenCompare,
+  isBookmarked = false,
+  onToggleBookmark,
+  onCopyShareLink,
+  onPrintSummary,
   onClose,
   onRetryDetail,
   onRetryForecast,
   onInspectMomentum,
   onSelectNode,
   onRoiResultMockChange,
+  onRoiSnapshotChange,
 }: NodeInspectorDrawerProps) {
   const tabRefs = useRef<Record<DrawerTab, HTMLButtonElement | null>>({
     overview: null,
@@ -232,6 +247,62 @@ export function NodeInspectorDrawer({
               <X className="h-5 w-5" aria-hidden="true" />
             </button>
           </div>
+
+          {(onToggleBookmark || onCopyShareLink || onPrintSummary) && (
+            <div className="mt-2.5 flex flex-wrap items-center gap-2">
+              {onToggleBookmark && (
+                <button
+                  type="button"
+                  data-testid="drawer-bookmark-button"
+                  aria-pressed={isBookmarked}
+                  onClick={onToggleBookmark}
+                  className={`inline-flex min-h-[44px] flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-xl border px-3 text-xs font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900 ${
+                    isBookmarked
+                      ? "border-sky-600 bg-sky-50 text-sky-950 hover:bg-sky-100"
+                      : "border-slate-300 bg-white text-slate-800 hover:border-slate-900 hover:bg-slate-50"
+                  }`}
+                >
+                  {isBookmarked ? (
+                    <BookmarkCheck
+                      className="h-3.5 w-3.5 shrink-0 text-sky-700"
+                      aria-hidden="true"
+                    />
+                  ) : (
+                    <Bookmark
+                      className="h-3.5 w-3.5 shrink-0 text-slate-600"
+                      aria-hidden="true"
+                    />
+                  )}
+                  <span>{isBookmarked ? "Bookmarked" : "Bookmark"}</span>
+                </button>
+              )}
+
+              {onCopyShareLink && (
+                <button
+                  type="button"
+                  data-testid="drawer-copy-link-button"
+                  onClick={onCopyShareLink}
+                  aria-label="Copy shareable link to this node"
+                  className="inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-800 transition hover:border-slate-900 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
+                >
+                  <Link2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  <span>Copy Link</span>
+                </button>
+              )}
+
+              {onPrintSummary && (
+                <button
+                  type="button"
+                  data-testid="drawer-print-button"
+                  onClick={onPrintSummary}
+                  className="inline-flex min-h-[44px] cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-800 transition hover:border-slate-900 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
+                >
+                  <Printer className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  <span>Export / Print Summary</span>
+                </button>
+              )}
+            </div>
+          )}
 
           {canCompare && onOpenCompare && (
             <div className="mt-2.5">
@@ -505,6 +576,7 @@ export function NodeInspectorDrawer({
                 detailError={detailError}
                 onRetryDetail={onRetryDetail}
                 onRoiResultMockChange={onRoiResultMockChange}
+                onRoiSnapshotChange={onRoiSnapshotChange}
               />
             </div>
           )}

@@ -5,7 +5,9 @@ import type { FormEvent, ReactNode } from "react";
 import {
   AlertCircle,
   ArrowUpRight,
+  Check,
   Clock,
+  Copy,
   Database,
   ExternalLink,
   Loader2,
@@ -16,6 +18,7 @@ import {
   X,
 } from "lucide-react";
 import { ApiClientError, queryAdvisor } from "@/lib/api";
+import { copyTextToClipboard } from "@/lib/bookmarks";
 import type {
   AdvisorCitationItem,
   AdvisorQueryResponse,
@@ -48,9 +51,9 @@ const STARTER_PROMPTS: readonly StarterPrompt[] = [
   },
   {
     id: "green-tier-pivots",
-    label: "Best Green-tier roles to pivot",
+    label: "Best High-Growth roles to pivot",
     question:
-      "Which Green-tier STEM and tech roles have strong hiring momentum to pivot toward?",
+      "Which High-Growth STEM and tech roles have strong hiring momentum to pivot toward?",
     modes: ["graduate", "student"],
   },
   {
@@ -72,7 +75,7 @@ const STARTER_PROMPTS: readonly StarterPrompt[] = [
 const SUGGESTED_FALLBACK_PROMPTS: readonly string[] = [
   "What are the core skills and entry-level salary range for a Data Analyst in India?",
   "What are the differences between JEE Main and CUET UG admission routes after Class 12 PCM?",
-  "Which Green-tier STEM and tech roles have strong hiring momentum to pivot toward?",
+  "Which High-Growth STEM and tech roles have strong hiring momentum to pivot toward?",
 ];
 
 interface LastSubmittedQuery {
@@ -142,6 +145,115 @@ function normalizeProsePunctuation(text: string): string {
   return text.replace(/[ \t]+([.,;:!?])/g, "$1");
 }
 
+type CitationNormalizedPart =
+  | { kind: "text"; value: string }
+  | { kind: "citation"; entry: IndexedCitation };
+
+/**
+ * Shared citation-normalization helper used by both JSX rendering and plain-text copy.
+ * Handles `[chunk_a]`, `[chunk_a][chunk_b]`, `[chunk_a, chunk_b]`, and strips unmatched `chunk_*` tokens.
+ */
+function normalizeCitationParts(
+  text: string,
+  citationMap: ReadonlyMap<string, IndexedCitation>
+): CitationNormalizedPart[] {
+  const parts: CitationNormalizedPart[] = [];
+  let lastIndex = 0;
+  let match: RegExpExecArray | null;
+  CITATION_BRACKET_RE.lastIndex = 0;
+
+  while ((match = CITATION_BRACKET_RE.exec(text)) !== null) {
+    const rawGroup = match[1];
+    const tokens = rawGroup
+      .split(",")
+      .map((token) => token.trim())
+      .filter(Boolean);
+
+    const hasCitationOrChunk = tokens.some(
+      (token) => citationMap.has(token) || RAW_CHUNK_ID_RE.test(token)
+    );
+    if (!hasCitationOrChunk) {
+      continue;
+    }
+
+    const before = text.slice(lastIndex, match.index);
+    if (before) {
+      const cleanedBefore = normalizeProsePunctuation(
+        before.replace(/[ \t]+$/, "")
+      );
+      if (cleanedBefore) {
+        parts.push({ kind: "text", value: cleanedBefore });
+      }
+    }
+
+    for (const token of tokens) {
+      const found = citationMap.get(token);
+      if (found) {
+        parts.push({ kind: "citation", entry: found });
+      }
+    }
+
+    lastIndex = CITATION_BRACKET_RE.lastIndex;
+  }
+
+  const remainder = text.slice(lastIndex);
+  if (remainder) {
+    const cleanedRemainder =
+      lastIndex > 0
+        ? normalizeProsePunctuation(remainder.replace(/^[ \t]+([.,;:!?])/, "$1"))
+        : normalizeProsePunctuation(remainder);
+    if (cleanedRemainder) {
+      parts.push({ kind: "text", value: cleanedRemainder });
+    }
+  }
+
+  return parts;
+}
+
+function formatAnswerForCopy(
+  answer: string,
+  citations: readonly AdvisorCitationItem[]
+): string {
+  const citationMap = buildCitationIndexMap(citations);
+  const segments = parseAnswerSegments(answer);
+
+  const normalizePlainSegment = (raw: string): string => {
+    const strippedBold = raw.replace(/\*\*([^*\n]+?)\*\*/g, "$1");
+    const parts = normalizeCitationParts(strippedBold, citationMap);
+    const joined = parts
+      .map((part) =>
+        part.kind === "text" ? part.value : ` [${part.entry.index}]`
+      )
+      .join("");
+    return normalizeProsePunctuation(joined.replace(/[ \t]{2,}/g, " ")).trim();
+  };
+
+  const bodyBlocks =
+    segments.length > 0
+      ? segments.map((segment) =>
+          segment.kind === "list"
+            ? segment.items
+                .map((item) => `- ${normalizePlainSegment(item)}`)
+                .join("\n")
+            : normalizePlainSegment(segment.text)
+        )
+      : [normalizePlainSegment(answer)];
+
+  const cleanBody = bodyBlocks.filter(Boolean).join("\n\n");
+  if (citations.length === 0) {
+    return cleanBody;
+  }
+
+  const sourceLines = citations.map((citation, idx) => {
+    const label = `[${idx + 1}] ${citation.title}`;
+    return isSafeHttpUrl(citation.source_url)
+      ? `${label} — ${citation.source_url}`
+      : label;
+  });
+
+  return `${cleanBody}\n\nSources:\n${sourceLines.join("\n")}`;
+}
+
 function renderCitationSuperscript(
   entry: IndexedCitation,
   key: string,
@@ -169,68 +281,16 @@ function renderTextWithCitations(
   onFocusCitation: (chunkId: string) => void,
   keyPrefix: string
 ): ReactNode[] {
-  const nodes: ReactNode[] = [];
-  let lastIndex = 0;
-  let match: RegExpExecArray | null;
-  CITATION_BRACKET_RE.lastIndex = 0;
-
-  while ((match = CITATION_BRACKET_RE.exec(text)) !== null) {
-    const rawGroup = match[1];
-    const tokens = rawGroup
-      .split(",")
-      .map((token) => token.trim())
-      .filter(Boolean);
-
-    const hasCitationOrChunk = tokens.some(
-      (token) => citationMap.has(token) || RAW_CHUNK_ID_RE.test(token)
-    );
-    if (!hasCitationOrChunk) {
-      continue;
-    }
-
-    const before = text.slice(lastIndex, match.index);
-    if (before) {
-      const cleanedBefore = normalizeProsePunctuation(
-        before.replace(/[ \t]+$/, "")
-      );
-      if (cleanedBefore) {
-        nodes.push(cleanedBefore);
-      }
-    }
-
-    const matchedEntries: IndexedCitation[] = [];
-    for (const token of tokens) {
-      const found = citationMap.get(token);
-      if (found) {
-        matchedEntries.push(found);
-      }
-    }
-
-    matchedEntries.forEach((entry, idx) => {
-      nodes.push(
-        renderCitationSuperscript(
-          entry,
-          `${keyPrefix}-cit-${match ? match.index : 0}-${idx}-${entry.index}`,
+  const parts = normalizeCitationParts(text, citationMap);
+  return parts.map((part, idx) =>
+    part.kind === "text"
+      ? part.value
+      : renderCitationSuperscript(
+          part.entry,
+          `${keyPrefix}-cit-${idx}-${part.entry.index}`,
           onFocusCitation
         )
-      );
-    });
-
-    lastIndex = CITATION_BRACKET_RE.lastIndex;
-  }
-
-  const remainder = text.slice(lastIndex);
-  if (remainder) {
-    const cleanedRemainder =
-      lastIndex > 0
-        ? normalizeProsePunctuation(remainder.replace(/^[ \t]+([.,;:!?])/, "$1"))
-        : normalizeProsePunctuation(remainder);
-    if (cleanedRemainder) {
-      nodes.push(cleanedRemainder);
-    }
-  }
-
-  return nodes;
+  );
 }
 
 function renderInlineMarkdown(
@@ -410,11 +470,39 @@ export function AdvisorDrawer({
     chunkId: string;
     nonce: number;
   } | null>(null);
+  const [copyStatus, setCopyStatus] = useState<"idle" | "copied" | "failed">(
+    "idle"
+  );
 
   const dialogRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLTextAreaElement | null>(null);
   const activeAbortRef = useRef<AbortController | null>(null);
   const citationCardRefs = useRef<Map<string, HTMLLIElement>>(new Map());
+  const copyResetTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (copyResetTimerRef.current !== null) {
+        window.clearTimeout(copyResetTimerRef.current);
+      }
+    };
+  }, []);
+
+  const handleCopyAnswer = useCallback(async () => {
+    if (!response || response.refused) {
+      return;
+    }
+    const text = formatAnswerForCopy(response.answer, response.citations);
+    const copied = await copyTextToClipboard(text);
+    setCopyStatus(copied ? "copied" : "failed");
+    if (copyResetTimerRef.current !== null) {
+      window.clearTimeout(copyResetTimerRef.current);
+    }
+    copyResetTimerRef.current = window.setTimeout(() => {
+      setCopyStatus("idle");
+      copyResetTimerRef.current = null;
+    }, 2200);
+  }, [response]);
 
   const citationMap = useMemo(
     () => buildCitationIndexMap(response?.citations ?? []),
@@ -539,6 +627,7 @@ export function AdvisorDrawer({
       setLoading(true);
       setErrorState(null);
       setJumpError(null);
+      setCopyStatus("idle");
       setLastQuery({ question: trimmed, nodeId: targetNodeId });
 
       void queryAdvisor(
@@ -953,12 +1042,50 @@ export function AdvisorDrawer({
                     </span>
                   )}
                 </div>
-                {latestCollectedAt && (
-                  <span className="font-mono text-[11px] text-slate-500">
-                    Verified: {latestCollectedAt}
-                  </span>
-                )}
+                <div className="flex flex-wrap items-center gap-2">
+                  {latestCollectedAt && (
+                    <span className="font-mono text-[11px] text-slate-500">
+                      Verified: {latestCollectedAt}
+                    </span>
+                  )}
+                  <button
+                    type="button"
+                    data-testid="advisor-copy-answer-button"
+                    onClick={() => {
+                      void handleCopyAnswer();
+                    }}
+                    aria-label="Copy answer and numbered source links"
+                    className={`inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center gap-1.5 rounded-lg border px-2.5 text-xs font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900 ${
+                      copyStatus === "copied"
+                        ? "border-[#059669] bg-[#ECFDF5] text-[#065F46]"
+                        : copyStatus === "failed"
+                          ? "border-red-300 bg-red-50 text-red-900"
+                          : "border-slate-200 bg-slate-50 text-slate-700 hover:border-slate-400 hover:bg-white hover:text-slate-900"
+                    }`}
+                  >
+                    {copyStatus === "copied" ? (
+                      <>
+                        <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>Copied</span>
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>
+                          {copyStatus === "failed" ? "Copy failed" : "Copy"}
+                        </span>
+                      </>
+                    )}
+                  </button>
+                </div>
               </div>
+              <span className="sr-only" role="status" aria-live="polite">
+                {copyStatus === "copied"
+                  ? "Answer and sources copied to clipboard."
+                  : copyStatus === "failed"
+                    ? "Could not copy answer to clipboard."
+                    : ""}
+              </span>
 
               {/* Formatted Answer Body */}
               <div data-testid="advisor-answer-prose">

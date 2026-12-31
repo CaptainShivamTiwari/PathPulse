@@ -372,12 +372,12 @@ test.describe("UI/UX Overhaul & Side-by-Side Compare (P2-04)", () => {
       "true"
     );
 
-    // Dismiss persists across reload
+    // Dismiss persists across reload; shareable URL legitimately restores ?mode=student
     await page.getByTestId("onboarding-dismiss-button").click();
     await expect(starterBar).toBeHidden();
     await page.reload();
     await expect(
-      page.getByRole("heading", { name: "Graduate Job Roles" })
+      page.getByRole("heading", { name: "Student Pathways" })
     ).toBeVisible();
     await expect(starterBar).toHaveCount(0);
   });

@@ -12,6 +12,7 @@ import {
   Loader2,
   MapPin,
 } from "lucide-react";
+import type { RoiPrintSnapshot } from "@/components/PrintCareerPlan";
 import { ApiClientError, calculateNodeRoi } from "@/lib/api";
 import type {
   RoiCalculateResponse,
@@ -27,6 +28,7 @@ export interface RoiCalculatorTabProps {
   detailError: string | null;
   onRetryDetail: () => void;
   onRoiResultMockChange?: (hasMockData: boolean) => void;
+  onRoiSnapshotChange?: (snapshot: RoiPrintSnapshot) => void;
 }
 
 const INR_FORMATTER = new Intl.NumberFormat("en-IN");
@@ -83,6 +85,7 @@ export function RoiCalculatorTab({
   detailError,
   onRetryDetail,
   onRoiResultMockChange,
+  onRoiSnapshotChange,
 }: RoiCalculatorTabProps) {
   const [selectedTier, setSelectedTier] = useState<RoiTierKey | null>(
     roiProfiles[0]?.tier_key ?? null
@@ -146,6 +149,13 @@ export function RoiCalculatorTab({
         }
         setResult(response);
         onRoiResultMockChange?.(response.has_mock_data || response.is_mock);
+        onRoiSnapshotChange?.({
+          nodeId,
+          result: response,
+          monthlyLivingCostInr: params.monthlyLivingCostInr,
+          savingsRatePct: params.savingsRatePct,
+          customTuitionInr: params.customTuitionInr,
+        });
       } catch (error: unknown) {
         if (controller.signal.aborted) {
           return;
@@ -157,7 +167,7 @@ export function RoiCalculatorTab({
         }
       }
     },
-    [nodeId, onRoiResultMockChange]
+    [nodeId, onRoiResultMockChange, onRoiSnapshotChange]
   );
 
   useEffect(() => {

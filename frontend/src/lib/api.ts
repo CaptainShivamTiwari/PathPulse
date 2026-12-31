@@ -19,6 +19,29 @@ import type {
 
 export type ApiErrorKind = "http" | "network" | "timeout" | "invalid_payload";
 
+export const COLD_START_WINDOW_MS = 60_000;
+export const COLD_START_RETRY_DELAY_MS = 2_500;
+
+export function isBrowserOffline(): boolean {
+  return typeof navigator !== "undefined" && navigator.onLine === false;
+}
+
+export function isColdStartRetryableError(error: unknown): boolean {
+  if (isBrowserOffline()) {
+    return false;
+  }
+  if (!(error instanceof ApiClientError)) {
+    return false;
+  }
+  if (error.kind === "timeout" || error.kind === "network") {
+    return true;
+  }
+  return (
+    error.kind === "http" &&
+    (error.status === 502 || error.status === 503 || error.status === 504)
+  );
+}
+
 export class ApiClientError extends Error {
   readonly kind: ApiErrorKind;
   readonly status?: number;
