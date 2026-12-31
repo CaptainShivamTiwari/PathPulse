@@ -120,23 +120,23 @@ test.describe("AI Career Advisor Drawer & Global Search Polish (P2-02)", () => {
     // Unverified question renders calm refusal card
     await questionInput.fill("What is the 2026 IIT Bombay cutoff?");
     await advisorDrawer.getByTestId("advisor-submit-button").click();
-    const refusedCard = advisorDrawer.getByTestId("advisor-refused-card");
+    const refusedCard = advisorDrawer.getByTestId("advisor-refused-card").last();
     await expect(refusedCard).toBeVisible();
     await expect(refusedCard).toContainText("Verified source not found");
 
     // Failed cross-mode jump shows inline error without closing AdvisorDrawer
     await questionInput.fill("Tell me about broken-node details");
     await advisorDrawer.getByTestId("advisor-submit-button").click();
-    await advisorDrawer.getByTestId("advisor-jump-missing_node_id").click();
+    await advisorDrawer.getByTestId("advisor-jump-missing_node_id").last().click();
     await expect(advisorDrawer.getByTestId("advisor-jump-error")).toBeVisible();
     await expect(advisorDrawer).toBeVisible();
 
     // Cross-mode citation jump switches to Student mode & opens JEE Main
     await advisorDrawer.getByTestId("advisor-starter-jee-vs-cuet").click();
-    await expect(advisorDrawer.getByTestId("advisor-cache-badge")).toContainText(
+    await expect(advisorDrawer.getByTestId("advisor-cache-badge").last()).toContainText(
       "Cached"
     );
-    await advisorDrawer.getByTestId("advisor-jump-exam_jee_main").click();
+    await advisorDrawer.getByTestId("advisor-jump-exam_jee_main").last().click();
     await expect(page.getByRole("tab", { name: /Student/i })).toHaveAttribute(
       "aria-selected",
       "true"

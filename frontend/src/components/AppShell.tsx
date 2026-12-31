@@ -56,6 +56,22 @@ import {
 } from "@/lib/bookmarks";
 import type { SavedBookmark } from "@/lib/bookmarks";
 import {
+  buildComparisonPairKey,
+  createSavedComparisonFromNodes,
+  loadSavedComparisons,
+  MAX_SAVED_COMPARISONS,
+  refreshSavedComparisonsFromNodes,
+  saveSavedComparisons,
+} from "@/lib/savedComparisons";
+import type { SavedComparisonPair } from "@/lib/savedComparisons";
+import {
+  buildStudyPlan,
+  loadStudyProgressKeys,
+  resetRoleStudyProgress,
+  saveStudyProgressKeys,
+  toggleStudyProgressKey,
+} from "@/lib/studyPlan";
+import {
   buildRoadmapUrlSearch,
   buildShareableUrl,
   normalizeSkillIdList,
@@ -224,6 +240,11 @@ export function AppShell() {
   const [scoreInfoOpen, setScoreInfoOpen] = useState<boolean>(false);
   const [onboardingVisible, setOnboardingVisible] = useState<boolean>(false);
   const [bookmarks, setBookmarks] = useState<SavedBookmark[]>([]);
+  const [savedComparisons, setSavedComparisons] = useState<
+    SavedComparisonPair[]
+  >([]);
+  const [studyProgressKeys, setStudyProgressKeys] = useState<string[]>([]);
+  const [focusStudyPlanNonce, setFocusStudyPlanNonce] = useState<number>(0);
   const [toast, setToast] = useState<ToastState | null>(null);
   const [printJob, setPrintJob] = useState<PrintJobState | null>(null);
   const [roiSnapshotsById, setRoiSnapshotsById] = useState<
@@ -243,6 +264,9 @@ export function AppShell() {
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
   const [drawerTab, setDrawerTab] = useState<DrawerTab>("overview");
   const [compareOpen, setCompareOpen] = useState<boolean>(false);
+  const [compareInitialSecondaryId, setCompareInitialSecondaryId] = useState<
+    string | null
+  >(null);
   const [focusRequest, setFocusRequest] = useState<CanvasFocusRequest | null>(
     null
   );
@@ -288,6 +312,7 @@ export function AppShell() {
   const studentTabRef = useRef<HTMLButtonElement | null>(null);
   const graduateTabRef = useRef<HTMLButtonElement | null>(null);
   const pendingStarterGoalRef = useRef<StarterGoalConfig | null>(null);
+  const pendingComparePairRef = useRef<SavedComparisonPair | null>(null);
   const pendingUrlNodeRef = useRef<string | null>(null);
   const pendingUrlSkillsRef = useRef<string[] | null>(null);
   const toastTimerRef = useRef<number | null>(null);
@@ -315,10 +340,12 @@ export function AppShell() {
     };
   }, []);
 
-  // Hydration-safe onboarding, bookmarks, and URL state initialization
+  // Hydration-safe onboarding, bookmarks, saved comparisons, study progress, and URL state initialization
   useEffect(() => {
     const parsedUrl = parseRoadmapUrlParams(window.location.search);
     const storedBookmarks = loadBookmarks();
+    const storedComparisons = loadSavedComparisons();
+    const storedStudyKeys = loadStudyProgressKeys();
     let showOnboarding = false;
     try {
       showOnboarding =
@@ -332,6 +359,8 @@ export function AppShell() {
         setOnboardingVisible(true);
       }
       setBookmarks(storedBookmarks);
+      setSavedComparisons(storedComparisons);
+      setStudyProgressKeys(storedStudyKeys);
       pendingUrlNodeRef.current = parsedUrl.nodeId;
       if (parsedUrl.skills.length > 0) {
         pendingUrlSkillsRef.current = parsedUrl.skills;
@@ -408,6 +437,19 @@ export function AppShell() {
               return prev;
             });
 
+            // Refresh saved comparison titles when live graph loads.
+            setSavedComparisons((prev) => {
+              const refreshed = refreshSavedComparisonsFromNodes(
+                prev,
+                payload.nodes
+              );
+              if (refreshed.changed) {
+                saveSavedComparisons(refreshed.pairs);
+                return refreshed.pairs;
+              }
+              return prev;
+            });
+
             // Only validate/prune URL skills when graduate graph is loaded.
             if (payload.mode === "graduate" && pendingUrlSkillsRef.current) {
               const validSkillIds = new Set(
@@ -443,6 +485,41 @@ export function AppShell() {
                 }));
                 loadNodeDetailRef.current(pendingUrlNodeId);
                 loadNodeForecastRef.current(pendingUrlNodeId);
+              }
+              return;
+            }
+
+            const pendingPair = pendingComparePairRef.current;
+            if (pendingPair && pendingPair.mode === payload.mode) {
+              pendingComparePairRef.current = null;
+              const hasNodeA = payload.nodes.some(
+                (node) => node.node_id === pendingPair.node_a_id
+              );
+              const hasNodeB = payload.nodes.some(
+                (node) => node.node_id === pendingPair.node_b_id
+              );
+              if (hasNodeA && hasNodeB) {
+                setSelectedNodeId(pendingPair.node_a_id);
+                setDrawerTab("overview");
+                setCompareInitialSecondaryId(pendingPair.node_b_id);
+                setCompareOpen(true);
+                setRoiResultHasMock(false);
+                setFocusRequest((prev) => ({
+                  nodeId: pendingPair.node_a_id,
+                  nonce: (prev?.nonce ?? 0) + 1,
+                }));
+                loadNodeDetailRef.current(pendingPair.node_a_id);
+                loadNodeForecastRef.current(pendingPair.node_a_id);
+                loadNodeDetailRef.current(pendingPair.node_b_id);
+                loadNodeForecastRef.current(pendingPair.node_b_id);
+              } else {
+                const missingLabel = !hasNodeA
+                  ? pendingPair.node_a_title
+                  : pendingPair.node_b_title;
+                showToast(
+                  `Cannot reopen comparison: "${missingLabel}" is not available in the loaded roadmap.`,
+                  "error"
+                );
               }
               return;
             }
@@ -518,7 +595,7 @@ export function AppShell() {
       window.clearTimeout(wakingNoticeTimer);
       controller.abort();
     };
-  }, [mode, roadmapReloadNonce, urlHydrated]);
+  }, [mode, roadmapReloadNonce, showToast, urlHydrated]);
 
   // Sync shareable URL state via replaceState without polluting browser Back history
   useEffect(() => {
@@ -639,12 +716,14 @@ export function AppShell() {
 
   const handleModeChange = useCallback((nextMode: AudienceMode) => {
     pendingStarterGoalRef.current = null;
+    pendingComparePairRef.current = null;
     pendingUrlNodeRef.current = null;
     setMode(nextMode);
     setTierFilter("all");
     setSelectedNodeId(null);
     setDrawerTab("overview");
     setCompareOpen(false);
+    setCompareInitialSecondaryId(null);
     setCompareResultHasMock(false);
     setFocusRequest(null);
     setModalNodeId(null);
@@ -727,6 +806,146 @@ export function AppShell() {
     saveBookmarks([]);
     showToast("Cleared saved bookmarks", "success");
   }, [showToast]);
+
+  const handleTogglePinComparison = useCallback(
+    (nodeA: RoadmapNodeItem, nodeB: RoadmapNodeItem) => {
+      const pairKey = buildComparisonPairKey(nodeA.node_id, nodeB.node_id);
+      const exists = savedComparisons.some((item) => item.pair_key === pairKey);
+      if (exists) {
+        const next = savedComparisons.filter(
+          (item) => item.pair_key !== pairKey
+        );
+        setSavedComparisons(next);
+        saveSavedComparisons(next);
+        showToast("Removed pinned comparison", "success");
+        return;
+      }
+      if (savedComparisons.length >= MAX_SAVED_COMPARISONS) {
+        showToast(
+          `Saved comparisons limit reached (${MAX_SAVED_COMPARISONS} max).`,
+          "error"
+        );
+        return;
+      }
+      const next = [
+        createSavedComparisonFromNodes(nodeA, nodeB),
+        ...savedComparisons,
+      ];
+      setSavedComparisons(next);
+      saveSavedComparisons(next);
+      showToast(`Pinned ${nodeA.title} vs ${nodeB.title}`, "success");
+    },
+    [savedComparisons, showToast]
+  );
+
+  const handleRemoveSavedComparison = useCallback(
+    (pairKey: string) => {
+      setSavedComparisons((prev) => {
+        const next = prev.filter((item) => item.pair_key !== pairKey);
+        saveSavedComparisons(next);
+        return next;
+      });
+      showToast("Removed saved comparison", "success");
+    },
+    [showToast]
+  );
+
+  const handleOpenSavedComparison = useCallback(
+    (pair: SavedComparisonPair) => {
+      setSavedOpen(false);
+      pendingStarterGoalRef.current = null;
+      pendingUrlNodeRef.current = null;
+
+      if (pair.mode === mode && roadmap && roadmap.mode === mode) {
+        const hasNodeA = roadmap.nodes.some(
+          (node) => node.node_id === pair.node_a_id
+        );
+        const hasNodeB = roadmap.nodes.some(
+          (node) => node.node_id === pair.node_b_id
+        );
+        if (!hasNodeA || !hasNodeB) {
+          const missingLabel = !hasNodeA ? pair.node_a_title : pair.node_b_title;
+          showToast(
+            `Cannot reopen comparison: "${missingLabel}" is not available in the loaded roadmap.`,
+            "error"
+          );
+          return;
+        }
+        setSelectedNodeId(pair.node_a_id);
+        setDrawerTab("overview");
+        setCompareInitialSecondaryId(pair.node_b_id);
+        setCompareOpen(true);
+        setRoiResultHasMock(false);
+        setFocusRequest((prev) => ({
+          nodeId: pair.node_a_id,
+          nonce: (prev?.nonce ?? 0) + 1,
+        }));
+        loadNodeDetail(pair.node_a_id);
+        loadNodeForecast(pair.node_a_id);
+        loadNodeDetail(pair.node_b_id);
+        loadNodeForecast(pair.node_b_id);
+        return;
+      }
+
+      pendingComparePairRef.current = pair;
+      setMode(pair.mode);
+      setTierFilter("all");
+      setSelectedNodeId(null);
+      setDrawerTab("overview");
+      setCompareOpen(false);
+      setCompareInitialSecondaryId(null);
+      setCompareResultHasMock(false);
+      setModalNodeId(null);
+      setRoiResultHasMock(false);
+      setSkillGapOpen(false);
+      setSkillGapResult(null);
+      setSkillGapError(null);
+      setRoadmapLoading(true);
+      setRoadmapWaking(false);
+      setRoadmapWakeStartedAt(null);
+      setRoadmapError(null);
+    },
+    [loadNodeDetail, loadNodeForecast, mode, roadmap, showToast]
+  );
+
+  const handleToggleStudyStep = useCallback((progressKey: string) => {
+    setStudyProgressKeys((prev) => {
+      const next = toggleStudyProgressKey(prev, progressKey);
+      saveStudyProgressKeys(next);
+      return next;
+    });
+  }, []);
+
+  const handleResetStudyPlan = useCallback(() => {
+    if (!selectedNodeId) {
+      return;
+    }
+    setStudyProgressKeys((prev) => {
+      const next = resetRoleStudyProgress(prev, selectedNodeId);
+      saveStudyProgressKeys(next);
+      return next;
+    });
+    showToast("Action plan progress reset for this role", "success");
+  }, [selectedNodeId, showToast]);
+
+  const handleViewSkillGapActionPlan = useCallback(() => {
+    if (!skillGapResult) {
+      return;
+    }
+    const targetId = skillGapResult.target_role_id;
+    setSelectedNodeId(targetId);
+    setDrawerTab("overview");
+    setCompareOpen(false);
+    setCompareInitialSecondaryId(null);
+    setRoiResultHasMock(false);
+    setFocusRequest((prev) => ({
+      nodeId: targetId,
+      nonce: (prev?.nonce ?? 0) + 1,
+    }));
+    setFocusStudyPlanNonce((n) => n + 1);
+    loadNodeDetail(targetId);
+    loadNodeForecast(targetId);
+  }, [loadNodeDetail, loadNodeForecast, skillGapResult]);
 
   const handleRequestPrintNode = useCallback(
     (nodeId: string) => {
@@ -1237,6 +1456,30 @@ export function AppShell() {
     return latest;
   }, [roadmap]);
 
+  const completedStudyKeysSet = useMemo(
+    () => new Set(studyProgressKeys),
+    [studyProgressKeys]
+  );
+
+  const pinnedComparisonKeysSet = useMemo(
+    () => new Set(savedComparisons.map((item) => item.pair_key)),
+    [savedComparisons]
+  );
+
+  const activeStudyPlan = useMemo(() => {
+    if (!selectedRoadmapNode || !roadmap) {
+      return null;
+    }
+    return buildStudyPlan({
+      targetNodeId: selectedRoadmapNode.node_id,
+      targetNodeTitle: activeDetail?.title ?? selectedRoadmapNode.title,
+      allNodes: roadmap.nodes,
+      allEdges: roadmap.edges,
+      knownSkillIds: mode === "graduate" ? skillGapKnownSkillIds : [],
+      starterProjects: activeDetail?.starter_projects ?? [],
+    });
+  }, [activeDetail, mode, roadmap, selectedRoadmapNode, skillGapKnownSkillIds]);
+
   const isSelectedNodeBookmarked = useMemo(() => {
     if (!selectedNodeId) {
       return false;
@@ -1361,10 +1604,13 @@ export function AppShell() {
             <SavedBookmarksPopover
               isOpen={savedOpen}
               bookmarks={bookmarks}
+              savedComparisons={savedComparisons}
               onToggleOpen={() => setSavedOpen((prev) => !prev)}
               onClose={handleCloseSaved}
               onJumpToBookmark={handleJumpToBookmark}
               onRemoveBookmark={handleRemoveBookmark}
+              onOpenComparison={handleOpenSavedComparison}
+              onRemoveComparison={handleRemoveSavedComparison}
               onClearAll={handleClearAllBookmarks}
               onPrintSaved={handleRequestPrintSaved}
             />
@@ -1578,6 +1824,7 @@ export function AppShell() {
               setSkillGapError(null);
               setSkillGapOpen(true);
             }}
+            onViewActionPlan={handleViewSkillGapActionPlan}
             onReset={handleResetSkillGap}
           />
         )}
@@ -1627,7 +1874,10 @@ export function AppShell() {
               activeTab={drawerTab}
               onTabChange={setDrawerTab}
               canCompare={canCompareSelectedNode}
-              onOpenCompare={() => setCompareOpen(true)}
+              onOpenCompare={() => {
+                setCompareInitialSecondaryId(null);
+                setCompareOpen(true);
+              }}
               isBookmarked={isSelectedNodeBookmarked}
               onToggleBookmark={() =>
                 handleToggleBookmarkForNode(selectedRoadmapNode)
@@ -1641,6 +1891,7 @@ export function AppShell() {
               onClose={() => {
                 setSelectedNodeId(null);
                 setCompareOpen(false);
+                setCompareInitialSecondaryId(null);
                 setRoiResultHasMock(false);
               }}
               onRetryDetail={() =>
@@ -1653,6 +1904,11 @@ export function AppShell() {
               onSelectNode={handleSelectNode}
               onRoiResultMockChange={setRoiResultHasMock}
               onRoiSnapshotChange={handleRoiSnapshotChange}
+              studyPlan={activeStudyPlan}
+              completedStudyKeys={completedStudyKeysSet}
+              onToggleStudyStep={handleToggleStudyStep}
+              onResetStudyPlan={handleResetStudyPlan}
+              focusStudyPlanNonce={focusStudyPlanNonce}
             />
           )}
         </div>
@@ -1705,10 +1961,11 @@ export function AppShell() {
       {/* Side-by-Side Comparison Modal */}
       {compareOpen && selectedRoadmapNode && roadmap && (
         <CompareModal
-          key={`${mode}:${selectedRoadmapNode.node_id}`}
+          key={`${mode}:${selectedRoadmapNode.node_id}:${compareInitialSecondaryId ?? ""}`}
           isOpen={compareOpen}
           mode={mode}
           primaryNode={selectedRoadmapNode}
+          initialSecondaryNodeId={compareInitialSecondaryId}
           allNodes={roadmap.nodes}
           allEdges={roadmap.edges}
           comparableNodes={comparableNodes}
@@ -1716,9 +1973,14 @@ export function AppShell() {
           forecastsById={forecastsById}
           detailErrorsById={detailErrorsById}
           forecastErrorsById={forecastErrorsById}
+          pinnedPairKeys={pinnedComparisonKeysSet}
+          onTogglePinComparison={handleTogglePinComparison}
           onEnsureNodeData={handleEnsureNodeData}
           onCompareMockChange={setCompareResultHasMock}
-          onClose={() => setCompareOpen(false)}
+          onClose={() => {
+            setCompareOpen(false);
+            setCompareInitialSecondaryId(null);
+          }}
         />
       )}
       {/* Confirmation Toast */}
@@ -1752,6 +2014,8 @@ export function AppShell() {
       allNodes={roadmap?.nodes ?? []}
       allEdges={roadmap?.edges ?? []}
       skillGapResult={mode === "graduate" ? skillGapResult : null}
+      studyPlan={activeStudyPlan}
+      completedStudyKeys={completedStudyKeysSet}
       bookmarks={bookmarks}
       nodeDetailsById={nodeDetailsById}
       forecastsById={forecastsById}

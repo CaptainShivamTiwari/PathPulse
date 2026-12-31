@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  CalendarCheck,
   CheckCircle2,
   FolderGit2,
   PlusCircle,
@@ -15,6 +16,7 @@ export interface SkillGapSummaryBarProps {
   targetRoleTitle: string;
   currentBackground: string;
   onEdit: () => void;
+  onViewActionPlan?: () => void;
   onReset: () => void;
 }
 
@@ -23,6 +25,7 @@ export function SkillGapSummaryBar({
   targetRoleTitle,
   currentBackground,
   onEdit,
+  onViewActionPlan,
   onReset,
 }: SkillGapSummaryBarProps) {
   return (
@@ -80,6 +83,17 @@ export function SkillGapSummaryBar({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          {onViewActionPlan && (
+            <button
+              type="button"
+              onClick={onViewActionPlan}
+              data-testid="skill-gap-view-plan-button"
+              className="inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-xl border border-[#059669] bg-[#ECFDF5] px-3 text-xs font-semibold text-[#065F46] transition hover:bg-emerald-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
+            >
+              <CalendarCheck className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>View Action Plan</span>
+            </button>
+          )}
           <button
             type="button"
             onClick={onEdit}

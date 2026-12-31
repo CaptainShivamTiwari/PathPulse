@@ -336,8 +336,14 @@ export function SkillGapSimulatorModal({
           </div>
 
           {/* Footer Actions */}
-          <div className="mt-6 flex flex-wrap items-center justify-end gap-2.5 border-t border-slate-200 pt-4">
-            <button
+          <div className="mt-6 flex flex-wrap items-center justify-between gap-2.5 border-t border-slate-200 pt-4">
+            <p className="text-[11px] text-slate-600">
+              Applying updates the target role&apos;s{" "}
+              <strong className="text-[#0F172A]">Week-by-Week Action Plan</strong>{" "}
+              (excluding skills you already checked off).
+            </p>
+            <div className="flex flex-wrap items-center gap-2.5">
+              <button
               type="button"
               onClick={onClose}
               className="inline-flex min-h-[44px] cursor-pointer items-center justify-center rounded-xl border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-700 transition hover:bg-slate-50"
@@ -365,6 +371,7 @@ export function SkillGapSimulatorModal({
                 </>
               )}
             </button>
+            </div>
           </div>
         </form>
       </div>

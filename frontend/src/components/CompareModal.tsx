@@ -7,11 +7,13 @@ import {
   CheckCircle2,
   LineChart,
   Loader2,
+  Pin,
   TrendingUp,
   X,
 } from "lucide-react";
 import { MomentumBadge } from "@/components/MomentumBadge";
 import { calculateNodeRoi } from "@/lib/api";
+import { buildComparisonPairKey } from "@/lib/savedComparisons";
 import type {
   AudienceMode,
   NodeDetailResponse,
@@ -38,6 +40,7 @@ export interface CompareModalProps {
   isOpen: boolean;
   mode: AudienceMode;
   primaryNode: RoadmapNodeItem;
+  initialSecondaryNodeId?: string | null;
   allNodes: readonly RoadmapNodeItem[];
   allEdges: readonly RoadmapEdgeItem[];
   comparableNodes: readonly RoadmapNodeItem[];
@@ -45,6 +48,11 @@ export interface CompareModalProps {
   forecastsById: Record<string, NodeForecastResponse | null>;
   detailErrorsById: Record<string, string>;
   forecastErrorsById: Record<string, string>;
+  pinnedPairKeys?: ReadonlySet<string>;
+  onTogglePinComparison?: (
+    nodeA: RoadmapNodeItem,
+    nodeB: RoadmapNodeItem
+  ) => void;
   onEnsureNodeData: (nodeId: string) => void;
   onCompareMockChange: (hasMock: boolean) => void;
   onClose: () => void;
@@ -393,6 +401,7 @@ export function CompareModal({
   isOpen,
   mode,
   primaryNode,
+  initialSecondaryNodeId = null,
   allNodes,
   allEdges,
   comparableNodes,
@@ -400,6 +409,8 @@ export function CompareModal({
   forecastsById,
   detailErrorsById,
   forecastErrorsById,
+  pinnedPairKeys,
+  onTogglePinComparison,
   onEnsureNodeData,
   onCompareMockChange,
   onClose,
@@ -410,7 +421,10 @@ export function CompareModal({
   );
 
   const [selectedSecondaryId, setSelectedSecondaryId] = useState<string>(
-    candidates[0]?.node_id ?? ""
+    initialSecondaryNodeId &&
+      candidates.some((item) => item.node_id === initialSecondaryNodeId)
+      ? initialSecondaryNodeId
+      : (candidates[0]?.node_id ?? "")
   );
   const secondaryNodeId = useMemo(() => {
     if (
@@ -674,6 +688,13 @@ export function CompareModal({
     return { shared, onlyPrimary, onlySecondary };
   }, [allEdges, allNodes, primaryNode.node_id, secondaryNode]);
 
+  const activePairKey = secondaryNode
+    ? buildComparisonPairKey(primaryNode.node_id, secondaryNode.node_id)
+    : null;
+  const isCurrentPairPinned = Boolean(
+    activePairKey && pinnedPairKeys?.has(activePairKey)
+  );
+
   if (!isOpen) {
     return null;
   }
@@ -717,16 +738,34 @@ export function CompareModal({
               another {mode === "student" ? "degree or specialization" : "role"}.
             </p>
           </div>
-          <button
-            ref={closeButtonRef}
-            type="button"
-            onClick={onClose}
-            aria-label="Close comparison modal"
-            data-testid="compare-modal-close"
-            className="inline-flex min-h-[44px] min-w-[44px] shrink-0 cursor-pointer items-center justify-center rounded-xl bg-white/15 text-white transition hover:bg-white/25 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
-          >
-            <X className="h-5 w-5" aria-hidden="true" />
-          </button>
+          <div className="flex shrink-0 items-center gap-2">
+            {secondaryNode && onTogglePinComparison && (
+              <button
+                type="button"
+                data-testid="compare-pin-button"
+                aria-pressed={isCurrentPairPinned}
+                onClick={() => onTogglePinComparison(primaryNode, secondaryNode)}
+                className={`inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-xl border px-3 text-xs font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white ${
+                  isCurrentPairPinned
+                    ? "border-sky-300 bg-sky-500/25 text-white hover:bg-sky-500/35"
+                    : "border-white/25 bg-white/10 text-white hover:bg-white/20"
+                }`}
+              >
+                <Pin className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                <span>{isCurrentPairPinned ? "Pinned" : "Pin Comparison"}</span>
+              </button>
+            )}
+            <button
+              ref={closeButtonRef}
+              type="button"
+              onClick={onClose}
+              aria-label="Close comparison modal"
+              data-testid="compare-modal-close"
+              className="inline-flex min-h-[44px] min-w-[44px] shrink-0 cursor-pointer items-center justify-center rounded-xl bg-white/15 text-white transition hover:bg-white/25 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+            >
+              <X className="h-5 w-5" aria-hidden="true" />
+            </button>
+          </div>
         </header>
 
         {/* Body */}

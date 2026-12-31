@@ -255,7 +255,7 @@ function isAdvisorCitationItem(value: unknown): value is AdvisorCitationItem {
   );
 }
 
-function isAdvisorQueryResponse(value: unknown): value is AdvisorQueryResponse {
+export function isAdvisorQueryResponse(value: unknown): value is AdvisorQueryResponse {
   if (!isRecord(value)) {
     return false;
   }

@@ -24,6 +24,8 @@ import { FlagOutdatedForm } from "@/components/FlagOutdatedForm";
 import { MomentumBadge } from "@/components/MomentumBadge";
 import type { RoiPrintSnapshot } from "@/components/PrintCareerPlan";
 import { RoiCalculatorTab } from "@/components/RoiCalculatorTab";
+import { StudyPlanSection } from "@/components/StudyPlanSection";
+import type { StudyPlanResult } from "@/lib/studyPlan";
 import type {
   NodeDetailResponse,
   NodeForecastResponse,
@@ -65,6 +67,11 @@ export interface NodeInspectorDrawerProps {
   onSelectNode: (nodeId: string) => void;
   onRoiResultMockChange?: (hasMockData: boolean) => void;
   onRoiSnapshotChange?: (snapshot: RoiPrintSnapshot) => void;
+  studyPlan?: StudyPlanResult | null;
+  completedStudyKeys?: ReadonlySet<string>;
+  onToggleStudyStep?: (progressKey: string) => void;
+  onResetStudyPlan?: () => void;
+  focusStudyPlanNonce?: number;
 }
 
 function readStringListMetadata(
@@ -122,12 +129,31 @@ export function NodeInspectorDrawer({
   onSelectNode,
   onRoiResultMockChange,
   onRoiSnapshotChange,
+  studyPlan = null,
+  completedStudyKeys,
+  onToggleStudyStep,
+  onResetStudyPlan,
+  focusStudyPlanNonce = 0,
 }: NodeInspectorDrawerProps) {
   const tabRefs = useRef<Record<DrawerTab, HTMLButtonElement | null>>({
     overview: null,
     forecast: null,
     roi: null,
   });
+  const studyPlanAnchorRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (focusStudyPlanNonce <= 0 || activeTab !== "overview") {
+      return;
+    }
+    const frameId = window.requestAnimationFrame(() => {
+      studyPlanAnchorRef.current?.scrollIntoView({
+        behavior: "smooth",
+        block: "start",
+      });
+    });
+    return () => window.cancelAnimationFrame(frameId);
+  }, [activeTab, focusStudyPlanNonce]);
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -536,6 +562,22 @@ export function NodeInspectorDrawer({
                   )}
                 </>
               )}
+
+              {/* Deterministic Week-by-Week Action Plan */}
+              {studyPlan &&
+                studyPlan.steps.length > 0 &&
+                completedStudyKeys &&
+                onToggleStudyStep &&
+                onResetStudyPlan && (
+                  <div ref={studyPlanAnchorRef}>
+                    <StudyPlanSection
+                      plan={studyPlan}
+                      completedKeys={completedStudyKeys}
+                      onToggleStep={onToggleStudyStep}
+                      onResetPlan={onResetStudyPlan}
+                    />
+                  </div>
+                )}
 
               {/* Flag Outdated Info Collapsible Form */}
               <FlagOutdatedForm

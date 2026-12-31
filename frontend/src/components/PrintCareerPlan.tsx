@@ -1,6 +1,7 @@
 "use client";
 
 import type { SavedBookmark } from "@/lib/bookmarks";
+import type { StudyPlanResult } from "@/lib/studyPlan";
 import type {
   FactorKey,
   MomentumTier,
@@ -9,8 +10,12 @@ import type {
   RoadmapEdgeItem,
   RoadmapNodeItem,
   RoiCalculateResponse,
+  RoiProfileItem,
   SkillGapSimulateResponse,
 } from "@/types/api";
+
+const DEFAULT_MONTHLY_LIVING_COST_INR = 8000;
+const DEFAULT_SAVINGS_RATE_PCT = 30;
 
 export type PrintScope = "node" | "saved";
 
@@ -32,6 +37,8 @@ export interface PrintCareerPlanProps {
   allNodes: readonly RoadmapNodeItem[];
   allEdges: readonly RoadmapEdgeItem[];
   skillGapResult: SkillGapSimulateResponse | null;
+  studyPlan?: StudyPlanResult | null;
+  completedStudyKeys?: ReadonlySet<string>;
   bookmarks: readonly SavedBookmark[];
   nodeDetailsById: Record<string, NodeDetailResponse>;
   forecastsById: Record<string, NodeForecastResponse | null>;
@@ -92,6 +99,47 @@ function formatLpa(amount: number): string {
     return formatInr(amount);
   }
   return `₹${(amount / 100000).toFixed(1)} LPA`;
+}
+
+function formatAscendingTuitionRange(profile: RoiProfileItem): string {
+  const minVal = Math.min(profile.tuition_min_inr, profile.tuition_max_inr);
+  const maxVal = Math.max(profile.tuition_min_inr, profile.tuition_max_inr);
+  if (minVal === maxVal) {
+    return formatInr(minVal);
+  }
+  return `${formatInr(minVal)} – ${formatInr(maxVal)}`;
+}
+
+/**
+ * Matches backend/app/services/roadmap_service.py (`_compute_payback_months` & `calculate_node_roi`).
+ * Returns null if monthlySavings <= 0 so callers display "N/A" (never Infinity/NaN).
+ */
+function computeDefaultPaybackMonthsMedian(profile: RoiProfileItem): number | null {
+  const minVal = Math.min(profile.tuition_min_inr, profile.tuition_max_inr);
+  const maxVal = Math.max(profile.tuition_min_inr, profile.tuition_max_inr);
+  const tuitionUsedInr = Math.round((minVal + maxVal) / 2);
+  const totalOutlayInr =
+    tuitionUsedInr + DEFAULT_MONTHLY_LIVING_COST_INR * profile.duration_months;
+  if (totalOutlayInr === 0) {
+    return 0;
+  }
+  const monthlySavings =
+    (profile.entry_salary_median_inr / 12) * (DEFAULT_SAVINGS_RATE_PCT / 100);
+  if (!Number.isFinite(monthlySavings) || monthlySavings <= 0) {
+    return null;
+  }
+  return Math.ceil(totalOutlayInr / monthlySavings);
+}
+
+function formatPaybackLabel(months: number | null): string {
+  if (months === null || !Number.isFinite(months) || months < 0) {
+    return "N/A";
+  }
+  return `${months} ${months === 1 ? "mo" : "mos"}`;
+}
+
+function stripInlineLatexMath(text: string): string {
+  return text.replace(/\$([A-Za-z0-9_=<>+\-./\s]+)\$/g, "$1");
 }
 
 function collectConnectedSkills(
@@ -156,7 +204,7 @@ function formatRoiAssumptionsLine(
       snapshot.customTuitionInr !== null
         ? `, custom tuition ${formatInr(snapshot.customTuitionInr)}`
         : ", tier midpoint tuition";
-    return `Assumptions: ${formatInr(snapshot.monthlyLivingCostInr)}/mo living cost, ${snapshot.savingsRatePct}% savings rate${tuitionPart} (${snapshot.result.tier_label}).`;
+    return `Assumptions: ${formatInr(snapshot.monthlyLivingCostInr)}/mo living cost, ${snapshot.savingsRatePct}% savings rate${tuitionPart} (${snapshot.result.tier_label}*); other tiers use ₹8,000/mo living cost, 30% savings baseline.`;
   }
   return "Assumptions: ₹8,000/mo living cost, 30% savings baseline across tier tuition midpoints.";
 }
@@ -171,6 +219,8 @@ export function PrintCareerPlan({
   allNodes,
   allEdges,
   skillGapResult,
+  studyPlan = null,
+  completedStudyKeys,
   bookmarks,
   nodeDetailsById,
   forecastsById,
@@ -233,14 +283,29 @@ export function PrintCareerPlan({
               {selectedDetail?.summary ?? selectedNode.summary}
             </p>
             <div className="mt-2.5 flex flex-wrap gap-x-4 gap-y-1 border-t border-slate-200 pt-2 text-[11px] text-slate-600">
-              <span>
-                <strong>Verified:</strong>{" "}
-                {selectedDetail?.last_verified ?? selectedNode.last_verified}
-              </span>
-              <span>
-                <strong>Collected:</strong>{" "}
-                {selectedDetail?.collected_at ?? selectedNode.collected_at}
-              </span>
+              {(() => {
+                const verifiedDate =
+                  selectedDetail?.last_verified ?? selectedNode.last_verified;
+                const collectedDate =
+                  selectedDetail?.collected_at ?? selectedNode.collected_at;
+                if (verifiedDate === collectedDate) {
+                  return (
+                    <span data-testid="print-provenance-dates">
+                      <strong>Verified &amp; Collected:</strong> {verifiedDate}
+                    </span>
+                  );
+                }
+                return (
+                  <>
+                    <span data-testid="print-provenance-dates">
+                      <strong>Verified:</strong> {verifiedDate}
+                    </span>
+                    <span>
+                      <strong>Collected:</strong> {collectedDate}
+                    </span>
+                  </>
+                );
+              })()}
               <span>
                 <strong>Source:</strong>{" "}
                 {selectedDetail?.source_url ?? selectedNode.source_url}
@@ -367,8 +432,8 @@ export function PrintCareerPlan({
                   ))}
                 </tbody>
               </table>
-              <p className="mt-2 text-[10px] text-slate-600">
-                {selectedForecast.limitation_note} Source:{" "}
+              <p className="mt-2 text-[10px] text-slate-600" data-testid="print-forecast-note">
+                {stripInlineLatexMath(selectedForecast.limitation_note)} Source:{" "}
                 {selectedForecast.source_url}
               </p>
             </section>
@@ -427,42 +492,72 @@ export function PrintCareerPlan({
                   </div>
                 )}
 
-              <table className="mt-2.5 w-full border-collapse text-left text-[11px]">
+              <table
+                data-testid="print-roi-table"
+                className="mt-2.5 w-full table-fixed border-collapse text-left text-[10.5px] tabular-nums"
+              >
+                <colgroup>
+                  <col style={{ width: "24%" }} />
+                  <col style={{ width: "10%" }} />
+                  <col style={{ width: "21%" }} />
+                  <col style={{ width: "29%" }} />
+                  <col style={{ width: "16%" }} />
+                </colgroup>
                 <thead>
                   <tr className="border-b border-slate-300 text-slate-600">
-                    <th className="py-1.5 pr-3 font-semibold">Tier</th>
-                    <th className="py-1.5 pr-3 font-semibold">Duration</th>
-                    <th className="py-1.5 pr-3 font-semibold">Tuition Range</th>
-                    <th className="py-1.5 text-right font-semibold">
+                    <th className="py-1.5 pr-2 font-semibold">Tier</th>
+                    <th className="whitespace-nowrap py-1.5 pr-2 font-semibold">
+                      Duration
+                    </th>
+                    <th className="whitespace-nowrap py-1.5 pr-2 font-semibold">
+                      Tuition Range
+                    </th>
+                    <th className="whitespace-nowrap py-1.5 pr-2 font-semibold">
                       Entry Salary (P25 / Med / P75)
+                    </th>
+                    <th className="whitespace-nowrap py-1.5 text-right font-semibold">
+                      Est. Payback (mos)
                     </th>
                   </tr>
                 </thead>
                 <tbody>
-                  {selectedDetail.roi_profiles.map((profile) => (
-                    <tr
-                      key={profile.tier_key}
-                      className="border-b border-slate-100 last:border-b-0"
-                    >
-                      <td className="py-1.5 pr-3 font-semibold">
-                        {profile.tier_label}
-                      </td>
-                      <td className="py-1.5 pr-3 font-mono">
-                        {profile.duration_months} mos
-                      </td>
-                      <td className="py-1.5 pr-3 font-mono">
-                        {formatInr(profile.tuition_min_inr)} –{" "}
-                        {formatInr(profile.tuition_max_inr)}
-                      </td>
-                      <td className="py-1.5 text-right font-mono">
-                        {formatLpa(profile.entry_salary_p25_inr)} /{" "}
-                        <strong>
-                          {formatLpa(profile.entry_salary_median_inr)}
-                        </strong>{" "}
-                        / {formatLpa(profile.entry_salary_p75_inr)}
-                      </td>
-                    </tr>
-                  ))}
+                  {selectedDetail.roi_profiles.map((profile) => {
+                    const usesLiveSnapshot = Boolean(
+                      selectedRoiSnapshot &&
+                        selectedRoiSnapshot.nodeId === selectedNode.node_id &&
+                        selectedRoiSnapshot.result.tier_key === profile.tier_key
+                    );
+                    const paybackMonths = usesLiveSnapshot
+                      ? selectedRoiSnapshot!.result.payback_months_median
+                      : computeDefaultPaybackMonthsMedian(profile);
+                    return (
+                      <tr
+                        key={profile.tier_key}
+                        className="border-b border-slate-100 last:border-b-0"
+                      >
+                        <td className="break-words py-1.5 pr-2 font-semibold leading-snug">
+                          {profile.tier_label}
+                          {usesLiveSnapshot ? "*" : ""}
+                        </td>
+                        <td className="whitespace-nowrap py-1.5 pr-2">
+                          {profile.duration_months} mos
+                        </td>
+                        <td className="whitespace-nowrap py-1.5 pr-2">
+                          {formatAscendingTuitionRange(profile)}
+                        </td>
+                        <td className="whitespace-nowrap py-1.5 pr-2">
+                          {formatLpa(profile.entry_salary_p25_inr)} /{" "}
+                          <strong>
+                            {formatLpa(profile.entry_salary_median_inr)}
+                          </strong>{" "}
+                          / {formatLpa(profile.entry_salary_p75_inr)}
+                        </td>
+                        <td className="whitespace-nowrap py-1.5 text-right font-semibold">
+                          {formatPaybackLabel(paybackMonths)}
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </section>
@@ -492,8 +587,15 @@ export function PrintCareerPlan({
                     </h3>
                     <ul className="mt-1 space-y-1">
                       {matchingSkillGap.completed_skill_ids.map((id) => (
-                        <li key={id} className="font-medium">
-                          [x] {nodeTitleById.get(id) ?? id}
+                        <li
+                          key={id}
+                          className="flex items-center gap-2 font-medium"
+                        >
+                          <span
+                            aria-hidden="true"
+                            className="print-checkbox print-checkbox--checked"
+                          />
+                          <span>{nodeTitleById.get(id) ?? id}</span>
                         </li>
                       ))}
                       {matchingSkillGap.completed_skill_ids.length === 0 && (
@@ -508,8 +610,12 @@ export function PrintCareerPlan({
                     </h3>
                     <ul className="mt-1 space-y-1">
                       {matchingSkillGap.missing_bridge_skill_ids.map((id) => (
-                        <li key={id} className="font-medium">
-                          [ ] {nodeTitleById.get(id) ?? id}
+                        <li
+                          key={id}
+                          className="flex items-center gap-2 font-medium"
+                        >
+                          <span aria-hidden="true" className="print-checkbox" />
+                          <span>{nodeTitleById.get(id) ?? id}</span>
                         </li>
                       ))}
                       {matchingSkillGap.missing_bridge_skill_ids.length ===
@@ -524,15 +630,71 @@ export function PrintCareerPlan({
               ) : (
                 <ul className="mt-2.5 grid grid-cols-2 gap-1.5 text-[11px]">
                   {connectedSkills.map((skill) => (
-                    <li key={skill.nodeId} className="font-medium">
-                      [ ] {skill.title}{" "}
-                      <span className="uppercase text-slate-500">
-                        ({skill.nodeType})
+                    <li
+                      key={skill.nodeId}
+                      className="flex items-center gap-2 font-medium"
+                    >
+                      <span aria-hidden="true" className="print-checkbox" />
+                      <span>
+                        {skill.title}{" "}
+                        <span className="uppercase text-slate-500">
+                          ({skill.nodeType})
+                        </span>
                       </span>
                     </li>
                   ))}
                 </ul>
               )}
+            </section>
+          )}
+
+          {/* Ordered Week-by-Week Action Plan */}
+          {studyPlan && studyPlan.steps.length > 0 && (
+            <section
+              data-testid="print-study-plan-section"
+              className="print-section rounded-lg border border-slate-300 p-4"
+            >
+              <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-slate-200 pb-2">
+                <h2 className="text-sm font-bold uppercase tracking-wide text-[#0F172A]">
+                  Week-by-Week Action Plan
+                </h2>
+                <span className="text-[11px] font-semibold text-slate-600 tabular-nums">
+                  {studyPlan.totalWeeks}{" "}
+                  {studyPlan.totalWeeks === 1 ? "week" : "weeks"}
+                  {studyPlan.excludedKnownCount > 0
+                    ? ` • ${studyPlan.excludedKnownCount} known excluded`
+                    : ""}
+                </span>
+              </div>
+              <ol className="mt-2.5 space-y-1.5 text-[11px]">
+                {studyPlan.steps.map((step) => {
+                  const isDone = Boolean(
+                    completedStudyKeys?.has(step.progressKey)
+                  );
+                  return (
+                    <li
+                      key={step.progressKey}
+                      className="flex items-start gap-2"
+                    >
+                      <span
+                        aria-hidden="true"
+                        className={`print-checkbox mt-0.5 ${isDone ? "print-checkbox--checked" : ""}`}
+                      />
+                      <div className="min-w-0 flex-1">
+                        <strong>
+                          Week {step.weekNumber}: {step.title}
+                        </strong>{" "}
+                        <span className="uppercase text-slate-500">
+                          ({step.kind})
+                        </span>
+                        <span className="block text-slate-600">
+                          {step.milestone}
+                        </span>
+                      </div>
+                    </li>
+                  );
+                })}
+              </ol>
             </section>
           )}
 
@@ -544,9 +706,15 @@ export function PrintCareerPlan({
               </h2>
               <ul className="mt-2.5 space-y-1.5 text-[11px]">
                 {selectedDetail.starter_projects.map((proj) => (
-                  <li key={proj.node_id ?? proj.title}>
-                    <strong>[ ] {proj.title}</strong>
-                    {proj.summary ? ` — ${proj.summary}` : ""}
+                  <li key={proj.node_id ?? proj.title} className="flex items-start gap-2">
+                    <span
+                      aria-hidden="true"
+                      className="print-checkbox mt-0.5"
+                    />
+                    <div>
+                      <strong>{proj.title}</strong>
+                      {proj.summary ? ` — ${proj.summary}` : ""}
+                    </div>
                   </li>
                 ))}
               </ul>

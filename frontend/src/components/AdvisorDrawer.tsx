@@ -15,13 +15,22 @@ import {
   SearchX,
   Send,
   Sparkles,
+  Trash2,
   X,
 } from "lucide-react";
+import {
+  appendAdvisorThreadTurn,
+  clearAdvisorThreadStorage,
+  createAdvisorTurnId,
+  hasMockInAdvisorThread,
+  loadAdvisorThread,
+  saveAdvisorThread,
+} from "@/lib/advisorThread";
+import type { AdvisorThreadTurn } from "@/lib/advisorThread";
 import { ApiClientError, queryAdvisor } from "@/lib/api";
 import { copyTextToClipboard } from "@/lib/bookmarks";
 import type {
   AdvisorCitationItem,
-  AdvisorQueryResponse,
   AudienceMode,
   RoadmapNodeItem,
 } from "@/types/api";
@@ -81,12 +90,23 @@ const SUGGESTED_FALLBACK_PROMPTS: readonly string[] = [
 interface LastSubmittedQuery {
   question: string;
   nodeId: string | null;
+  nodeTitle: string | null;
 }
 
 interface AdvisorErrorState {
   message: string;
   isRateLimited: boolean;
   isServiceUnavailable: boolean;
+}
+
+function formatTurnTime(iso: string): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) {
+    return "";
+  }
+  const hh = String(date.getHours()).padStart(2, "0");
+  const mm = String(date.getMinutes()).padStart(2, "0");
+  return `${hh}:${mm}`;
 }
 
 function isSafeHttpUrl(rawUrl: string): boolean {
@@ -459,58 +479,85 @@ export function AdvisorDrawer({
   const [useNodeContext, setUseNodeContext] = useState<boolean>(
     selectedNode !== null
   );
+  const [turns, setTurns] = useState<AdvisorThreadTurn[]>([]);
+  const [threadHydrated, setThreadHydrated] = useState<boolean>(false);
   const [loading, setLoading] = useState<boolean>(false);
-  const [response, setResponse] = useState<AdvisorQueryResponse | null>(null);
   const [lastQuery, setLastQuery] = useState<LastSubmittedQuery | null>(null);
   const [errorState, setErrorState] = useState<AdvisorErrorState | null>(null);
   const [cooldownSeconds, setCooldownSeconds] = useState<number>(0);
-  const [jumpingNodeId, setJumpingNodeId] = useState<string | null>(null);
+  const [jumpingKey, setJumpingKey] = useState<string | null>(null);
   const [jumpError, setJumpError] = useState<string | null>(null);
   const [highlightedCitation, setHighlightedCitation] = useState<{
+    turnId: string;
     chunkId: string;
     nonce: number;
   } | null>(null);
-  const [copyStatus, setCopyStatus] = useState<"idle" | "copied" | "failed">(
-    "idle"
-  );
+  const [copyFeedback, setCopyFeedback] = useState<{
+    turnId: string;
+    status: "copied" | "failed";
+  } | null>(null);
 
   const dialogRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLTextAreaElement | null>(null);
   const activeAbortRef = useRef<AbortController | null>(null);
   const citationCardRefs = useRef<Map<string, HTMLLIElement>>(new Map());
   const copyResetTimerRef = useRef<number | null>(null);
+  const endOfThreadRef = useRef<HTMLDivElement | null>(null);
+  const prevTurnCountRef = useRef<number>(0);
+  const prevLoadingRef = useRef<boolean>(false);
+  const turnsRef = useRef<AdvisorThreadTurn[]>([]);
+
+  useEffect(() => {
+    turnsRef.current = turns;
+  }, [turns]);
+
+  // Hydration-safe sessionStorage thread restore (no SSR mismatch)
+  useEffect(() => {
+    const stored = loadAdvisorThread();
+    const frameId = window.requestAnimationFrame(() => {
+      setTurns(stored);
+      prevTurnCountRef.current = stored.length;
+      setThreadHydrated(true);
+      onAdvisorMockChange(hasMockInAdvisorThread(stored));
+    });
+    return () => window.cancelAnimationFrame(frameId);
+  }, [onAdvisorMockChange]);
 
   useEffect(() => {
     return () => {
       if (copyResetTimerRef.current !== null) {
         window.clearTimeout(copyResetTimerRef.current);
+        copyResetTimerRef.current = null;
       }
     };
   }, []);
 
-  const handleCopyAnswer = useCallback(async () => {
-    if (!response || response.refused) {
+  const handleCopyAnswer = useCallback(async (turn: AdvisorThreadTurn) => {
+    if (turn.response.refused) {
       return;
     }
-    const text = formatAnswerForCopy(response.answer, response.citations);
+    const text = formatAnswerForCopy(
+      turn.response.answer,
+      turn.response.citations
+    );
     const copied = await copyTextToClipboard(text);
-    setCopyStatus(copied ? "copied" : "failed");
     if (copyResetTimerRef.current !== null) {
       window.clearTimeout(copyResetTimerRef.current);
+      copyResetTimerRef.current = null;
     }
+    setCopyFeedback({
+      turnId: turn.id,
+      status: copied ? "copied" : "failed",
+    });
     copyResetTimerRef.current = window.setTimeout(() => {
-      setCopyStatus("idle");
+      setCopyFeedback(null);
       copyResetTimerRef.current = null;
     }, 2200);
-  }, [response]);
+  }, []);
 
-  const citationMap = useMemo(
-    () => buildCitationIndexMap(response?.citations ?? []),
-    [response]
-  );
-
-  const handleFocusCitation = useCallback((chunkId: string) => {
+  const handleFocusCitation = useCallback((turnId: string, chunkId: string) => {
     setHighlightedCitation((prev) => ({
+      turnId,
       chunkId,
       nonce: (prev?.nonce ?? 0) + 1,
     }));
@@ -520,7 +567,8 @@ export function AdvisorDrawer({
     if (!highlightedCitation) {
       return;
     }
-    const card = citationCardRefs.current.get(highlightedCitation.chunkId);
+    const refKey = `${highlightedCitation.turnId}:${highlightedCitation.chunkId}`;
+    const card = citationCardRefs.current.get(refKey);
     if (card) {
       card.scrollIntoView({ behavior: "smooth", block: "nearest" });
     }
@@ -533,6 +581,21 @@ export function AdvisorDrawer({
       window.clearTimeout(timerId);
     };
   }, [highlightedCitation]);
+
+  // Auto-scroll to newest turn when a turn is appended or a query starts loading
+  useEffect(() => {
+    const turnAdded = turns.length > prevTurnCountRef.current;
+    const startedLoading = loading && !prevLoadingRef.current;
+    prevTurnCountRef.current = turns.length;
+    prevLoadingRef.current = loading;
+
+    if (threadHydrated && (turnAdded || startedLoading)) {
+      endOfThreadRef.current?.scrollIntoView({
+        behavior: "smooth",
+        block: "end",
+      });
+    }
+  }, [loading, threadHydrated, turns.length]);
 
   const orderedPrompts = useMemo(() => {
     const primary = STARTER_PROMPTS.filter(
@@ -614,7 +677,11 @@ export function AdvisorDrawer({
   }, [cooldownSeconds]);
 
   const executeQuery = useCallback(
-    (rawQuestion: string, targetNodeId: string | null) => {
+    (
+      rawQuestion: string,
+      targetNodeId: string | null,
+      targetNodeTitle: string | null = null
+    ) => {
       const trimmed = rawQuestion.trim();
       if (!trimmed || cooldownSeconds > 0) {
         return;
@@ -627,8 +694,11 @@ export function AdvisorDrawer({
       setLoading(true);
       setErrorState(null);
       setJumpError(null);
-      setCopyStatus("idle");
-      setLastQuery({ question: trimmed, nodeId: targetNodeId });
+      setLastQuery({
+        question: trimmed,
+        nodeId: targetNodeId,
+        nodeTitle: targetNodeTitle,
+      });
 
       void queryAdvisor(
         {
@@ -641,9 +711,21 @@ export function AdvisorDrawer({
           if (controller.signal.aborted) {
             return;
           }
-          setResponse(payload);
+          const newTurn: AdvisorThreadTurn = {
+            id: createAdvisorTurnId(),
+            question: trimmed,
+            nodeId: targetNodeId,
+            nodeTitle: targetNodeTitle,
+            createdAt: new Date().toISOString(),
+            response: payload,
+          };
+          const nextTurns = appendAdvisorThreadTurn(turnsRef.current, newTurn);
+          // Always keep the turn in React state even if sessionStorage throws (quota / private mode).
+          turnsRef.current = nextTurns;
+          setTurns(nextTurns);
+          saveAdvisorThread(nextTurns);
           setLoading(false);
-          onAdvisorMockChange(payload.has_mock_data);
+          onAdvisorMockChange(hasMockInAdvisorThread(nextTurns));
         })
         .catch((error: unknown) => {
           if (controller.signal.aborted) {
@@ -693,47 +775,66 @@ export function AdvisorDrawer({
     [cooldownSeconds, onAdvisorMockChange]
   );
 
+  const handleClearThread = useCallback(() => {
+    activeAbortRef.current?.abort();
+    if (copyResetTimerRef.current !== null) {
+      window.clearTimeout(copyResetTimerRef.current);
+      copyResetTimerRef.current = null;
+    }
+    turnsRef.current = [];
+    setTurns([]);
+    clearAdvisorThreadStorage();
+    setLoading(false);
+    setLastQuery(null);
+    setErrorState(null);
+    setJumpError(null);
+    setHighlightedCitation(null);
+    setCopyFeedback(null);
+    onAdvisorMockChange(false);
+    inputRef.current?.focus();
+  }, [onAdvisorMockChange]);
+
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const scopedNodeId =
       selectedNode && useNodeContext ? selectedNode.node_id : null;
-    executeQuery(question, scopedNodeId);
+    const scopedNodeTitle =
+      selectedNode && useNodeContext ? selectedNode.title : null;
+    executeQuery(question, scopedNodeId, scopedNodeTitle);
   };
 
   // Guardrail: general starter prompt chips ALWAYS send node_id: null
   const handleStarterPromptClick = (promptQuestion: string) => {
     setQuestion(promptQuestion);
-    executeQuery(promptQuestion, null);
+    executeQuery(promptQuestion, null, null);
   };
 
   const handleRetry = () => {
     if (!lastQuery) {
       return;
     }
-    executeQuery(lastQuery.question, lastQuery.nodeId);
+    executeQuery(lastQuery.question, lastQuery.nodeId, lastQuery.nodeTitle);
   };
 
-  const handleJumpCitation = (nodeId: string) => {
-    setJumpingNodeId(nodeId);
+  const handleJumpCitation = (turnId: string, nodeId: string) => {
+    const key = `${turnId}:${nodeId}`;
+    setJumpingKey(key);
     setJumpError(null);
     void onJumpToNode(nodeId)
       .then((errorMessage) => {
-        setJumpingNodeId((current) => (current === nodeId ? null : current));
+        setJumpingKey((current) => (current === key ? null : current));
         if (errorMessage) {
           setJumpError(errorMessage);
         }
       })
       .catch(() => {
-        setJumpingNodeId((current) => (current === nodeId ? null : current));
+        setJumpingKey((current) => (current === key ? null : current));
         setJumpError(
           `Could not open roadmap node "${nodeId}". Please try again.`
         );
       });
   };
 
-  const latestCollectedAt = response
-    ? getLatestCollectedDate(response.citations)
-    : null;
   const isRateLimitedActive = cooldownSeconds > 0;
   const canSubmit =
     question.trim().length > 0 && !loading && !isRateLimitedActive;
@@ -857,6 +958,362 @@ export function AdvisorDrawer({
             </div>
           </section>
 
+          {/* Persistent Thread Header Bar */}
+          {turns.length > 0 && (
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-2">
+              <span
+                data-testid="advisor-thread-count"
+                className="text-[11px] font-semibold text-slate-600"
+              >
+                Session thread ({turns.length}{" "}
+                {turns.length === 1 ? "turn" : "turns"})
+              </span>
+              <button
+                type="button"
+                data-testid="advisor-clear-thread-button"
+                onClick={handleClearThread}
+                className="inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-700 transition hover:border-red-300 hover:bg-red-50 hover:text-red-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
+              >
+                <Trash2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                <span>Clear Thread</span>
+              </button>
+            </div>
+          )}
+
+          {/* Cross-mode Jump Failure Notice */}
+          {jumpError && (
+            <div
+              role="alert"
+              data-testid="advisor-jump-error"
+              className="flex items-start justify-between gap-2 rounded-xl border border-amber-300 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-950"
+            >
+              <span>{jumpError}</span>
+              <button
+                type="button"
+                onClick={() => setJumpError(null)}
+                aria-label="Dismiss node jump notice"
+                className="inline-flex min-h-[44px] min-w-[44px] -my-2 -mr-2 shrink-0 cursor-pointer items-center justify-center rounded-lg text-amber-800 hover:bg-amber-100"
+              >
+                <X className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </div>
+          )}
+
+          {/* Chronological Multi-Turn Thread */}
+          {turns.length > 0 && (
+            <div
+              data-testid="advisor-thread-list"
+              aria-label="Advisor conversation thread"
+              className="space-y-4"
+            >
+              {turns.map((turn) => {
+                const turnResponse = turn.response;
+                const turnCitationMap = buildCitationIndexMap(
+                  turnResponse.citations
+                );
+                const turnLatestCollectedAt = getLatestCollectedDate(
+                  turnResponse.citations
+                );
+                const turnCopyStatus =
+                  copyFeedback?.turnId === turn.id
+                    ? copyFeedback.status
+                    : "idle";
+                const turnTime = formatTurnTime(turn.createdAt);
+
+                return (
+                  <article
+                    key={turn.id}
+                    data-testid="advisor-thread-turn"
+                    data-turn-id={turn.id}
+                    className="space-y-2.5"
+                  >
+                    {/* User Question Bubble */}
+                    <div className="flex flex-col items-end">
+                      <div className="max-w-[92%] rounded-2xl rounded-tr-sm bg-[#0F172A] px-3.5 py-2.5 text-xs leading-relaxed text-white shadow-xs">
+                        <p className="whitespace-pre-wrap break-words font-medium">
+                          {turn.question}
+                        </p>
+                      </div>
+                      <div className="mt-1 flex flex-wrap items-center justify-end gap-1.5 text-[10px] text-slate-500">
+                        {turn.nodeId && (
+                          <span className="inline-flex items-center gap-1 rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 font-semibold text-slate-700">
+                            <MapPin className="h-2.5 w-2.5" aria-hidden="true" />
+                            <span>{turn.nodeTitle ?? turn.nodeId}</span>
+                          </span>
+                        )}
+                        {turnTime && (
+                          <span className="font-mono">{turnTime}</span>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Refused Response ("Verified source not found") */}
+                    {turnResponse.refused ? (
+                      <section
+                        data-testid="advisor-refused-card"
+                        aria-label="Verified source not found"
+                        className="rounded-2xl border border-slate-300 bg-slate-50 p-4"
+                      >
+                        <div className="flex items-start gap-2.5">
+                          <SearchX
+                            className="mt-0.5 h-5 w-5 shrink-0 text-slate-600"
+                            aria-hidden="true"
+                          />
+                          <div className="min-w-0 flex-1">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <h3 className="text-sm font-bold text-[#0F172A]">
+                                Verified source not found
+                              </h3>
+                              {turnResponse.cached && (
+                                <span className="rounded-full border border-slate-300 bg-white px-2 py-0.5 text-[11px] font-semibold text-slate-600">
+                                  Cached
+                                </span>
+                              )}
+                            </div>
+                            <p className="mt-1.5 text-xs leading-relaxed text-slate-700">
+                              {turnResponse.answer}
+                            </p>
+                            <p className="mt-3 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                              Try one of these verified topics
+                            </p>
+                            <div className="mt-2 flex flex-col gap-1.5">
+                              {SUGGESTED_FALLBACK_PROMPTS.map((suggestion) => (
+                                <button
+                                  key={suggestion}
+                                  type="button"
+                                  disabled={loading || isRateLimitedActive}
+                                  onClick={() =>
+                                    handleStarterPromptClick(suggestion)
+                                  }
+                                  className="inline-flex min-h-[44px] w-full cursor-pointer items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-left text-xs font-medium text-slate-800 transition hover:border-slate-900 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900 disabled:cursor-not-allowed disabled:opacity-50"
+                                >
+                                  <span>{suggestion}</span>
+                                  <ArrowUpRight
+                                    className="h-3.5 w-3.5 shrink-0 text-slate-500"
+                                    aria-hidden="true"
+                                  />
+                                </button>
+                              ))}
+                            </div>
+                          </div>
+                        </div>
+                      </section>
+                    ) : (
+                      /* Grounded Answer + Scoped Citation Cards */
+                      <section
+                        data-testid="advisor-answer-card"
+                        aria-label="Verified advisor answer"
+                        className="space-y-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs"
+                      >
+                        {/* Status & Freshness Row */}
+                        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <span
+                              data-testid="advisor-cache-badge"
+                              className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${
+                                turnResponse.cached
+                                  ? "border-slate-300 bg-slate-100 text-slate-700"
+                                  : "border-emerald-200 bg-emerald-50 text-emerald-800"
+                              }`}
+                            >
+                              <Database className="h-3 w-3" aria-hidden="true" />
+                              <span>
+                                {turnResponse.cached ? "Cached" : "Fresh"}
+                              </span>
+                            </span>
+                            {turnResponse.has_mock_data && (
+                              <span className="rounded-full border border-amber-300 bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-900">
+                                Demo citation
+                              </span>
+                            )}
+                          </div>
+                          <div className="flex flex-wrap items-center gap-2">
+                            {turnLatestCollectedAt && (
+                              <span className="font-mono text-[11px] text-slate-500">
+                                Verified: {turnLatestCollectedAt}
+                              </span>
+                            )}
+                            <button
+                              type="button"
+                              data-testid="advisor-copy-answer-button"
+                              onClick={() => {
+                                void handleCopyAnswer(turn);
+                              }}
+                              aria-label="Copy answer and numbered source links"
+                              className={`inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center gap-1.5 rounded-lg border px-2.5 text-xs font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900 ${
+                                turnCopyStatus === "copied"
+                                  ? "border-[#059669] bg-[#ECFDF5] text-[#065F46]"
+                                  : turnCopyStatus === "failed"
+                                    ? "border-red-300 bg-red-50 text-red-900"
+                                    : "border-slate-200 bg-slate-50 text-slate-700 hover:border-slate-400 hover:bg-white hover:text-slate-900"
+                              }`}
+                            >
+                              {turnCopyStatus === "copied" ? (
+                                <>
+                                  <Check
+                                    className="h-3.5 w-3.5"
+                                    aria-hidden="true"
+                                  />
+                                  <span>Copied</span>
+                                </>
+                              ) : (
+                                <>
+                                  <Copy
+                                    className="h-3.5 w-3.5"
+                                    aria-hidden="true"
+                                  />
+                                  <span>
+                                    {turnCopyStatus === "failed"
+                                      ? "Copy failed"
+                                      : "Copy"}
+                                  </span>
+                                </>
+                              )}
+                            </button>
+                          </div>
+                        </div>
+
+                        {/* Formatted Answer Body */}
+                        <div data-testid="advisor-answer-prose">
+                          {renderFormattedAnswer(
+                            turnResponse.answer,
+                            turnCitationMap,
+                            (chunkId) => handleFocusCitation(turn.id, chunkId)
+                          )}
+                        </div>
+
+                        {/* Clickable Citations (scoped per turn via turnId:chunkId) */}
+                        {turnResponse.citations.length > 0 && (
+                          <div
+                            className="border-t border-slate-100 pt-3"
+                            data-testid="advisor-citations"
+                          >
+                            <h3 className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                              Verified Sources ({turnResponse.citations.length})
+                            </h3>
+                            <ul className="mt-2 space-y-2">
+                              {turnResponse.citations.map((citation, index) => {
+                                const hasSafeUrl = isSafeHttpUrl(
+                                  citation.source_url
+                                );
+                                const citationNodeId = citation.node_id;
+                                const refKey = `${turn.id}:${citation.chunk_id}`;
+                                const jumpKey = citationNodeId
+                                  ? `${turn.id}:${citationNodeId}`
+                                  : null;
+                                const isJumping =
+                                  jumpKey !== null && jumpingKey === jumpKey;
+                                const isHighlighted =
+                                  highlightedCitation?.turnId === turn.id &&
+                                  highlightedCitation.chunkId ===
+                                    citation.chunk_id;
+                                const displayIndex = index + 1;
+
+                                return (
+                                  <li
+                                    key={refKey}
+                                    ref={(el) => {
+                                      if (el) {
+                                        citationCardRefs.current.set(refKey, el);
+                                      } else {
+                                        citationCardRefs.current.delete(refKey);
+                                      }
+                                    }}
+                                    data-testid={`advisor-citation-${citation.chunk_id}`}
+                                    data-highlighted={
+                                      isHighlighted ? "true" : undefined
+                                    }
+                                    className={`rounded-xl border p-3 transition ${
+                                      isHighlighted
+                                        ? "border-sky-500 bg-sky-50 ring-2 ring-sky-200"
+                                        : "border-slate-200 bg-slate-50"
+                                    }`}
+                                  >
+                                    <div className="flex items-start gap-2">
+                                      <span className="inline-flex h-5 min-w-[24px] shrink-0 items-center justify-center rounded border border-sky-200 bg-white px-1 text-[11px] font-bold text-sky-900">
+                                        [{displayIndex}]
+                                      </span>
+                                      <div className="min-w-0 flex-1">
+                                        <span className="block text-xs font-bold leading-snug text-[#0F172A]">
+                                          {citation.title}
+                                        </span>
+                                        <span className="mt-0.5 block text-[11px] text-slate-500">
+                                          Verified: {citation.collected_at}
+                                        </span>
+                                      </div>
+                                    </div>
+
+                                    <div className="mt-2 flex flex-wrap items-center gap-2">
+                                      {citationNodeId !== null && (
+                                        <button
+                                          type="button"
+                                          disabled={isJumping}
+                                          data-testid={`advisor-jump-${citationNodeId}`}
+                                          onClick={() =>
+                                            handleJumpCitation(
+                                              turn.id,
+                                              citationNodeId
+                                            )
+                                          }
+                                          className="inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-lg border border-slate-900 bg-white px-3 text-xs font-semibold text-[#0F172A] transition hover:bg-slate-900 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900 disabled:cursor-wait disabled:opacity-60"
+                                        >
+                                          {isJumping ? (
+                                            <Loader2
+                                              className="h-3.5 w-3.5 animate-spin"
+                                              aria-hidden="true"
+                                            />
+                                          ) : (
+                                            <MapPin
+                                              className="h-3.5 w-3.5"
+                                              aria-hidden="true"
+                                            />
+                                          )}
+                                          <span>View node</span>
+                                        </button>
+                                      )}
+
+                                      {hasSafeUrl ? (
+                                        <a
+                                          href={citation.source_url}
+                                          target="_blank"
+                                          rel="noopener noreferrer"
+                                          className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold text-sky-900 transition hover:border-sky-400 hover:bg-sky-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
+                                        >
+                                          <span>Source</span>
+                                          <ExternalLink
+                                            className="h-3.5 w-3.5"
+                                            aria-hidden="true"
+                                          />
+                                        </a>
+                                      ) : (
+                                        <span className="inline-flex min-h-[44px] items-center px-2 text-xs text-slate-500">
+                                          Source URL unavailable
+                                        </span>
+                                      )}
+                                    </div>
+                                  </li>
+                                );
+                              })}
+                            </ul>
+                          </div>
+                        )}
+                      </section>
+                    )}
+                  </article>
+                );
+              })}
+            </div>
+          )}
+
+          {/* Screen-reader clipboard status announcement */}
+          <span className="sr-only" role="status" aria-live="polite">
+            {copyFeedback?.status === "copied"
+              ? "Answer and sources copied to clipboard."
+              : copyFeedback?.status === "failed"
+                ? "Could not copy answer to clipboard."
+                : ""}
+          </span>
+
           {/* Loading State */}
           {loading && (
             <div
@@ -876,7 +1333,7 @@ export function AdvisorDrawer({
                 {lastQuery && (
                   <p className="mt-0.5 text-xs text-sky-800">
                     {lastQuery.nodeId
-                      ? `Checking verified chunks for ${selectedNode?.title ?? lastQuery.nodeId}.`
+                      ? `Checking verified chunks for ${lastQuery.nodeTitle ?? selectedNode?.title ?? lastQuery.nodeId}.`
                       : "Checking verified chunks across all modes."}
                   </p>
                 )}
@@ -945,266 +1402,7 @@ export function AdvisorDrawer({
             </div>
           )}
 
-          {/* Cross-mode Jump Failure Notice */}
-          {jumpError && (
-            <div
-              role="alert"
-              data-testid="advisor-jump-error"
-              className="flex items-start justify-between gap-2 rounded-xl border border-amber-300 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-950"
-            >
-              <span>{jumpError}</span>
-              <button
-                type="button"
-                onClick={() => setJumpError(null)}
-                aria-label="Dismiss node jump notice"
-                className="inline-flex min-h-[44px] min-w-[44px] -my-2 -mr-2 shrink-0 cursor-pointer items-center justify-center rounded-lg text-amber-800 hover:bg-amber-100"
-              >
-                <X className="h-4 w-4" aria-hidden="true" />
-              </button>
-            </div>
-          )}
-
-          {/* Refused Response ("Verified source not found") */}
-          {!loading && response && response.refused && (
-            <section
-              data-testid="advisor-refused-card"
-              aria-label="Verified source not found"
-              className="rounded-2xl border border-slate-300 bg-slate-50 p-4"
-            >
-              <div className="flex items-start gap-2.5">
-                <SearchX
-                  className="mt-0.5 h-5 w-5 shrink-0 text-slate-600"
-                  aria-hidden="true"
-                />
-                <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <h3 className="text-sm font-bold text-[#0F172A]">
-                      Verified source not found
-                    </h3>
-                    {response.cached && (
-                      <span className="rounded-full border border-slate-300 bg-white px-2 py-0.5 text-[11px] font-semibold text-slate-600">
-                        Cached
-                      </span>
-                    )}
-                  </div>
-                  <p className="mt-1.5 text-xs leading-relaxed text-slate-700">
-                    {response.answer}
-                  </p>
-                  <p className="mt-3 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-                    Try one of these verified topics
-                  </p>
-                  <div className="mt-2 flex flex-col gap-1.5">
-                    {SUGGESTED_FALLBACK_PROMPTS.map((suggestion) => (
-                      <button
-                        key={suggestion}
-                        type="button"
-                        disabled={isRateLimitedActive}
-                        onClick={() => handleStarterPromptClick(suggestion)}
-                        className="inline-flex min-h-[44px] w-full cursor-pointer items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-left text-xs font-medium text-slate-800 transition hover:border-slate-900 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900 disabled:cursor-not-allowed disabled:opacity-50"
-                      >
-                        <span>{suggestion}</span>
-                        <ArrowUpRight
-                          className="h-3.5 w-3.5 shrink-0 text-slate-500"
-                          aria-hidden="true"
-                        />
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              </div>
-            </section>
-          )}
-
-          {/* Grounded Answer + Citation Chips */}
-          {!loading && response && !response.refused && (
-            <section
-              data-testid="advisor-answer-card"
-              aria-label="Verified advisor answer"
-              className="space-y-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs"
-            >
-              {/* Status & Freshness Row */}
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
-                <div className="flex flex-wrap items-center gap-1.5">
-                  <span
-                    data-testid="advisor-cache-badge"
-                    className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${
-                      response.cached
-                        ? "border-slate-300 bg-slate-100 text-slate-700"
-                        : "border-emerald-200 bg-emerald-50 text-emerald-800"
-                    }`}
-                  >
-                    <Database className="h-3 w-3" aria-hidden="true" />
-                    <span>{response.cached ? "Cached" : "Fresh"}</span>
-                  </span>
-                  {response.has_mock_data && (
-                    <span className="rounded-full border border-amber-300 bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-900">
-                      Demo citation
-                    </span>
-                  )}
-                </div>
-                <div className="flex flex-wrap items-center gap-2">
-                  {latestCollectedAt && (
-                    <span className="font-mono text-[11px] text-slate-500">
-                      Verified: {latestCollectedAt}
-                    </span>
-                  )}
-                  <button
-                    type="button"
-                    data-testid="advisor-copy-answer-button"
-                    onClick={() => {
-                      void handleCopyAnswer();
-                    }}
-                    aria-label="Copy answer and numbered source links"
-                    className={`inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center gap-1.5 rounded-lg border px-2.5 text-xs font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900 ${
-                      copyStatus === "copied"
-                        ? "border-[#059669] bg-[#ECFDF5] text-[#065F46]"
-                        : copyStatus === "failed"
-                          ? "border-red-300 bg-red-50 text-red-900"
-                          : "border-slate-200 bg-slate-50 text-slate-700 hover:border-slate-400 hover:bg-white hover:text-slate-900"
-                    }`}
-                  >
-                    {copyStatus === "copied" ? (
-                      <>
-                        <Check className="h-3.5 w-3.5" aria-hidden="true" />
-                        <span>Copied</span>
-                      </>
-                    ) : (
-                      <>
-                        <Copy className="h-3.5 w-3.5" aria-hidden="true" />
-                        <span>
-                          {copyStatus === "failed" ? "Copy failed" : "Copy"}
-                        </span>
-                      </>
-                    )}
-                  </button>
-                </div>
-              </div>
-              <span className="sr-only" role="status" aria-live="polite">
-                {copyStatus === "copied"
-                  ? "Answer and sources copied to clipboard."
-                  : copyStatus === "failed"
-                    ? "Could not copy answer to clipboard."
-                    : ""}
-              </span>
-
-              {/* Formatted Answer Body */}
-              <div data-testid="advisor-answer-prose">
-                {renderFormattedAnswer(
-                  response.answer,
-                  citationMap,
-                  handleFocusCitation
-                )}
-              </div>
-
-              {/* Clickable Citations */}
-              {response.citations.length > 0 && (
-                <div
-                  className="border-t border-slate-100 pt-3"
-                  data-testid="advisor-citations"
-                >
-                  <h3 className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
-                    Verified Sources ({response.citations.length})
-                  </h3>
-                  <ul className="mt-2 space-y-2">
-                    {response.citations.map((citation, index) => {
-                      const hasSafeUrl = isSafeHttpUrl(citation.source_url);
-                      const citationNodeId = citation.node_id;
-                      const isJumping =
-                        citationNodeId !== null &&
-                        jumpingNodeId === citationNodeId;
-                      const isHighlighted =
-                        highlightedCitation?.chunkId === citation.chunk_id;
-                      const displayIndex = index + 1;
-                      return (
-                        <li
-                          key={citation.chunk_id}
-                          ref={(el) => {
-                            if (el) {
-                              citationCardRefs.current.set(
-                                citation.chunk_id,
-                                el
-                              );
-                            } else {
-                              citationCardRefs.current.delete(
-                                citation.chunk_id
-                              );
-                            }
-                          }}
-                          data-testid={`advisor-citation-${citation.chunk_id}`}
-                          data-highlighted={isHighlighted ? "true" : undefined}
-                          className={`rounded-xl border p-3 transition ${
-                            isHighlighted
-                              ? "border-sky-500 bg-sky-50 ring-2 ring-sky-200"
-                              : "border-slate-200 bg-slate-50"
-                          }`}
-                        >
-                          <div className="flex items-start gap-2">
-                            <span className="inline-flex h-5 min-w-[24px] shrink-0 items-center justify-center rounded border border-sky-200 bg-white px-1 text-[11px] font-bold text-sky-900">
-                              [{displayIndex}]
-                            </span>
-                            <div className="min-w-0 flex-1">
-                              <span className="block text-xs font-bold leading-snug text-[#0F172A]">
-                                {citation.title}
-                              </span>
-                              <span className="mt-0.5 block text-[11px] text-slate-500">
-                                Verified: {citation.collected_at}
-                              </span>
-                            </div>
-                          </div>
-
-                          <div className="mt-2 flex flex-wrap items-center gap-2">
-                            {citationNodeId !== null && (
-                              <button
-                                type="button"
-                                disabled={isJumping}
-                                data-testid={`advisor-jump-${citationNodeId}`}
-                                onClick={() =>
-                                  handleJumpCitation(citationNodeId)
-                                }
-                                className="inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-lg border border-slate-900 bg-white px-3 text-xs font-semibold text-[#0F172A] transition hover:bg-slate-900 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900 disabled:cursor-wait disabled:opacity-60"
-                              >
-                                {isJumping ? (
-                                  <Loader2
-                                    className="h-3.5 w-3.5 animate-spin"
-                                    aria-hidden="true"
-                                  />
-                                ) : (
-                                  <MapPin
-                                    className="h-3.5 w-3.5"
-                                    aria-hidden="true"
-                                  />
-                                )}
-                                <span>View node</span>
-                              </button>
-                            )}
-
-                            {hasSafeUrl ? (
-                              <a
-                                href={citation.source_url}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold text-sky-900 transition hover:border-sky-400 hover:bg-sky-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
-                              >
-                                <span>Source</span>
-                                <ExternalLink
-                                  className="h-3.5 w-3.5"
-                                  aria-hidden="true"
-                                />
-                              </a>
-                            ) : (
-                              <span className="inline-flex min-h-[44px] items-center px-2 text-xs text-slate-500">
-                                Source URL unavailable
-                              </span>
-                            )}
-                          </div>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                </div>
-              )}
-            </section>
-          )}
+          <div ref={endOfThreadRef} aria-hidden="true" />
         </div>
 
         {/* Sticky Question Composer */}
@@ -1232,7 +1430,11 @@ export function AdvisorDrawer({
                       selectedNode && useNodeContext
                         ? selectedNode.node_id
                         : null;
-                    executeQuery(question, scopedNodeId);
+                    const scopedNodeTitle =
+                      selectedNode && useNodeContext
+                        ? selectedNode.title
+                        : null;
+                    executeQuery(question, scopedNodeId, scopedNodeTitle);
                   }
                 }
               }}
